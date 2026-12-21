@@ -1,13 +1,31 @@
-// Forwards an already encrypted Web Push message to the browser vendor's push service.
-// Stores nothing, logs nothing, and cannot read the message.
+// 1) Forwards an already encrypted Web Push message to the browser vendor's push service.
+// 2) Keeps encrypted backups (KV binding "B"). The key never reaches this server, so it cannot read them.
 const ORIGIN = "https://corn-yu.github.io";
 const HOSTS = [/^fcm\.googleapis\.com$/, /^jmt17\.google\.com$/, /\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/, /\.push\.apple\.com$/];
 export default {
-  async fetch(q) {
-    const h = { "Access-Control-Allow-Origin": ORIGIN, "Access-Control-Allow-Headers": "x-e,x-a", "Access-Control-Max-Age": "86400" };
+  async fetch(q, env) {
+    const h = { "Access-Control-Allow-Origin": ORIGIN, "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE", "Access-Control-Allow-Headers": "x-e,x-a,x-w,x-d,x-t", "Access-Control-Max-Age": "86400", "Cache-Control": "no-store" };
     const out = (s, t = "") => new Response(t, { status: s, headers: h });
-    if (q.headers.get("Origin") !== ORIGIN) return out(403, "tamariba push relay");
+    if (q.headers.get("Origin") !== ORIGIN) return out(403, "tamariba relay");
     if (q.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+    const m = new URL(q.url).pathname.match(/^\/b\/([0-9a-f]{40})$/);
+    if (m) {
+      const w = q.headers.get("x-w") || "", d = (q.headers.get("x-d") || "").slice(0, 40);
+      if (!/^[0-9a-f]{40}$/.test(w)) return out(400);
+      const k = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(w))), (x) => x.toString(16).padStart(2, "0")).join("");
+      try {
+        const c = await env.B.getWithMetadata(m[1], "arrayBuffer");
+        if (c.value && c.metadata.w !== k) return out(403);
+        if (q.method === "GET") return c.value ? new Response(c.value, { headers: h }) : out(404);
+        if (q.method === "DELETE") { await env.B.delete(m[1]); return out(200); }
+        if (q.method !== "PUT") return out(405);
+        if (c.value && c.metadata.d !== d && !q.headers.get("x-t")) return out(409);
+        const b = await q.arrayBuffer();
+        if (!b.byteLength || b.byteLength > 2000000) return out(413);
+        await env.B.put(m[1], b, { metadata: { w: k, d } });
+        return out(200);
+      } catch { return out(503); }
+    }
     if (q.method !== "POST") return out(405);
     let u;
     try { u = new URL(q.headers.get("x-e")); } catch { return out(400); }
