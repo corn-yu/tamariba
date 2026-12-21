@@ -39,7 +39,7 @@ aside{display:grid;grid-template-columns:66px minmax(0,1fr);height:100dvh;backgr
 .rl .badge{position:absolute;right:-5px;bottom:-5px;background:var(--acc);color:#fff;border:2px solid var(--rail);border-radius:99px;font:700 12px/18px "Zen Maru Gothic",sans-serif;padding:0 6px}
 .mem .ava.eb{padding:0;min-height:30px}
 .rl.me{margin-top:auto;border-radius:50%;box-shadow:inset 0 0 0 3px #fff6}
-#acct{position:fixed;inset:0;background:#000a;z-index:65;display:grid;place-items:center;padding:16px}#acct .card{width:min(380px,100%);margin:0;padding:18px;background:var(--panel)}
+#acct{position:fixed;inset:0;background:#000a;z-index:65;display:grid;place-items:center;padding:16px}.acbox{width:min(560px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;background:var(--bg);border-radius:18px;padding:18px}.acbox .card:last-child{margin-bottom:0}
 .rl .cl{position:absolute;right:-5px;top:-5px;width:15px;height:15px;border-radius:50%;background:var(--ok);border:2px solid var(--rail)}
 #side{display:flex;flex-direction:column;overflow-y:auto;padding:14px 10px}
 .inbar{position:sticky;bottom:-14px;margin:auto -10px -14px;background:#1e3a26;padding:10px 12px;font-size:13px}
@@ -359,7 +359,7 @@ function friendMoved(s,uid){
   const x=DM.get(old),y=DM.get(uid);f.uid=uid;delete f.num;s.pair=uid;FR.delete(old);FR.set(uid,s);
   if(x){const d=JSON.parse(JSON.stringify(x.D).replaceAll(old,uid));if(y){Object.assign(d.msgs,y.D.msgs);DM.delete(uid);clearTimeout(y.saveT);y.dirty=false}
     try{localStorage.removeItem(keyOf(x))}catch(e){}DM.delete(old);x.uid=uid;x.D=d;DM.set(uid,x);save(x);if(X===x||X===y)open(x)}
-  P.dms=[...new Set(P.dms.map(u=>u===old?uid:u))];for(const o of[P.tk,direct])if(o[old]){o[uid]=o[uid]||o[old];delete o[old]}delete P.reqs[uid];saveP();saveSubs();pushState();return true;
+  P.dms=[...new Set(P.dms.map(u=>u===old?uid:u))];for(const o of[P.tk,direct])if(o[old]){o[uid]=o[uid]||o[old];delete o[old]}delete P.reqs[uid];delete f.box;saveP();saveSubs();pushState();setTimeout(postBox,500);return true;
 }
 function setNet(s,t){s.net=t;if(X===s){const e=$('#netTxt');if(e)e.textContent=t}}
 function makeSrv(info){const s={info,D:loadD('tamariba:'+info.code),room:null,prof:null,A:{},online:new Set(),net:'つないでいます…',last:{view:'chat',ch:'general'},drafts:{}};S.set(info.code,s);return s}
@@ -377,7 +377,7 @@ async function connect(s){
   for(const k of['sync','put','poke','gather','file','freq','dm','psub'])A[k]=room.makeAction(k);
   setupFiles(s);
   A.dm.onMessage((d,c)=>onDM(d,c.userId));
-  A.psub.onMessage((d,c)=>takeDirect(d,c.userId));
+  A.psub.onMessage((d,c)=>{takeDirect(d,c.userId);setNt(c.userId,d&&d.off?'off':'on')});
   if(!s.pair){A.sync.onMessage(d=>mergeAll(s,d));
   A.put.onMessage((d,c)=>{
     if(!d||typeof d!=='object')return;
@@ -388,19 +388,19 @@ async function connect(s){
   });}
   A.poke.onMessage((d,c)=>{if(d&&d.to===me&&!P.block.includes(c.userId)){toast(nameOf(c.userId,s)+' につつかれた！');beep(880,3);document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');setTimeout(()=>document.body.classList.remove('shake'),1100)}});
   if(!s.pair)A.gather.onMessage((d,c)=>{const vc=idOk(d&&d.vc)?d.vc:'voice';if(C.srv===s&&C.vc===vc)return;beep(523,3);const r=$('#ring');r.innerHTML=`<b style="flex:1">${esc(nameOf(c.userId,s))} が「${esc(s.info.title)}」の ${esc(vcName(s,vc))} に集合をかけています！</b><button class="go" data-act="joinCall" data-srv="${esc(s.info.code)}" data-vc="${esc(vc)}">通話に入る</button><button data-act="closeRing">あとで</button>`;r.hidden=false;clearTimeout(r.t);r.t=setTimeout(()=>r.hidden=true,40000)});
-  room.onUserJoin(c=>{if(s.pair&&c.userId!==s.pair&&!friendMoved(s,c.userId))return;s.online.add(c.userId);setNet(s,'オンライン');if(!s.pair)A.sync.send(payload(s),{target:c.peerId}).catch(()=>{});dmSyncTo(s,c.userId,c.peerId);sendSub(s,c.userId,c.peerId);if(C.srv===s)syncStreams();refresh(s)},{replay:true});
+  room.onUserJoin(c=>{if(s.pair&&c.userId!==s.pair&&!friendMoved(s,c.userId))return;s.online.add(c.userId);setNet(s,'オンライン');if(!s.pair)A.sync.send(payload(s),{target:c.peerId}).catch(()=>{});dmSyncTo(s,c.userId,c.peerId);sendSub(s,c.userId,c.peerId);redrawVer();if(C.srv===s)syncStreams();refresh(s)},{replay:true});
   room.onUserLeave(c=>{if(!room.getUsers()[c.userId])s.online.delete(c.userId);if(C.srv===s){delete C.remotes[c.userId];callChanged()}refresh(s)});
   prof.onChange((v,c)=>{
     if(!c||c.self)return;const uid=c.userId;
     if(v&&typeof v.name==='string'){const p={name:str(v.name,24)||'名無し',seen:Date.now(),eq:cleanEq(v.eq)};s.D.people[uid]=p;save(s);const x=DM.get(uid);if(x&&x.D.people[uid]?.name!==p.name){x.D.people[uid]=p;save(x)}}
     if(C.srv===s){if(c.removed||vcOf(v)!==C.vc)delete C.remotes[uid];callChanged()}
     else if(X===s&&V.view==='call')renderMain();
-    if(X===s||X?.dm)renderSide();renderRail();renderTyping();redrawVer();
+    if(X===s||X?.dm)renderSide();renderRail();renderTyping();redrawVer();if(v&&typeof v.nt==='string'){setNt(uid,v.nt);dmStatus()}
   },{replay:true});
   room.onPeerStream((st,c)=>{if(C.srv!==s)return;C.remotes[c.userId]=st;callChanged()},{replay:true});
   try{const self=await room.getSelf();me=self.userId;s.D.people[me]={name:P.name,seen:Date.now(),eq:cleanEq(P.g?.eq)};save(s)}catch(e){setNet(s,'本人確認に失敗しました');return}
   if(!links().includes(s))return;
-  prof.set(p=>({...p,name:P.name,v:APP_VER,eq:cleanEq(P.g?.eq)})).catch(()=>{});
+  prof.set(p=>({...p,name:P.name,v:APP_VER,nt:myNt(),eq:cleanEq(P.g?.eq)})).catch(()=>{});
   if(s.net==='つないでいます…')setNet(s,'オンライン');refresh(s);if(mySub)shareSub();
 }
 const peersOf=(s,uid)=>(s?.room?.getUsers()?.[uid]?.peerIds)||[];
@@ -467,7 +467,7 @@ function addFriend(uid,name,code,secret){
   const f=P.friends.find(f=>f.uid===uid);delete P.reqs[uid];
   if(f&&f.code<=code){saveP();return}
   if(f){FR.get(uid)?.room?.leave().catch(()=>{});FR.delete(uid);f.code=code;f.secret=secret}else P.friends.push({uid,name,code,secret});
-  saveP();const x=getDM(uid,true);x.D.people[uid]={name,seen:Date.now()};save(x);makePair({uid,code,secret});redrawHome();
+  saveP();setTimeout(postBox,500);const x=getDM(uid,true);x.D.people[uid]={name,seen:Date.now()};save(x);makePair({uid,code,secret});redrawHome();
 }
 function makePair(f){const s={info:{code:f.code,secret:f.secret,title:''},pair:f.uid,D:blank(),room:null,prof:null,A:{},online:new Set(),net:'',last:{},drafts:{}};FR.set(f.uid,s);connect(s)}
 function visit(num){
@@ -484,7 +484,8 @@ function askFriend(q){
   if(!P.out[q.num]&&Object.keys(P.out).length>=8){toast('返事待ちが多すぎます。どれか取り消してね');return false}
   P.out[q.num]={at:Date.now(),tk:q.tk,st:''};saveP();visit(q.num);redrawHome();toast(q.tk?'招待コードを使いました。相手につながると友達になります':'申請しました。相手につながると届きます');return true;
 }
-const notifCard=()=>`<div class="card"><h3>通知</h3><p class="mute" style="margin-top:0">新しいメッセージを、画面の端のお知らせと音で知らせます。${P.notif&&mySub?.e?'<br><b>オン：たまり場を閉じていても届きます。</b>パソコンはブラウザが裏で動いている間だけです。':P.notif&&canPush()&&pushErr?'<br><b style="color:var(--acc)">いまは、たまり場を開いている間だけ届きます。</b>ブラウザの通知サービスにつながりませんでした（'+esc(pushErr)+'）':isIOS&&!canNotif()?'<br><b>iPhone・iPadでは：</b>Safariの共有ボタンから「ホーム画面に追加」して、できたアイコンから開くとオンにできます。':''}${P.notif&&canNotif()&&Notification.permission!=='granted'?'<br><b style="color:var(--acc)">ブラウザで通知がブロックされています。アドレスバー左のアイコンから通知を「許可」にしてね。</b>':''}</p><div class="row"><button data-act="notif">${P.notif?'通知をオフにする':'通知をオンにする'}</button>${P.notif?'<button data-act="testNotif">テスト通知</button>':''}</div></div>`;
+const redrawNt=()=>{const c=$('#ntCard');if(c)c.outerHTML=notifCard()};
+const notifCard=()=>`<div class="card" id="ntCard"><h3>通知</h3><p class="mute" style="margin-top:0">新しいメッセージを、画面の端のお知らせと音で知らせます。${P.notif&&mySub?.e?'<br><b>オン：たまり場を閉じていても届きます。</b>パソコンはブラウザが裏で動いている間だけです。':P.notif&&canPush()&&pushErr?'<br><b style="color:var(--acc)">いまは、たまり場を開いている間だけ届きます。</b>ブラウザの通知サービスに登録できませんでした。EdgeかChromeで開くと直ることが多いです。Braveは、設定で「プッシュ メッセージに Google サービスを使用する」をオンにしてください。（'+esc(pushErr)+'）':isIOS&&!canNotif()?'<br><b>iPhone・iPadでは：</b>Safariの共有ボタンから「ホーム画面に追加」して、できたアイコンから開くとオンにできます。':''}${P.notif&&canNotif()&&Notification.permission!=='granted'?'<br><b style="color:var(--acc)">ブラウザで通知がブロックされています。アドレスバー左のアイコンから通知を「許可」にしてね。</b>':''}</p><div class="row"><button data-act="notif">${P.notif?'通知をオフにする':'通知をオンにする'}</button>${P.notif?'<button data-act="testNotif">テスト通知</button>':''}</div></div>`;
 function homeHTML(){
   const rq=Object.entries(P.reqs),out=Object.entries(P.out),fc=friendCode();
   return `<div class="lead"><div style="font-size:14px">${esc(P.name)} の番号</div><div class="lv" style="font-size:clamp(30px,9vw,44px);letter-spacing:.02em">${P.num?numFmt(P.num):'準備中…'}</div><div class="row" style="margin-top:10px"><button class="go" data-act="copyNum" ${P.num?'':'disabled'}>番号をコピー</button></div><p style="font-size:14px;margin:10px 0 0">この番号を友達に教えると、友達申請をもらえます。</p></div>
@@ -492,9 +493,6 @@ function homeHTML(){
   <form class="card" id="frForm"><h3>友達を追加</h3><div class="row"><input id="frIn" placeholder="10けたの番号か、招待コード" maxlength="300" autocomplete="off" style="flex:1 1 200px" aria-label="友達の番号か招待コード"><button class="go">追加</button></div><p class="mute" style="margin-bottom:0">番号なら相手が承認すると、招待コードならそのまま友達になれます。どちらも、二人が同じ時間にたまり場を開いているときにつながります。</p></form>
   ${out.length?`<div class="card"><h3>返事待ち</h3>${out.map(([n,o])=>`<div class="row" style="margin:6px 0"><span style="flex:1 1 140px"><b>${o.n?esc(o.n):numFmt(n)}</b><br><span class="mute">${o.st==='wait'?'相手に届きました。承認を待っています':'相手がたまり場を開くのを待っています'}</span></span><button data-act="frCancel" data-id="${esc(n)}">取り消す</button></div>`).join('')}</div>`:''}
   <div class="card"><h3>あなたの招待コード</h3><p class="mute" style="margin-top:0">これを受け取った人は、承認なしで友達になれます。知り合いにだけ送ってね。</p><input readonly value="${esc(fc)}" aria-label="招待コード"><div class="row" style="margin-top:8px"><button class="go" data-act="copyFr" ${fc?'':'disabled'}>コピー</button><button data-act="newFr">作り直す</button></div></div>
-  ${bkCard()}
-  ${notifCard()}
-  ${verCard()}
   ${S.size?'':'<div class="card"><h3>みんなで集まるなら「たまり場」</h3><p class="mute" style="margin-top:0">大人数のチャット、通話、約束、ゲームガチャが使えます。</p><button class="go" data-act="addSrv">たまり場をつくる・参加する</button></div>'}`;
 }
 
@@ -530,11 +528,11 @@ async function drainInbox(){
 }
 const canPush=()=>location.protocol==='https:'&&'serviceWorker' in navigator&&'PushManager' in window&&canNotif();
 async function ensurePush(){
-  if(!canPush())return;
+  if(!canPush()){postBox();return}
   try{
     swReg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;pushState();
     let sub=await swReg.pushManager.getSubscription();
-    if(!P.notif||Notification.permission!=='granted'){if(sub)await sub.unsubscribe();if(P.pushU){P.pushU=0;saveP();mySub={off:true,u:Date.now()};shareSub()}return}
+    if(!P.notif||Notification.permission!=='granted'){if(sub)await sub.unsubscribe();if(P.pushU){P.pushU=0;saveP();mySub={off:true,u:Date.now()};shareSub()}redrawNt();postBox();return}
     if(!P.vapid){const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign']),j=await crypto.subtle.exportKey('jwk',k.privateKey);P.vapid={x:j.x,y:j.y,d:j.d};saveP()}
     const pub=cat(new Uint8Array([4]),unb(P.vapid.x),unb(P.vapid.y));
     if(sub&&b64(sub.options.applicationServerKey||new Uint8Array())!==b64(pub)){await sub.unsubscribe();sub=null}
@@ -542,7 +540,7 @@ async function ensurePush(){
     if(P.pushE!==sub.endpoint||!P.pushU){P.pushE=sub.endpoint;P.pushU=Date.now();saveP()}
     mySub={e:sub.endpoint,p:b64(sub.getKey('p256dh')),a:b64(sub.getKey('auth')),k:P.vapid,u:P.pushU};pushErr='';shareSub();
   }catch(e){pushErr=String(e&&e.message||e).slice(0,120)}
-  if((V.view==='set'||X?.home)&&!document.activeElement?.closest('#main form'))renderMain();
+  redrawNt();postBox();
 }
 async function resetPush(){try{const s=await swReg?.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}P.pushU=0;P.pushE='';saveP();await ensurePush()}
 async function hk(salt,ikm,info,n){const k=await crypto.subtle.importKey('raw',ikm,'HKDF',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt,info},k,n*8))}
@@ -567,7 +565,7 @@ function pushOut(m,x){
   if(location.protocol!=='https:'||m.quiet)return;const base={f:me,n:P.name,b:m.kind==='system'?str(m.text,160):msgPreview(m)};
   const small=utf(JSON.stringify(m)).length<2600?m:null;
   const on=u=>x.dm?routes(u).length>0:x.online.has(u);
-  const one=async u=>{const r=subOf(u,x);if(!r||(x.dm&&!r.tk))return;const st=await pushTo(u,r,x.dm?{...base,dm:true,tk:r.tk,m:small}:{...base,s:x.info.code,k:x.info.secret,ch:m.ch,c:chans(x).find(c=>c.id===m.ch)?.name,m:small});
+  const one=async u=>{if(x.dm&&!subOf(u,x)?.tk)await readBox(u);const r=subOf(u,x);if(!r||(x.dm&&!r.tk))return;const st=await pushTo(u,r,x.dm?{...base,dm:true,tk:r.tk,m:small}:{...base,s:x.info.code,k:x.info.secret,ch:m.ch,c:chans(x).find(c=>c.id===m.ch)?.name,m:small});
     if(x.dm){x.pst=st>=200&&st<300?'通知を送りました（'+fmt(Date.now()).split(' ')[1]+'）':st===404||st===410?'相手の通知の登録が切れています。次に相手が開くと直ります':'通知を送れませんでした（'+(st||'ネット')+'）';if(X===x)dmStatus()}};
   const all=x.dm?[x.uid]:Object.keys(x.D.people).filter(u=>u!==me).slice(0,100),later=all.filter(on);
   all.filter(u=>!on(u)).forEach(one);
@@ -652,7 +650,7 @@ function renderRail(){
   ${[...S.values()].map(s=>{const n=totalUn(s),c=inCallUsers(s,'*').length||C.srv===s;return `<button class="rl ${X===s?'on':''}" data-act="srv" data-id="${esc(s.info.code)}" style="background:${colorOf(s.info.code)}" title="${esc(s.info.title)}${c?'（通話中の人がいます）':''}" aria-label="${esc(s.info.title)}${n?'、未読'+n:''}">${esc([...s.info.title][0]||'?')}${c?'<span class="cl"></span>':''}${badge(n)}</button>`}).join('')}
   <button class="rl fun ${X?.fun?'on':''}" data-act="fun" title="あそび場（目標・ショップ・ガチャ）" aria-label="あそび場">★${badge(claimable())}</button>
   <button class="rl" data-act="addSrv" title="たまり場を追加" aria-label="たまり場を追加">＋</button>
-  <button class="rl me" data-act="acct" style="background:${colorOf(me||P.me||'')}" title="${esc(P.name)}（アカウント）" aria-label="自分のアカウント">${esc([...P.name][0]||'?')}</button>`;
+  <button class="rl me" data-act="acct" style="background:${colorOf(me||P.me||'')}" title="${esc(P.name)}：自分の設定" aria-label="自分の設定（名前・通知・引き継ぎ・アップデート）">${esc([...P.name][0]||'?')}${newVer||(P.name&&!P.bk)?'<span class="badge">!</span>':''}</button>`;
 }
 const inbar=()=>{if(!C.local)return'';const t=C.local.getAudioTracks()[0];return `<div class="inbar" id="inbar"><b>通話中：${esc(vcName(C.srv,C.vc))}</b>（${esc(C.srv.info.title)}）<div class="row" style="margin-top:6px;gap:6px"><button data-act="mic" class="${t&&!t.enabled?'off':''}">${t&&!t.enabled?'マイクOFF':'マイクON'}</button><button data-act="backCall">画面へ</button><button class="end" data-act="leaveCall">退出</button></div></div>`};
 function renderInbar(){const o=$('#inbar');if(o)o.outerHTML=inbar();else if(C.local)$('#side').insertAdjacentHTML('beforeend',inbar())}
@@ -681,7 +679,7 @@ function renderSide(){
   <button class="nav ${V.view==='plans'?'on':''}" data-go="plans"><span class="h">◷</span>遊ぶ約束${up?`<span class="badge" style="background:var(--sun);color:var(--band)">${up}</span>`:''}</button>
   <button class="nav ${V.view==='play'?'on':''}" data-go="play"><span class="h">⚂</span>あそぶ（サイコロ・ガチャ・投票）</button>
   <button class="nav ${V.view==='rank'?'on':''}" data-go="rank"><span class="h">★</span>称号ランキング</button>
-  <button class="nav ${V.view==='set'?'on':''}" data-go="set"><span class="h">⚙</span>設定</button>
+  <button class="nav ${V.view==='set'?'on':''}" data-go="set"><span class="h">⚙</span>たまり場の設定</button>
   <div class="sec"><span>メンバー ${ms.length}</span></div>
   ${ms.map(id=>`<div class="mem ${isOn(id)?'':'off'}">${id===me?`<button class="ava eb ${frCls(id)}" data-act="acct" style="background:${colorOf(id)}" title="名前を変える" aria-label="自分の名前を変える">${esc([...P.name][0]||'?')}<i class="on"></i></button>`:ava(id,isOn(id))}<span>${esc(nameOf(id))}${id===me?'（あなた）':''}<span class="t">${esc(st[id].title)}</span></span>${id!==me?`<button data-act="dm" data-id="${esc(id)}" aria-label="${esc(nameOf(id))}にDM">DM</button>`:''}${id!==me&&online.has(id)?`<button data-act="poke" data-id="${esc(id)}">つつく</button>`:''}</div>`).join('')}${inbar()}`;
 }
@@ -723,7 +721,8 @@ function planHTML(p){
   <div class="mute" style="margin:6px 0">${who}・立てた人 ${esc(nameOf(p.by))}</div><div class="row">${ctrl}${p.by===me?`<button class="x" data-act="delPlan" data-id="${esc(p.id)}">削除</button>`:''}</div></div>`;
 }
 function dmStatus(){const e=$('#dmst');if(!e||!X.dm)return;const b=P.block.includes(X.uid),o=isOn(X.uid),sh=FR.has(X.uid)||[...S.values()].some(s=>s.D.people[X.uid]);
-  e.textContent=b?'ブロック中：この人からのDMは届きません':o?'オンライン':subOf(X.uid,X)?.tk?'🔔 オフライン。送ると、相手の端末で通知が鳴ります'+(X.pst?'　／　'+X.pst:''):sh?'🔕 オフライン。いまは相手の通知が鳴りません（相手が通知をオンにして、一度二人ともオンラインになると鳴るようになります）':'友達でも同じたまり場でもないので、いまは届きません。友達になると届きます';
+  e.textContent=b?'ブロック中：この人からのDMは届きません':o?'オンライン':sh?'オフライン':'友達でも同じたまり場でもないので、いまは届きません。友達になると届きます';
+  const n=$('#dmnt');if(n){n.hidden=b||!sh;n.textContent=bellText(X.uid,X)}
   const p=$('#dmPoke');if(p)p.hidden=!o||b}
 const sendForm=(ph)=>`<div class="stamps">${trayHTML()}</div>
     <div class="edbar" id="edbar" hidden><b style="flex:1">メッセージを編集中</b><button type="button" data-act="edX">やめる</button></div>
@@ -733,8 +732,8 @@ function renderMain(){
   if(X.fun){const t=TABS.find(t=>t[0]===V.view)||TABS[0];V.view=t[0];const b=$('#main .body'),y=b&&b.dataset.v===t[0]?b.scrollTop:0;$('#main').innerHTML=head(t[1])+`<div class="body" data-v="${t[0]}">${funHTML(t[0])}</div>`;$('#main .body').scrollTop=y;return}
   if(X.home){const o=$('#frIn'),v=o?o.value:'',f=o&&document.activeElement===o;$('#main').innerHTML=head('友達')+`<div class="body">${homeHTML()}</div>`;if(v){$('#frIn').value=v}if(f)$('#frIn').focus();return}
   if(X.dm){const n=esc(nameOf(X.uid)),b=P.block.includes(X.uid);
-    V.ch='dm';$('#main').innerHTML=head(n,`<button id="dmPoke" data-act="poke" data-id="${esc(X.uid)}" hidden>つつく</button>${FR.has(X.uid)?`<button class="x" data-act="unfriend" data-id="${esc(X.uid)}">友達をやめる</button>`:`<button class="x" data-act="frAsk" data-id="${esc(X.uid)}">友達に追加</button>`}<button class="x" data-act="block" data-id="${esc(X.uid)}">${b?'ブロック解除':'ブロック'}</button>`)+`<div class="dmst" id="dmst"></div><div id="msgs"></div><div class="typing" id="typing"></div>`+sendForm(n+' へのメッセージ');
-    V.stick=true;dmStatus();renderChatList();renderTyping();return}const m=$('#main');const v=V.view;
+    V.ch='dm';$('#main').innerHTML=head(n,`<button id="dmPoke" data-act="poke" data-id="${esc(X.uid)}" hidden>つつく</button>${FR.has(X.uid)?`<button class="x" data-act="unfriend" data-id="${esc(X.uid)}">友達をやめる</button>`:`<button class="x" data-act="frAsk" data-id="${esc(X.uid)}">友達に追加</button>`}<button class="x" data-act="block" data-id="${esc(X.uid)}">${b?'ブロック解除':'ブロック'}</button>`)+`<div class="dmst"><span id="dmst"></span><div id="dmnt" style="font-size:13px;opacity:.9"></div></div><div id="msgs"></div><div class="typing" id="typing"></div>`+sendForm(n+' へのメッセージ');
+    V.stick=true;dmStatus();readBox(X.uid);renderChatList();renderTyping();return}const m=$('#main');const v=V.view;
   if(v==='chat'){
     const ch=chans().find(c=>c.id===V.ch)||chans()[0];V.ch=ch.id;const n=nextPlan();
     m.innerHTML=head('# '+esc(ch.name),`<button class="x" data-act="delCh" data-id="${esc(ch.id)}">チャンネル削除</button>`)+
@@ -792,14 +791,11 @@ function renderMain(){
     h=`<div class="card"><h3>友達を招待</h3><p class="mute" style="margin-top:0">このリンクを送れば、誰でもアカウントなしで参加できます。リンクを知っている人は全員入れるので、仲間以外には送らないでね。</p>
     ${file?'<p style="color:var(--acc)">ファイルを直接開いているので、友達にはこのファイルと下の<b>招待コード</b>を送ってね。友達はファイルを開いて「招待リンクで参加する」にコードを貼りつけます。</p>':''}
     <input readonly value="${esc(inviteLink())}" aria-label="招待リンク"><div class="row" style="margin-top:8px"><button class="go" data-act="copyInvite">リンクをコピー</button></div></div>
-    <form class="card" id="nameForm"><h3>あなたの名前</h3><p class="mute" style="margin-top:0">どのたまり場とDMでも、同じ名前で表示されます。</p><div class="row"><input id="nameIn" value="${esc(P.name)}" maxlength="24" style="flex:1 1 180px" aria-label="名前"><button>変更</button></div></form>
-    ${notifCard()}
-    ${bkCard()}
-    ${verCard()}
+    <p class="mute">名前、通知、引き継ぎコード、アップデートは、左下の自分の丸いアイコンの中にあります。</p>
     ${[...chAll(X),...chAll(X,true)].some(c=>c.hid)?`<div class="card"><h3>削除したチャンネル</h3>${[...chAll(X),...chAll(X,true)].filter(c=>c.hid).map(c=>`<div class="row" style="margin:4px 0"><span style="flex:1">${c.v?'♪':'#'} ${esc(c.name)}</span><button data-act="backCh" data-id="${esc(c.id)}">元に戻す</button></div>`).join('')}</div>`:''}
     <div class="card"><h3>「${esc(X.info.title)}」を抜ける</h3><p class="mute" style="margin-top:0">このたまり場だけを外します。ほかのたまり場はそのままです。招待リンクがあればまた戻れます。</p><button data-act="leave">抜ける</button></div>
     <p class="mute">しくみ：メッセージや約束は各自の端末に保存され、オンラインの仲間同士で自動的に同期されます。誰もオンラインでないときに書いたことは、次に誰かとつながったときに届きます。</p>`;
-    m.innerHTML=head('⚙ 設定')+`<div class="body">${h}</div>`;return;
+    m.innerHTML=head('⚙ たまり場の設定')+`<div class="body">${h}</div>`;return;
   }
 }
 function renderAll(){renderSide();if(V.view==='chat'&&$('#msgs')){renderChatList();renderTyping();dmStatus()}else if(inCallView())renderVids();else if(!document.activeElement?.closest('#main form'))renderMain()}
@@ -965,7 +961,7 @@ async function backup(force){
   }catch(e){bkErr='保存できませんでした。ネットにつながったら自動でやり直します'}
   bkBusy=false;const dty=bkDirty;saveP();bkDirty=dty;redrawBk();return !bkErr;
 }
-function redrawBk(){const c=$('#bkCard');if(c)c.outerHTML=bkCard()}
+function redrawBk(){const c=$('#bkCard');if(c)c.outerHTML=bkCard();if(X)renderRail()}
 async function restore(raw){
   const code=cleanCode(raw);if(code.length!==24){toast('引き継ぎコードは24文字です');return}
   toast('さがしています…');
@@ -988,6 +984,30 @@ function bkCard(){
   :`<p class="mute" style="margin-top:0">いまは、ブラウザのデータを消すと番号も友達も消えます。引き継ぎコードを作ると、暗号化して自動で保存され、消えても戻せます。画像などのファイルは入りません。</p><button class="go" data-act="bkOn">引き継ぎコードを作る</button>`}</div>`;
 }
 setInterval(()=>backup(),60e3);
+
+/* ---------- mailbox: our push address, sealed for one friend ----------
+   Kept beside the backups, under names and a key that only the two of us can work out from our private link. */
+const myNt=()=>!P.notif?'off':!canNotif()?'no':Notification.permission!=='granted'?'deny':mySub?.e?'on':pushErr?'fail':canPush()?'wait':'no';
+const ntOf=uid=>{for(const s of links()){const p=s.prof?.getAll?.()[uid];if(p&&s.online.has(uid)&&typeof p.nt==='string')return p.nt}return P.fnt?.[uid]||''};
+const boxKeys=(f,uid)=>bkKeys('box:'+f.code+':'+f.secret+':'+uid);
+async function postBox(){
+  if(location.protocol!=='https:'||!me)return;const nt=myNt();if(nt==='wait')return;
+  for(const s of links())s.prof?.set(p=>({...p,nt})).catch(()=>{});
+  for(const f of[...P.friends]){const sig=[me,nt,mySub?.u||0].join();if(f.box===sig||P.block.includes(f.uid))continue;
+    if(!P.tk[f.uid]){P.tk[f.uid]=rnd(24);saveP();pushState()}
+    try{const k=await boxKeys(f,me),iv=crypto.getRandomValues(new Uint8Array(12)),z=utf(JSON.stringify({nt,sub:mySub?{...mySub,tk:P.tk[f.uid]}:null}));
+      const r=await bkCall('PUT',k,cat(iv,new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k.key,z))),true);if(r.ok){f.box=sig;saveP()}}catch(e){}}
+}
+const boxAt={};
+async function readBox(uid){
+  const f=P.friends.find(f=>f.uid===uid);if(!f||location.protocol!=='https:'||Date.now()-(boxAt[uid]||0)<60e3)return;boxAt[uid]=Date.now();
+  try{const k=await boxKeys(f,uid),r=await bkCall('GET',k);if(!r.ok)return;const b=new Uint8Array(await r.arrayBuffer()),d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k.key,b.slice(12))));
+    if(typeof d.nt==='string'&&!routes(uid).length)setNt(uid,d.nt);if(d.sub&&!(direct[uid]&&!direct[uid].dead&&direct[uid].u>d.sub.u)&&!(direct[uid]?.dead&&direct[uid].e===d.sub.e))takeDirect(d.sub,uid);dmStatus()}catch(e){}
+}
+function setNt(uid,nt){if(P.fnt?.[uid]===nt)return;(P.fnt=P.fnt||{})[uid]=nt.slice(0,8);saveP()}
+const NTX={off:'相手はまだ通知をオンにしていません。相手の左下の丸いアイコン →「通知をオンにする」でオンになります',deny:'相手のブラウザが通知をブロックしています。相手のアドレスバー左のアイコンから「許可」にしてもらってください',fail:'相手は通知をオンにしていますが、相手のブラウザが通知サービスに登録できていません。相手にEdgeかChromeで開いてもらうと直ることが多いです',no:'相手の開き方では通知が出せません。LINEなどのアプリ内ではなくブラウザで、iPhoneは「ホーム画面に追加」から開いてもらってください',wait:'相手の通知を準備中です'};
+function bellText(uid,x){if(subOf(uid,x)?.tk)return'🔔 相手がアプリを閉じていても通知が鳴ります'+(x.pst?'　／　'+x.pst:'');
+  return'🔕 '+(NTX[ntOf(uid)]||(FR.has(uid)?'相手の通知の設定がまだ分かりません。相手が新しい版でたまり場を開くと、ここに出ます':'友達になると、相手の通知の設定が分かります'))}
 
 /* ---------- fun: seasons, points, shop, gacha, goals ---------- */
 const SEASONS=[
@@ -1125,11 +1145,11 @@ const trayHTML=()=>`${Object.keys(ST).filter(has).map(k=>`<button class="sb" dat
 function renderTray(){const t=$('.stamps');if(t)t.innerHTML=trayHTML()}
 
 /* ---------- version ---------- */
-const APP_VER='2026.12.22-2';let newVer=null,verMsg='';
+const APP_VER='2026.12.22-3';let newVer=null,verMsg='';
 async function checkVer(say){
   if(location.protocol==='file:'){verMsg='ファイルで開いているので、自動では確認できません';redrawVer();return}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();newVer=typeof d.v==='string'&&d.v>APP_VER?{v:d.v.slice(0,20),notes:(Array.isArray(d.notes)?d.notes:[]).filter(n=>typeof n==='string').slice(0,12)}:null;verMsg=newVer?'':'最新です（'+fmt(Date.now()).split(' ')[1]+' に確認）';if(say&&!newVer)toast('最新の版です');if(newVer&&!say&&!$('#upd'))showUpd()}
-  catch(e){verMsg='確認できませんでした。ネットを確認してね'}redrawVer();
+  catch(e){verMsg='確認できませんでした。ネットを確認してね'}redrawVer();if(X)renderRail();
 }
 function showUpd(){const d=document.createElement('div');d.id='upd';d.innerHTML=`<b style="flex:1">新しい版があります</b><button class="go" data-act="update">更新する</button><button data-act="updLater">あとで</button>`;document.body.append(d)}
 async function doUpdate(){if(C.local&&!confirm('通話中です。更新すると通話から抜けます。いいですか？'))return;toast('更新しています…');
@@ -1145,9 +1165,10 @@ setInterval(()=>{rollDay();if(P.name)applyTheme()},60e3);
 
 /* ---------- account ---------- */
 function setName(v){const n=v.trim().slice(0,24);if(!n){toast('名前を入れてね');return false}P.name=n;saveP();for(const s of links()){if(me)s.D.people[me]={name:n,seen:Date.now()};save(s);s.prof?.set(p=>({...p,name:n})).catch(()=>{})}toast('名前を変えました');renderSide();if(X.home)renderMain();return true}
-function showAcct(){const a=$('#acct');a.innerHTML=`<form class="card" id="acctForm"><div class="row" style="flex-wrap:nowrap;margin-bottom:14px"><span class="ava" style="width:52px;height:52px;font-size:24px;background:${colorOf(me||P.me||'')}">${esc([...P.name][0]||'?')}</span><span><b style="font-size:18px;overflow-wrap:anywhere">${esc(P.name)}</b><br><span class="mute">番号 ${P.num?numFmt(P.num):'準備中…'}</span></span></div>
-  <label>名前<input id="acName" value="${esc(P.name)}" maxlength="24" autocomplete="off" style="margin-top:4px"></label><p class="mute">どのたまり場でもDMでも、この名前で表示されます。番号は変わりません。</p>
-  <div class="row"><button class="go">保存</button><button type="button" data-act="copyNum" ${P.num?'':'disabled'}>番号をコピー</button><button type="button" data-act="acctX">閉じる</button></div></form>`;a.hidden=false;document.body.classList.remove('menu');$('#acName').focus();$('#acName').select()}
+function showAcct(){const a=$('#acct');a.innerHTML=`<div class="acbox"><div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><span class="ava ${frCls(me)}" style="width:52px;height:52px;font-size:24px;background:${colorOf(me||P.me||'')}">${esc([...P.name][0]||'?')}</span><span style="flex:1"><b style="font-size:20px;overflow-wrap:anywhere">${esc(P.name)}</b><br><span class="mute">番号 ${P.num?numFmt(P.num):'準備中…'}</span></span><button type="button" data-act="acctX">閉じる</button></div>
+  <form class="card" id="acctForm"><h3>名前</h3><div class="row"><input id="acName" value="${esc(P.name)}" maxlength="24" autocomplete="off" aria-label="名前" style="flex:1 1 160px"><button class="go">保存</button><button type="button" data-act="copyNum" ${P.num?'':'disabled'}>番号をコピー</button></div><p class="mute" style="margin-bottom:0">どのたまり場でもDMでも、この名前で表示されます。番号は変わりません。</p></form>
+  ${notifCard()}${bkCard()}${verCard()}
+  <div class="card"><h3>デザイン</h3><p class="mute" style="margin-top:0">季節デザインの切り替えや着せかえは「持ち物」にあります。</p><button type="button" data-act="toMine">持ち物・着せかえを開く</button></div></div>`;a.hidden=false;document.body.classList.remove('menu')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#acct').hidden=true});
 $('#acct').addEventListener('click',e=>{if(e.target.id==='acct')e.target.hidden=true});
 
@@ -1171,6 +1192,7 @@ document.addEventListener('click',async e=>{
   else if(a==='bkOpen'){b.hidden=true;$('#bkIn').hidden=false;$('#bkCode').focus()}
   else if(a==='bkGo')restore($('#bkCode').value)
   else if(a==='acct')showAcct()
+  else if(a==='toMine'){$('#acct').hidden=true;open(FUN,'mine')}
   else if(a==='acctX')$('#acct').hidden=true
   else if(a==='fun')open(FUN,FUN.last.view)
   else if(a==='claim')claim(id)
@@ -1230,7 +1252,7 @@ document.addEventListener('click',async e=>{
   else if(a==='closeRing')$('#ring').hidden=true
   else if(a==='notifLater'){P.notifAsk=false;saveP();renderMain()}
   else if(a==='testNotif'){if(canNotif()&&Notification.permission==='granted'){if(mySub?.e){toast('5秒後に送ります。いまのうちに画面を閉じてもOK');if(!P.tk[me]){P.tk[me]=rnd(24);saveP();pushState()}setTimeout(async()=>{const st=await pushTo(me,mySub,{dm:true,f:me,tk:P.tk[me],n:'テスト',b:'通知のテストです。届いてるよ！'});if(!(st>=200&&st<300))toast('うまく送れませんでした（'+st+'）')},5000)}else try{new Notification('たまり場',{body:'通知のテストです。届いてるよ！'})}catch(err){}}else toast('通知が許可されていません')}
-  else if(a==='notif'){if(P.notif){P.notif=false}else{if(!canNotif()){toast(isIOS?'「ホーム画面に追加」したアイコンから開くと、通知をオンにできます':'この開き方では通知を出せません。アプリ内の音とお知らせで届きます');P.notifAsk=false;saveP();renderMain();return}const r=await Notification.requestPermission().catch(()=>'denied');P.notif=r==='granted';if(!P.notif)toast('通知が許可されませんでした')}saveP();renderMain();ensurePush()}
+  else if(a==='notif'){if(P.notif){P.notif=false}else{if(!canNotif()){toast(isIOS?'「ホーム画面に追加」したアイコンから開くと、通知をオンにできます':'この開き方では通知を出せません。アプリ内の音とお知らせで届きます');P.notifAsk=false;saveP();renderMain();redrawNt();return}const r=await Notification.requestPermission().catch(()=>'denied');P.notif=r==='granted';if(!P.notif)toast('通知が許可されませんでした')}saveP();if(V.view==='chat'&&!X.dm)renderMain();redrawNt();ensurePush();postBox()}
   else if(a==='leave'){const s=X;if(!confirm(`「${s.info.title}」から抜けますか？`))return;if(C.srv===s)leaveCall();flush(s);S.delete(s.info.code);P.rooms=P.rooms.filter(r=>r.code!==s.info.code);saveP();s.room?.leave().catch(()=>{});if(mySub?.e)resetPush();else pushState();
     const n=S.values().next().value;X=null;open(n||HOME,n?undefined:'home')}
   else if(a==='create'||a==='join'){
@@ -1254,7 +1276,6 @@ document.addEventListener('submit',e=>{
   else if(f.id==='pollForm'){const q=$('#qQ').value.trim(),opts=$('#qOpts').value.split('\n').map(s=>s.trim().slice(0,60)).filter(Boolean).slice(0,8);if(!q||opts.length<2){toast('選択肢は2つ以上入れてね');return}put('polls',{id:nid(),by:me,q,opts,votes:{},at:Date.now()});track('vote');post({kind:'system',text:`${P.name} が投票をつくった：${q}`});f.reset()}
   else if(f.id==='frForm'){const i=$('#frIn'),v=i.value;i.value='';if(!askFriend(parseFriend(v)))$('#frIn').value=v}
   else if(f.id==='startForm'){if(document.activeElement?.id==='bkCode')restore($('#bkCode').value);else f.querySelector('[data-act=begin]').click()}
-  else if(f.id==='nameForm')setName($('#nameIn').value)
   else if(f.id==='acctForm'){if(setName($('#acName').value))$('#acct').hidden=true}
 });
 document.addEventListener('submit',e=>{if(!['sendForm','startForm','acctForm'].includes(e.target.id)&&D){document.activeElement?.blur?.();renderMain()}});
