@@ -198,7 +198,7 @@ const saveP=()=>{bkDirty=true;lsSet('tamariba:profile',P)};
 const blank=()=>({subs:{},chans:{},msgs:{},plans:{},polls:{},reads:{},games:{list:[],u:0},people:{},lastRead:{}});
 const keyOf=x=>x.dm?'tamariba:dm:'+x.uid:'tamariba:'+x.info.code;
 function flush(x){clearTimeout(x.saveT);if(!x.dirty)return;x.dirty=false;
-  for(let i=0;i<5;i++){if(lsSet(keyOf(x),x.D))return;const a=Object.values(x.D.msgs).sort((p,q)=>(q.at||0)-(p.at||0));if(a.length<20)break;a.slice(Math.floor(a.length*.7)).forEach(m=>delete x.D.msgs[m.id]);if(!i)toast('保存場所がいっぱいなので、古いメッセージから消しています')}}
+  for(let i=0;i<5;i++){if(lsSet(keyOf(x),x.D))return;const a=Object.values(x.D.msgs).sort((p,q)=>ord(q)-ord(p));if(a.length<20)break;a.slice(Math.floor(a.length*.7)).forEach(m=>delete x.D.msgs[m.id]);if(!i)toast('保存場所がいっぱいなので、古いメッセージから消しています')}}
 const save=(x=X)=>{if(x.gone)return;x.dirty=true;bkDirty=true;clearTimeout(x.saveT);x.saveT=setTimeout(()=>flush(x),300)};
 function loadD(k){const d=Object.assign(blank(),lsGet(k)||{});if(!d.games||!Array.isArray(d.games.list))d.games={list:[],u:0};return d}
 const toast=t=>{const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)};
@@ -235,8 +235,13 @@ function mergeItem(x,col,inc){
   for(const f of OWN)if(cur[f]||inc[f])res[f]=mergeMap(cur[f],inc[f]);
   T[inc.id]=res;return true;
 }
-const newest=(x,n)=>Object.values(x.D.msgs).sort((p,q)=>(q.at||0)-(p.at||0)).slice(0,n);
-function trim(x){const a=Object.values(x.D.msgs);if(a.length>1500){a.sort((p,q)=>(q.at||0)-(p.at||0));a.slice(1500).forEach(m=>delete x.D.msgs[m.id])}}
+/* Order: clocks on different devices disagree, so each message also carries o, which is always later than
+   everything its sender could already see in that channel. A reply therefore never sorts above what it answers. */
+const ord=m=>{const a=+m.at||0,o=+m.o||0;return o>a&&o-a<864e5?o:a};
+const byOrd=(p,q)=>ord(p)-ord(q)||(p.id<q.id?-1:p.id>q.id?1:0);
+const nextOrd=(x,ch)=>{const now=Date.now();let o=now;for(const m of Object.values(x.D.msgs))if(m&&m.ch===ch){const k=ord(m);if(k>=o&&k<now+864e5)o=k+1}return o};
+const newest=(x,n)=>Object.values(x.D.msgs).sort((p,q)=>ord(q)-ord(p)).slice(0,n);
+function trim(x){const a=Object.values(x.D.msgs);if(a.length>1500){a.sort((p,q)=>ord(q)-ord(p));a.slice(1500).forEach(m=>delete x.D.msgs[m.id])}}
 function payload(x){const msgs={};newest(x,800).forEach(m=>msgs[m.id]=m);const d=x.D;return{chans:d.chans,msgs,reads:d.reads,plans:d.plans,polls:d.polls,games:d.games,people:d.people,subs:subsFor(x)}}
 function mergeAll(x,d){
   if(!d||typeof d!=='object')return;takeRelayed(x,d.subs);
@@ -253,8 +258,8 @@ function put(col,item,x=X){
   refresh(x);
 }
 function setOwn(col,id,f,v,x=X){const cur=x.D[col][id];if(!cur||!me)return;put(col,{...cur,[f]:{...(cur[f]||{}),[me]:{v,t:Date.now()}}},x)}
-function post(o,x=X){if(!me){toast('接続の準備中…');return}const id=nid(),m={id,by:me,at:Date.now(),ch:x.dm?'dm':x===X&&V.view==='chat'?V.ch:homeCh(x),kind:'text',...o};put('msgs',m,x);if(x.D.msgs[id])pushOut(m,x)}
-function del(col,id){const c=D[col][id];if(c)put(col,{id,by:c.by,at:c.at,ch:c.ch,deleted:true})}
+function post(o,x=X){if(!me){toast('接続の準備中…');return}const id=nid(),m={id,by:me,at:Date.now(),ch:x.dm?'dm':x===X&&V.view==='chat'?V.ch:homeCh(x),kind:'text',...o};m.o=nextOrd(x,m.ch);put('msgs',m,x);if(x.D.msgs[id])pushOut(m,x)}
+function del(col,id){const c=D[col][id];if(c)put(col,{id,by:c.by,at:c.at,...(c.o?{o:c.o}:{}),ch:c.ch,deleted:true})}
 function setGames(list){if(!me)return;D.games={list:list.slice(0,60),u:Date.now()};save();A.put?.send({col:'games',item:D.games}).catch(()=>{});renderAll()}
 /* redraw after a change in context x, which may not be the one on screen */
 function refresh(x){if(!X)return;if(x===X)renderAll();else{renderRail();updateTitle();if(X.dm){renderSide();dmStatus();if(V.view==='home')renderMain()}else renderInbar()}}
@@ -294,7 +299,7 @@ function onDM(d,uid){
   const fresh=items.filter(i=>dmTake(x,'msgs',i));
   dmTake(x,'reads',d.t==='sync'?d.read:d.col==='reads'?d.item:null);
   trim(x);save(x);refresh(x);
-  if(fresh.length){const m=fresh.sort((p,q)=>q.at-p.at)[0];if(m.at>(x.D.lastRead.dm||0))notify(m,x)}
+  if(fresh.length){const m=fresh.sort((p,q)=>byOrd(q,p))[0];if(ord(m)>(x.D.lastRead.dm||0))notify(m,x)}
 }
 
 /* ---------- connect ---------- */
@@ -523,7 +528,8 @@ function pushOut(m,x){
   if(location.protocol!=='https:'||m.quiet)return;const base={f:me,n:P.name,b:m.kind==='system'?str(m.text,160):msgPreview(m)};
   const small=utf(JSON.stringify(m)).length<2600?m:null;
   const on=u=>x.dm?routes(u).length>0:x.online.has(u);
-  const one=u=>{const r=subOf(u,x);if(!r||(x.dm&&!r.tk))return;pushTo(u,r,x.dm?{...base,dm:true,tk:r.tk,m:small}:{...base,s:x.info.code,k:x.info.secret,ch:m.ch,c:chans(x).find(c=>c.id===m.ch)?.name,m:small})};
+  const one=async u=>{const r=subOf(u,x);if(!r||(x.dm&&!r.tk))return;const st=await pushTo(u,r,x.dm?{...base,dm:true,tk:r.tk,m:small}:{...base,s:x.info.code,k:x.info.secret,ch:m.ch,c:chans(x).find(c=>c.id===m.ch)?.name,m:small});
+    if(x.dm){x.pst=st>=200&&st<300?'通知を送りました（'+fmt(Date.now()).split(' ')[1]+'）':st===404||st===410?'相手の通知の登録が切れています。次に相手が開くと直ります':'通知を送れませんでした（'+(st||'ネット')+'）';if(X===x)dmStatus()}};
   const all=x.dm?[x.uid]:Object.keys(x.D.people).filter(u=>u!==me).slice(0,100),later=all.filter(on);
   all.filter(u=>!on(u)).forEach(one);
   /* someone who just closed the app can still look online for a moment, so check again */
@@ -599,7 +605,7 @@ function stats(id){
 const members=()=>{const ids=new Set(Object.keys(D.people));if(me)ids.add(me);online.forEach(i=>ids.add(i));return[...ids]};
 
 /* ---------- render: sidebar ---------- */
-function unread(ch,x=X){const lr=x.D.lastRead[ch]||0;return liveIn(x,'msgs').filter(m=>m.ch===ch&&m.by!==me&&(m.at||0)>lr).length}
+function unread(ch,x=X){const lr=x.D.lastRead[ch]||0;return liveIn(x,'msgs').filter(m=>m.ch===ch&&m.by!==me&&ord(m)>lr).length}
 const badge=n=>n?`<span class="badge">${n>99?'99+':n}</span>`:'';
 function renderRail(){
   const dn=[...DM.values()].filter(x=>!P.block.includes(x.uid)).reduce((n,x)=>n+totalUn(x),0)+Object.keys(P.reqs).length;
@@ -611,7 +617,7 @@ function renderRail(){
 const inbar=()=>{if(!C.local)return'';const t=C.local.getAudioTracks()[0];return `<div class="inbar" id="inbar"><b>通話中：${esc(vcName(C.srv,C.vc))}</b>（${esc(C.srv.info.title)}）<div class="row" style="margin-top:6px;gap:6px"><button data-act="mic" class="${t&&!t.enabled?'off':''}">${t&&!t.enabled?'マイクOFF':'マイクON'}</button><button data-act="backCall">画面へ</button><button class="end" data-act="leaveCall">退出</button></div></div>`};
 function renderInbar(){const o=$('#inbar');if(o)o.outerHTML=inbar();else if(C.local)$('#side').insertAdjacentHTML('beforeend',inbar())}
 function knownPeople(){const m=new Map();for(const s of S.values())for(const id of[...Object.keys(s.D.people),...s.online])if(id!==me&&!DM.has(id))m.set(id,1);return[...m.keys()].sort((a,b)=>routes(b).length-routes(a).length||nameOf(a).localeCompare(nameOf(b),'ja'))}
-const lastAt=x=>Math.max(0,...liveIn(x,'msgs').map(m=>+m.at||0));
+const lastAt=x=>Math.max(0,...liveIn(x,'msgs').map(ord));
 function renderDMSide(){
   const xs=[...DM.values()].sort((a,b)=>lastAt(b)-lastAt(a)),ppl=knownPeople();
   $('#side').innerHTML=`<div class="srv">友達とDM</div>
@@ -654,15 +660,15 @@ function msgHTML(m){
   let rd='';if(mine){const rs=readers(m);rd=rs.length?`<div class="rd" title="${esc(rs.map(u=>nameOf(u)).join('、'))}">既読${X.dm?'':' '+rs.length}</div>`:''}
   return `<div class="m ${mine?'mine':''}"><div class="who">${esc(nameOf(m.by))} ・ ${esc(fmt(m.at))}</div>${rd}${body}<div class="rx">${chips}${open}<button class="add" data-act="rxOpen" data-id="${esc(m.id)}" aria-label="リアクション">${V.openRx===m.id?'閉じる':'＋'}</button></div></div>`;
 }
-function readers(m){const o=[];for(const[u,r]of Object.entries(D.reads||{}))if(u!==me&&r&&r.by===u&&r.m&&typeof r.m==='object'&&typeof r.m[m.ch]==='number'&&r.m[m.ch]>=m.at)o.push(u);return o}
+function readers(m){const o=[];for(const[u,r]of Object.entries(D.reads||{}))if(u!==me&&r&&r.by===u&&r.m&&typeof r.m==='object'&&typeof r.m[m.ch]==='number'&&r.m[m.ch]>=ord(m))o.push(u);return o}
 function shareRead(){const x=X;clearTimeout(x.rdT);x.rdT=setTimeout(()=>{if(!me||(x.dm&&P.block.includes(x.uid)))return;const cur=x.D.reads[me];const mm={...(cur&&cur.m||{}),...x.D.lastRead};put('reads',{id:me,by:me,m:mm},x)},1200)}
 function nextPlan(){return live('plans').filter(p=>typeof p.ts==='number'&&p.ts>Date.now()-3600e3).sort((a,b)=>a.ts-b.ts)[0]}
 function renderChatList(){
   const l=$('#msgs');if(!l)return;const bottom=l.scrollHeight-l.scrollTop-l.clientHeight<90;
-  const a=live('msgs').filter(m=>m.ch===V.ch&&typeof m.at==='number').sort((x,y)=>x.at-y.at).slice(-400);
+  const a=live('msgs').filter(m=>m.ch===V.ch&&typeof m.at==='number').sort(byOrd).slice(-400);
   const cn=esc(chans().find(c=>c.id===V.ch)?.name);const html=a.length?a.map(msgHTML).join(''):`<p class="empty">${X.dm?`${cn} とのDMです。ここの内容は二人だけに届きます。`:`#${cn} はまだ静か。最初のひとことをどうぞ！`}</p>`;if(l.__h!==html){l.innerHTML=html;l.__h=html}
   if(bottom||V.stick){l.scrollTop=l.scrollHeight;V.stick=false}
-  const last=a.length?a[a.length-1].at:0;if(last>(D.lastRead[V.ch]||0)&&!document.hidden&&document.hasFocus()){D.lastRead[V.ch]=last;save();shareRead();renderRail();updateTitle()}
+  const last=a.length?ord(a[a.length-1]):0;if(last>(D.lastRead[V.ch]||0)&&!document.hidden&&document.hasFocus()){D.lastRead[V.ch]=last;save();shareRead();renderRail();updateTitle()}
 }
 function planHTML(p){
   const past=p.ts<Date.now(),lab={yes:'行ける',maybe:'たぶん',no:'むり'};
@@ -676,7 +682,7 @@ function planHTML(p){
   <div class="mute" style="margin:6px 0">${who}・立てた人 ${esc(nameOf(p.by))}</div><div class="row">${ctrl}${p.by===me?`<button class="x" data-act="delPlan" data-id="${esc(p.id)}">削除</button>`:''}</div></div>`;
 }
 function dmStatus(){const e=$('#dmst');if(!e||!X.dm)return;const b=P.block.includes(X.uid),o=isOn(X.uid),sh=FR.has(X.uid)||[...S.values()].some(s=>s.D.people[X.uid]);
-  e.textContent=b?'ブロック中：この人からのDMは届きません':o?'オンライン':subOf(X.uid,X)?.tk?'アプリを閉じています。送ると、相手の端末に通知とメッセージが届きます':sh?'オフライン。送ったDMは、次に二人ともオンラインになったときに届きます':'友達でも同じたまり場でもないので、いまは届きません。友達になると届きます';
+  e.textContent=b?'ブロック中：この人からのDMは届きません':o?'オンライン':subOf(X.uid,X)?.tk?'🔔 オフライン。送ると、相手の端末で通知が鳴ります'+(X.pst?'　／　'+X.pst:''):sh?'🔕 オフライン。いまは相手の通知が鳴りません（相手が通知をオンにして、一度二人ともオンラインになると鳴るようになります）':'友達でも同じたまり場でもないので、いまは届きません。友達になると届きます';
   const p=$('#dmPoke');if(p)p.hidden=!o||b}
 const sendForm=(ph)=>`<div class="stamps">${STAMPS.map(s=>`<button data-act="stamp" data-s="${esc(s)}">${esc(s)}</button>`).join('')}</div>
     <form class="send" id="sendForm"><button type="button" data-act="attach" aria-label="ファイルを送る" title="ファイルを送る（ドラッグ＆ドロップ、画像の貼りつけもOK）" style="flex:none;padding:0 14px;font-size:20px">＋</button><input type="file" id="fileIn" multiple hidden><input id="msg" autocomplete="off" value="${esc(X.drafts[V.ch]||'')}" placeholder="${ph}" aria-label="メッセージ" maxlength="2000"><button class="go">送る</button></form>`;
@@ -898,7 +904,7 @@ let bkBusy=false,bkDirty=true,bkErr='';
 async function bkKeys(code){const z=new Uint8Array(16),k=utf(code);return{id:hex(await hk(z,k,utf('tamariba id'),20)),w:hex(await hk(z,k,utf('tamariba write'),20)),key:await crypto.subtle.importKey('raw',await hk(z,k,utf('tamariba key'),32),'AES-GCM',false,['encrypt','decrypt'])}}
 const pipe=async(u,t)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(t)).arrayBuffer());
 function snapshot(n){for(const x of[...S.values(),...DM.values()])flush(x);const st={};
-  for(const k of storeKeys()){const d=lsGet(k);if(!d)continue;const a=Object.values(d.msgs||{}).sort((p,q)=>(q.at||0)-(p.at||0)).slice(0,n);d.msgs={};for(const m of a)d.msgs[m.id]=m;st[k]=d}
+  for(const k of storeKeys()){const d=lsGet(k);if(!d)continue;const a=Object.values(d.msgs||{}).sort((p,q)=>ord(q)-ord(p)).slice(0,n);d.msgs={};for(const m of a)d.msgs[m.id]=m;st[k]=d}
   const{bk,dev,pushE,pushU,vapid,sink,mic,restored,moved,...prof}=P;return{v:1,at:Date.now(),prof,st,subs:direct}}
 const bkCall=(m,k,body,take)=>fetch(PUSH_URL+'b/'+k.id,{method:m,headers:{'x-w':k.w,'x-d':P.dev||'',...(take?{'x-t':'1'}:{})},...(body?{body}:{})});
 async function backup(force){
