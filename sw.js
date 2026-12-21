@@ -1,0 +1,23 @@
+/* たまり場: shows notifications while the app is closed. */
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('tamariba-push',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('inbox',{autoIncrement:true})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=async(st,mode,f)=>{const db=await idb();try{return await new Promise((ok,no)=>{const t=db.transaction(st,mode),q=f(t.objectStore(st));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})}finally{db.close()}};
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('push',e=>e.waitUntil((async()=>{
+  let d={},st={};try{d=e.data.json()}catch(x){}try{st=await tx('kv','readonly',s=>s.get('state'))||{}}catch(x){}
+  const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+  // a DM must carry the token given to that person; a hangout message must carry that hangout's secret
+  const dm=d.dm===true,room=!dm&&st.rooms&&st.rooms[d.s];
+  const ok=dm?!!(d.tk&&st.tk&&st.tk[d.f]===d.tk):!!(room&&room.secret===d.k);
+  if(!ok)return self.registration.showNotification('たまり場',{body:'新しいお知らせがあります',icon:'icon-192.png',tag:'tamariba-other'});
+  const key=dm?'tamariba:dm:'+d.f:'tamariba:'+d.s,ch=dm?'dm':str(d.ch,40);
+  if(d.m)try{await tx('inbox','readwrite',s=>s.add({dm,from:str(d.f,40),s:str(d.s,40),m:d.m}))}catch(x){}
+  const cs=await self.clients.matchAll({type:'window',includeUncontrolled:true});cs.forEach(c=>c.postMessage({t:'inbox'}));
+  if(cs.some(c=>c.focused))return;
+  await self.registration.showNotification(`${str(d.n,24)||'名無し'}（${dm?'ダイレクトメッセージ':str(room.title,30)+(d.c?' #'+str(d.c,24):'')}）`,{body:str(d.b,200),icon:'icon-192.png',badge:'badge.png',tag:key+ch,renotify:true,vibrate:[120,60,120],data:{key,ch}});
+})()));
+self.addEventListener('notificationclick',e=>{e.notification.close();const d=e.notification.data;e.waitUntil((async()=>{
+  const cs=await self.clients.matchAll({type:'window',includeUncontrolled:true});const c=cs.find(x=>x.url.startsWith(self.registration.scope));
+  if(c){if(d)c.postMessage({t:'open',key:d.key,ch:d.ch});return c.focus()}
+  return self.clients.openWindow('./'+(d?'#o='+encodeURIComponent(d.key)+'~'+encodeURIComponent(d.ch):''));
+})())});
