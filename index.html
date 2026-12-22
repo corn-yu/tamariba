@@ -219,11 +219,14 @@ body.shake .app{animation:shake .5s 2}
 .ltp{position:relative;display:grid;place-items:end center;width:84px;height:62px;border-radius:10px;overflow:hidden;border:3px solid var(--line);cursor:pointer;color:#2a1730}.ltp:has(:checked){border-color:var(--acc);outline:2px solid var(--acc)}.ltp input{position:absolute;opacity:0}.ltp:focus-within{outline:3px solid var(--sun)}.ltp span{background:#fffd;color:#2a1730;width:100%;text-align:center;font-size:12px}
 .cats{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}.cats button{flex:none}.tb0{display:contents}.its .txs,.its .tx1{font-size:18px;font-weight:700}.pvn{font-size:18px}.pvl{display:block;width:92px;height:74px;border-radius:8px}
 .fxl .up{bottom:-90px;animation:fup 3.6s ease-in forwards}@keyframes fup{to{transform:translate(20px,-125vh) rotate(8deg)}}.fxl .mt{width:130px;height:3px;border-radius:3px;background:linear-gradient(90deg,#fff,#ffe680,transparent);opacity:0;transform:rotate(-35deg);animation:mtr 1.3s linear forwards;filter:drop-shadow(0 0 4px #ffd23f)}@keyframes mtr{0%{opacity:0;translate:0 0}15%{opacity:1}100%{opacity:0;translate:-70vw 49vw}}.fxl .pw{width:52px;opacity:0;animation:pwa 2.6s forwards}@keyframes pwa{0%{opacity:0;transform:scale(1.6)}8%,70%{opacity:1;transform:none}100%{opacity:0}}
-.it.no .pic svg[role=img]{filter:brightness(0);opacity:.28}html[data-lite] *,html[data-lite] *::before,html[data-lite] *::after{animation:none!important;transition:none!important}</style>
+.it.no .pic svg[role=img]{filter:brightness(0);opacity:.28}html[data-lite] *,html[data-lite] *::before,html[data-lite] *::after{animation:none!important;transition:none!important}aside{grid-template-rows:auto minmax(0,1fr)}#sw{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px;background:var(--rail)}.swb{position:relative;min-height:44px;padding:0 8px;border-radius:12px;background:transparent;color:#fff;font-weight:700}.swb.on{background:var(--sun);color:#2a1730}.swb .badge,.swbk .badge,#ftabs .badge{display:inline-block;margin-left:6px;background:var(--acc);color:#fff;border-radius:99px;font:700 12px/20px inherit;font-size:12px;line-height:20px;min-width:20px;padding:0 6px;text-align:center}#ftabs .on .badge{background:#fff;color:var(--acc)}
+.infun #rail{display:none}.infun #side{grid-column:1/-1;padding:14px}.fme{margin-top:auto;display:flex;align-items:center;gap:12px;padding-top:14px;color:#fff4ea}.fme .rl.me{margin:0}#ftabs,.swbk{display:none}
+@media(max-width:820px){.swbk{display:inline-flex;align-items:center;gap:4px}#ftabs{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:var(--panel);border-bottom:2px solid var(--line);scrollbar-width:none}#ftabs button{flex:none}#ftabs .on{background:var(--acc);color:#fff}}
+</style>
 </head>
 <body>
 <div class="app">
-  <aside><nav id="rail" aria-label="たまり場の切り替え"></nav><div id="side"></div></aside>
+  <aside><nav id="sw" aria-label="チャットとあそび場の切り替え"></nav><nav id="rail" aria-label="たまり場の切り替え"></nav><div id="side"></div></aside>
   <main id="main"></main>
 </div>
 <div id="setup" hidden></div>
@@ -272,7 +275,7 @@ const MAXROOMS=20;
 const S=new Map(),DM=new Map(),FR=new Map();/* FR: a private two-person link per friend, so DMs work without a shared hangout */
 const links=()=>[...S.values(),...FR.values()];
 let X=null,D=null,prof=null,A={},me=null,online=new Set();
-function setX(x){if(X&&X!==x){X.last=X.dm&&!X.home&&!X.fun?{view:'chat',ch:'dm'}:{view:V.view,ch:V.view==='call'?V.vc:V.ch};clearTimeout(typT);typing(false)}X=x;D=x.D;prof=x.prof;A=x.A;online=x.online}
+function setX(x){if(x?.fun&&X&&!X.fun)chatX=X;if(X&&X!==x){X.last=X.dm&&!X.home&&!X.fun?{view:'chat',ch:'dm'}:{view:V.view,ch:V.view==='call'?V.vc:V.ch};clearTimeout(typT);typing(false)}X=x;D=x.D;prof=x.prof;A=x.A;online=x.online}
 const V={view:'chat',ch:'general',vc:'voice',openRx:null,stick:true};
 const C={srv:null,vc:null,local:null,remotes:{},screen:null,camTrack:null,sent:new Set(),wait:{},re:{},pk:{},hold:{},boost:false,face:'user'};
 
@@ -903,13 +906,19 @@ const members=()=>{const ids=new Set(Object.keys(D.people));if(me)ids.add(me);on
 /* ---------- render: sidebar ---------- */
 function unread(ch,x=X){const lr=x.D.lastRead[ch]||0;return liveIn(x,'msgs').filter(m=>m.ch===ch&&m.by!==me&&ord(m)>lr).length}
 const badge=n=>n?`<span class="badge">${n>99?'99+':n}</span>`:'';
+const meBtn=()=>`<button class="rl me${icCls(me||P.me)}" data-act="acct" style="background:${colorOf(me||P.me||'')}" title="${esc(P.name)}：自分の設定" aria-label="自分の設定（名前・通知・引き継ぎ・アップデート）">${esc([...P.name][0]||'?')}${newVer||(P.name&&!P.bk)?'<span class="badge">!</span>':''}</button>`;
+/* chat and the play area are two separate places; the switch sits above both */
+let chatX=null;
+function toChat(){const x=chatX&&!chatX.gone&&(chatX===HOME||S.get(chatX.info?.code)===chatX||DM.get(chatX.uid)===chatX)?chatX:HOME;open(x)}
+function renderSw(dn){const f=!!X?.fun,un=dn+[...S.values()].reduce((n,s)=>n+totalUn(s),0);document.body.classList.toggle('infun',f);
+  $('#sw').innerHTML=`<button class="swb ${f?'':'on'}" data-act="toChat" aria-pressed="${!f}">チャット${badge(un)}</button><button class="swb fun ${f?'on':''}" data-act="fun" aria-pressed="${f}">あそび場${badge(claimable())}</button>`;const b=$('#backUn');if(b)b.innerHTML=badge(un)}
 function renderRail(){
   const dn=[...DM.values()].filter(x=>!P.block.includes(x.uid)).reduce((n,x)=>n+totalUn(x),0)+Object.keys(P.reqs).length;
   $('#rail').innerHTML=`<button class="rl dm ${X?.dm&&!X.fun?'on':''}" data-act="dmHome" title="友達とDM" aria-label="友達とDM${dn?'、未読'+dn:''}">DM${badge(dn)}</button><hr>
   ${[...S.values()].map(s=>{const n=totalUn(s),c=inCallUsers(s,'*').length||C.srv===s;return `<button class="rl ${X===s?'on':''}" data-act="srv" data-id="${esc(s.info.code)}" style="background:${colorOf(s.info.code)}" title="${esc(s.info.title)}${c?'（通話中の人がいます）':''}" aria-label="${esc(s.info.title)}${n?'、未読'+n:''}">${esc([...s.info.title][0]||'?')}${c?'<span class="cl"></span>':''}${badge(n)}</button>`}).join('')}
-  <button class="rl fun ${X?.fun?'on':''}" data-act="fun" title="あそび場（目標・ショップ・ガチャ）" aria-label="あそび場">★${badge(claimable())}</button>
   <button class="rl" data-act="addSrv" title="たまり場を追加" aria-label="たまり場を追加">＋</button>
-  <button class="rl me${icCls(me||P.me)}" data-act="acct" style="background:${colorOf(me||P.me||'')}" title="${esc(P.name)}：自分の設定" aria-label="自分の設定（名前・通知・引き継ぎ・アップデート）">${esc([...P.name][0]||'?')}${newVer||(P.name&&!P.bk)?'<span class="badge">!</span>':''}</button>`;
+  ${meBtn()}`;
+  renderSw(dn);
 }
 const inbar=()=>{if(!C.local)return'';const t=C.local.getAudioTracks()[0];return `<div class="inbar" id="inbar"><b>通話中：${esc(callTitle())}</b>${C.srv.pair?'':'（'+esc(C.srv.info.title)+'）'}<div class="row" style="margin-top:6px;gap:6px"><button data-act="mic" class="${t&&!t.enabled?'off':''}">${t&&!t.enabled?'マイクOFF':'マイクON'}</button><button data-act="backCall">画面へ</button><button class="end" data-act="leaveCall">退出</button></div></div>`};
 function renderInbar(){const o=$('#inbar');if(o)o.outerHTML=inbar();else if(C.local)$('#side').insertAdjacentHTML('beforeend',inbar())}
@@ -998,7 +1007,7 @@ const sendForm=(ph)=>`<button id="latest" data-act="latest" hidden>最新のメ�
     <form class="send" id="sendForm"><button type="button" data-act="attach" aria-label="ファイルを送る" title="ファイルを送る（ドラッグ＆ドロップ、画像の貼りつけもOK）" style="flex:none;padding:0 14px;font-size:20px">＋</button><input type="file" id="fileIn" multiple hidden><input id="msg" autocomplete="off" value="${esc(X.drafts[V.ch]||'')}" placeholder="${ph}" aria-label="メッセージ" maxlength="2000"><button type="button" data-act="rec" aria-label="ボイスメッセージを録音" title="ボイスメッセージ" style="flex:none;padding:0 12px">声</button><button class="go">送る</button></form>`;
 function renderMain(){
   if(!X)return;if(V.view==='call'&&document.activeElement&&document.activeElement.tagName==='SELECT'){renderVids();return}
-  if(X.fun){const t=TABS.find(t=>t[0]===V.view)||TABS[0];V.view=t[0];const b=$('#main .body'),y=b&&b.dataset.v===t[0]?b.scrollTop:0;$('#main').innerHTML=head(t[1])+`<div class="body" data-v="${t[0]}">${funHTML(t[0])}</div>`;$('#main .body').scrollTop=y;return}
+  if(X.fun){const t=TABS.find(t=>t[0]===V.view)||TABS[0];V.view=t[0];const b=$('#main .body'),y=b&&b.dataset.v===t[0]?b.scrollTop:0;const tx0=$('#ftabs')?.scrollLeft||0;$('#main').innerHTML=head('あそび場','<button class="swbk" data-act="toChat">チャットへ <span id="backUn"></span></button>')+`<nav id="ftabs" aria-label="あそび場のページ">${TABS.map(([k,n])=>`<button class="${k===t[0]?'on':''}" data-go="${k}">${n}${k==='goals'?badge(claimable()):''}</button>`).join('')}</nav><div class="body" data-v="${t[0]}">${funHTML(t[0])}</div>`;$('#ftabs').scrollLeft=tx0;renderRail();$('#main .body').scrollTop=y;return}
   if(X.home){const o=$('#frIn'),v=o?o.value:'',f=o&&document.activeElement===o;$('#main').innerHTML=head('友達')+`<div class="body">${homeHTML()}</div>`;if(v){$('#frIn').value=v}if(f)$('#frIn').focus();return}
   if(X.dm&&V.view==='call'&&!FR.has(X.uid))V.view='chat';
   if(X.dm&&V.view!=='call'){const n=esc(nameOf(X.uid)),b=P.block.includes(X.uid);
@@ -1057,7 +1066,7 @@ function renderMain(){
     h=`<div class="lead"><div class="row" style="justify-content:space-between"><span>たまり場の盛り上がりレベル</span><span class="lv">Lv.${lv}</span></div><div class="meter"><i style="width:${Math.round((tot-lo)/(hi-lo)*100)}%"></i></div><span style="font-size:14px">みんなのポイント合計 ${tot}pt</span></div>
     ${mine?`<div class="card"><b>あなたの称号：${esc(mine.title)}</b>（${mine.pts}pt）<div class="meter"><i style="width:${mine.pr}%"></i></div><span class="mute">${mine.next?`次の「${esc(mine.next[1])}」まで ${mine.next[0]-mine.pts}pt`:'最高の称号！'}</span></div>`:''}
     <div class="card" style="padding:0">${ss.map(([id,s],i)=>`<div class="lb"><span class="n">${i+1}</span><span class="row" style="gap:8px;flex-wrap:nowrap">${ava(id)}<span><b>${esc(nameOf(id))}</b><span class="ti" style="display:block">${esc(s.title)}・約束参加${s.attended}回・発言${s.said}</span></span></span><span class="p">${s.pts}pt</span></div>`).join('')}</div>
-    <p class="mute">約束のあとに「参加した！」で +30pt、約束を立てると +10pt、発言1回 +1pt、サイコロ +2pt。ここの点数は称号用です。ショップやガチャで使うptは、左の★「あそび場」でたまります。</p>`;
+    <p class="mute">約束のあとに「参加した！」で +30pt、約束を立てると +10pt、発言1回 +1pt、サイコロ +2pt。ここの点数は称号用です。ショップやガチャで使うptは、左上の「あそび場」でたまります。</p>`;
     m.innerHTML=head('★ 称号ランキング')+`<div class="body">${h}</div>`;return;
   }
   if(v==='set'){
@@ -1589,9 +1598,9 @@ const EX={...PT,...TX,...NM,...LT,...HT};
 const TXI=new Set(Object.keys(TX));
 const isTx=k=>typeof k==='string'&&TXI.has(k);
 function moveText(m){const t=str(m.text,2000),k=m.tx;if(['tx_glow','tx_big','tx_star'].includes(k)||[...t].length>80||URLRE.test(t)||m.men?.length)return `<span class="tx1 ${k}">${richText(m)}</span>`;return `<span class="txs ${k}" aria-label="${esc(t)}">${[...t].map((c,i)=>`<i aria-hidden="true" style="--i:${i}">${c===' '||c==='　'?'&nbsp;':esc(c)}</i>`).join('')}</span>`}
-function txPop(){const own=Object.keys(TX).filter(has);pop('動く文字',`<p class="mute" style="margin-top:0">選ぶと、やめるまで送る文字が動きます。</p>${own.length?`<button class="wb ${V.tx?'':'go'}" data-act="txSet" data-id="">ふつうの文字</button>`+own.map(k=>`<button class="wb ${V.tx===k?'go':''}" data-act="txSet" data-id="${k}">${moveText({text:TX[k][1],tx:k})}</button>`).join(''):'<p>まだ持っていません。★の「ショップ」か「ガチャ」で手に入ります。</p><button class="go" data-act="toShop">ショップへ</button>'}`,'tx')}
+function txPop(){const own=Object.keys(TX).filter(has);pop('動く文字',`<p class="mute" style="margin-top:0">選ぶと、やめるまで送る文字が動きます。</p>${own.length?`<button class="wb ${V.tx?'':'go'}" data-act="txSet" data-id="">ふつうの文字</button>`+own.map(k=>`<button class="wb ${V.tx===k?'go':''}" data-act="txSet" data-id="${k}">${moveText({text:TX[k][1],tx:k})}</button>`).join(''):'<p>まだ持っていません。あそび場の「ショップ」か「ガチャ」で手に入ります。</p><button class="go" data-act="toShop">ショップへ</button>'}`,'tx')}
 const hatArt=(k,z)=>{const o='#2a1730',S=`stroke="${o}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"`;return{ht_ribbon:`<path d="M126 44l-20-12v24zM126 44l20-12v24z" fill="#ff4f6d" ${S}/><circle cx="126" cy="44" r="6" fill="#ff8fa0" ${S}/>`,ht_cap:`<path d="M62 52q4-34 38-34t38 34z" fill="#3b7bd6" ${S}/><path d="M132 52q26-2 30 8q-16 6-34 0z" fill="#2c5fa8" ${S}/><circle cx="100" cy="18" r="5" fill="#ffc93c" ${S}/>`,ht_flower:`<g transform="translate(66 46)">${[0,72,144,216,288].map(a=>`<ellipse cy="-10" rx="7" ry="10" fill="#ffd0e0" stroke="${o}" stroke-width="3" transform="rotate(${a})"/>`).join('')}<circle r="5" fill="#ffc93c"/></g>`,ht_glass:`<circle cx="80" cy="90" r="16" fill="#fff5" ${S}/><circle cx="120" cy="90" r="16" fill="#fff5" ${S}/><path d="M96 90h8" ${S}/>`,ht_phones:`<path d="M38 92q0-58 62-58t62 58" fill="none" stroke="${o}" stroke-width="13"/><path d="M38 92q0-58 62-58t62 58" fill="none" stroke="#7a5cff" stroke-width="6"/><rect x="26" y="84" width="20" height="34" rx="9" fill="#7a5cff" ${S}/><rect x="154" y="84" width="20" height="34" rx="9" fill="#7a5cff" ${S}/>`,ht_halo:`<ellipse cx="100" cy="10" rx="34" ry="9" fill="none" stroke="${o}" stroke-width="12"/><ellipse cx="100" cy="10" rx="34" ry="9" fill="none" stroke="#ffe14d" stroke-width="6"/>`}[k]||(SE[k]&&HT[k]?`<g transform="translate(20 20) scale(1.6)">${HW[SE[k]]}</g>`:'')};
-function hatPop(){const own=Object.keys(HT).filter(has);pop('帽子をかぶせる',own.length?`<button class="wb" data-act="hatSet" data-id="">はずす</button>`+own.map(k=>`<button class="wb" data-act="hatSet" data-id="${k}"><span style="width:52px;display:inline-block"><svg viewBox="20 -6 150 130" style="display:block;width:100%">${hatArt(k)}</svg></span>${HT[k][1]}</button>`).join(''):'<p>まだ持っていません。★の「ショップ」か「ガチャ」で手に入ります。</p><button class="go" data-act="toShop">ショップへ</button>','hat')}
+function hatPop(){const own=Object.keys(HT).filter(has);pop('帽子をかぶせる',own.length?`<button class="wb" data-act="hatSet" data-id="">はずす</button>`+own.map(k=>`<button class="wb" data-act="hatSet" data-id="${k}"><span style="width:52px;display:inline-block"><svg viewBox="20 -6 150 130" style="display:block;width:100%">${hatArt(k)}</svg></span>${HT[k][1]}</button>`).join(''):'<p>まだ持っていません。あそび場の「ショップ」か「ガチャ」で手に入ります。</p><button class="go" data-act="toShop">ショップへ</button>','hat')}
 
 /* ---------- letters and presents ---------- */
 const GPT=[10,30,50,100],giftOk=g=>g&&typeof g==='object'&&(GPT.includes(g.pt)||(typeof g.k==='string'&&(FX[g.k]||COLL.includes(g.k))));
@@ -1712,10 +1721,10 @@ function useFx(k){const g=G();if(!has(k))return;g.items[k]--;g.fxu=Date.now();sa
 const FUN={dm:true,fun:true,uid:'',D:blank(),A:{},prof:null,online:new Set(),last:{view:'goals',ch:'dm'},drafts:{},typ:0};
 const TABS=[['goals','目標','◎'],['games','ミニゲーム・大会','▶'],['shop','ショップ','¥'],['gacha','ガチャ','◉'],['mine','持ち物・着せかえ','◆'],['mem','月の思い出','✎']];
 const coin=n=>`<b class="coin">${n}<small>pt</small></b>`;
-function renderFunSide(){const g=G(),s=season();$('#side').innerHTML=`<div class="srv">あそび場</div><div class="wal">${coin(g.bal)}<span>${g.streak}日連続</span></div>
+function renderFunSide(){const g=G(),s=season();$('#side').innerHTML=`<div class="wal">${coin(g.bal)}<span>${g.streak}日連続</span></div>
   ${TABS.map(([k,n,h])=>`<button class="nav ${V.view===k?'on':''}" data-go="${k}" style="min-height:46px"><span class="h">${h}</span>${n}${k==='goals'?badge(claimable()):''}</button>`).join('')}
   <div class="sec"><span>いまの季節</span></div><p style="font-size:14px;margin:4px 10px;color:#e9dbe6">${s?`<b style="color:var(--sun)">${s.n}</b><br>${Math.floor(s.z/100)}月${s.z%100}日まで。限定アイテムがショップとガチャに出ています。`:'次の季節イベントまで、通常のデザインです。'}</p>
-  <div class="sec"><span>ゴールデンタイム</span></div><p style="font-size:14px;margin:4px 10px;color:#e9dbe6">${golden()?`<b style="color:var(--sun)">いま開催中！</b> ${goldEnd()}までpt2倍`:'毎日どこかで2時間、ptが2倍。いつ始まるかはお楽しみ！'}</p>${inbar()}`}
+  <div class="sec"><span>ゴールデンタイム</span></div><p style="font-size:14px;margin:4px 10px;color:#e9dbe6">${golden()?`<b style="color:var(--sun)">いま開催中！</b> ${goldEnd()}までpt2倍`:'毎日どこかで2時間、ptが2倍。いつ始まるかはお楽しみ！'}</p><div class="fme">${meBtn()}<span>自分の設定</span></div>${inbar()}`}
 const meterRow=(t,v,need,pt,id,done)=>`<div class="gl"><div style="flex:1 1 200px"><b>${t}</b><div class="meter"><i style="width:${Math.min(100,v/need*100)}%"></i></div><span class="mute">${Math.min(v,need)} / ${need}</span></div>${done?'<span class="cd">受け取り済み</span>':v>=need?`<button class="go" data-act="claim" data-id="${esc(id)}">${pt}pt 受け取る</button>`:`<span class="mute"><b>${pt}pt</b></span>`}</div>`;
 const thumb=k=>ST[k]?art(k):PT[k]?buddy(k):TX[k]?moveText({text:'うごくよ',tx:k}):NM[k]?`<span class="nm pvn ${k}">${esc(P.name||'なまえ')}</span>`:LT[k]?`<span class="pvl ${k}"></span>`:HT[k]?`<svg viewBox="10 -14 180 150">${hatArt(k)}</svg>`:FR_[k]?`<span class="ava ${k}" style="width:64px;height:64px;font-size:26px;background:${colorOf(me)}">${esc([...P.name][0]||'?')}</span>`:BB[k]?`<span class="bub ${k}">こんな感じ</span>`:TH[k]?`<span class="tht" data-season="${k}"><i></i><i></i><i></i></span>`:`<span class="fxt">${seaOf(k)?moSv(seaOf(k)):k==='fx_heart'?SH.heart:k==='fx_fire'?SH.spark:k==='fx_petal'?SH.petal:k==='fx_ball'?'<svg viewBox="0 0 40 50"><ellipse cx="20" cy="22" rx="17" ry="21" fill="#ff6f91"/><path d="M20 43v7" stroke="#888" stroke-width="2"/></svg>':k==='fx_note'?'<b style="font-size:46px;color:#5b7cff">♫</b>':k==='fx_paw'?'<svg viewBox="0 0 40 40"><g fill="#d98a6a"><ellipse cx="20" cy="27" rx="10" ry="8"/><circle cx="8" cy="16" r="4.500"/><circle cx="16" cy="9" r="4.500"/><circle cx="25" cy="9" r="4.500"/><circle cx="33" cy="16" r="4.500"/></g></svg>':SH.star}</span>`;
 const itemCard=(k,foot)=>`<div class="it r${rar(k)||''}"><div class="pic">${thumb(k)}</div><b>${esc(itemName(k))}</b>${foot}</div>`;
@@ -2086,7 +2095,7 @@ function memHTML(){const o=V.mo||0,m=memory(o),t=m.ym.replace(/^(\d+)-0?(\d+)$/,
 
 /* ---------- version ---------- */
 {const e=document.createElement('style');e.textContent=Object.keys(PT).map(k=>`.bdi.${k}{background-image:url("data:image/svg+xml,${encodeURIComponent(buddy(k))}")}`).join('\n')+seaCss();document.head.append(e)}
-icSheet();const APP_VER='2026.12.23-2';let newVer=null,verMsg='';
+icSheet();const APP_VER='2026.12.23-3';let newVer=null,verMsg='';
 async function checkVer(say){
   if(location.protocol==='file:'){verMsg='ファイルで開いているので、自動では確認できません';redrawVer();return}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();newVer=typeof d.v==='string'&&d.v>APP_VER?{v:d.v.slice(0,20),notes:(Array.isArray(d.notes)?d.notes:[]).filter(n=>typeof n==='string').slice(0,12)}:null;verMsg=newVer?'':'最新です（'+fmt(Date.now()).split(' ')[1]+' に確認）';if(say&&!newVer)toast('最新の版です');if(newVer&&!say&&!$('#upd'))showUpd()}
@@ -2137,6 +2146,7 @@ document.addEventListener('click',async e=>{
   else if(a==='acct')showAcct()
   else if(a==='toMine'){$('#acct').hidden=true;open(FUN,'mine')}
   else if(a==='acctX')$('#acct').hidden=true
+  else if(a==='toChat')toChat()
   else if(a==='fun')open(FUN,FUN.last.view)
   else if(a==='claim')claim(id)
   else if(a==='solo')solo(id)
