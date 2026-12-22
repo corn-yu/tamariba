@@ -244,7 +244,7 @@ const links=()=>[...S.values(),...FR.values()];
 let X=null,D=null,prof=null,A={},me=null,online=new Set();
 function setX(x){if(X&&X!==x){X.last={view:V.view,ch:V.view==='call'?V.vc:V.ch};clearTimeout(typT);typing(false)}X=x;D=x.D;prof=x.prof;A=x.A;online=x.online}
 const V={view:'chat',ch:'general',vc:'voice',openRx:null,stick:true};
-const C={srv:null,vc:null,local:null,remotes:{},screen:null,camTrack:null,sent:new Set(),wait:{},re:{}};
+const C={srv:null,vc:null,local:null,remotes:{},screen:null,camTrack:null,sent:new Set(),wait:{},re:{},pk:{},boost:false};
 
 if(!P.dev)P.dev=rnd(12);
 const saveP=()=>{if(bye)return;bkDirty=true;lsSet('tamariba:profile',P);devProf()};
@@ -877,7 +877,7 @@ async function renderDevs(){
   <div class="grid2"><label>スピーカー・ヘッドホン（聞こえる方）<select id="sinkSel" ${canSink&&outs.length?'':'disabled'}>${canSink&&outs.length?outs.map(d=>`<option value="${esc(d.deviceId)}" ${d.deviceId===(P.sink||'default')?'selected':''}>${esc(d.label||'スピーカー')}</option>`).join(''):'<option>本体の設定に従う</option>'}</select></label>
   <label>マイク（話す方）<select id="micSel" ${ins.length?'':'disabled'}>${ins.map(d=>`<option value="${esc(d.deviceId)}" ${d.deviceId===curMic?'selected':''}>${esc(d.label||'マイク')}</option>`).join('')||'<option>マイクが見つかりません</option>'}</select></label></div>
   <div style="margin-top:10px"><b style="font-size:14px">マイクの反応</b><div class="meter" style="height:16px"><i id="micLvl" style="width:0%;background:var(--ok);transition:width .1s"></i></div><div class="mute" id="micSt">${C.local?'':'通話に入る前に試せます'}</div>${C.local?'':`<button data-act="micTest" style="margin-top:6px">${C.test?'マイクテストをやめる':'マイクをテストする'}</button>`}</div>
-  ${C.local?'<div style="margin-top:12px"><b style="font-size:14px">いまの状態</b><div id="callSt" class="mute">調べています…</div></div>':''}
+  ${C.local?'<div style="margin-top:12px"><b style="font-size:14px">いまの状態</b><div id="callSt" class="mute">調べています…</div><button data-act="boost" style="margin-top:6px">'+(C.boost?'普通の鳴らし方に戻す':'別の方法で鳴らす（音が大きくなります）')+'</button></div>':''}
   <div class="row" style="margin-top:8px"><button data-act="testSound">テスト音を鳴らす</button><span class="mute">${!canSink?'このブラウザでは出力先を選べません。スマホかパソコン本体の設定に従います。':!named?'通話に一度入ると、機器の名前が表示されます。':'テスト音が聞こえる機器を選んでください。'}</span></div>`;
 }
 async function switchMic(id){
@@ -892,6 +892,12 @@ document.addEventListener('change',e=>{
 });
 try{navigator.mediaDevices.addEventListener('devicechange',()=>{if(V.view==='call')renderDevs()})}catch(e){}
 /* Phones stop sound on their own: the audio engine pauses when the microphone starts, and playback may wait for a tap */
+/* second way to play voices: through the audio engine, louder. The normal players are muted meanwhile */
+const bst={};
+function syncBoost(){const on=C.boost&&C.local&&tone&&tone.state==='running';
+  for(const k in bst)if(!on||bst[k].ctx!==tone||bst[k].st!==C.remotes[k]){try{bst[k].src.disconnect();bst[k].g.disconnect()}catch(e){}delete bst[k]}
+  if(on)for(const[k,st]of callList())if(k!=='me'&&st&&!bst[k]&&st.getAudioTracks().length)try{const src=tone.createMediaStreamSource(st),g=tone.createGain(),c=tone.createDynamicsCompressor();g.gain.value=2.5;src.connect(g).connect(c).connect(tone.destination);bst[k]={src,g,ctx:tone,st}}catch(e){}
+  for(const a of document.querySelectorAll('#aud audio')){const v=bst[a.dataset.u]?0:1;if(a.volume!==v)a.volume=v;a.muted=!!bst[a.dataset.u]}}
 function newTone(){try{tone?.close().catch(()=>{})}catch(e){}try{tone=new AudioContext();tone.resume().catch(()=>{})}catch(e){}C.an={}}
 function wake(){try{if(tone&&tone.state!=='running'&&tone.state!=='closed')tone.resume().catch(()=>{})}catch(e){}if(!C.local)return;for(const a of document.querySelectorAll('#aud audio,#vids video'))if(a.paused&&a.srcObject)a.play().catch(()=>{})}
 for(const e of['pointerup','touchend','click','keydown'])document.addEventListener(e,wake,{capture:true,passive:true});
@@ -901,7 +907,7 @@ setInterval(()=>{
   const b=$('#sndBtn');if(!C.local){if(b)b.hidden=true;if(!C.test)return}
   /* an engine that will not restart is replaced; allowed without a tap while the microphone is on */
   if(tone&&tone.state!=='running'){if(++toneBad>=2){toneBad=0;newTone()}}else toneBad=0;
-  if(!C.local)return;wake();
+  syncBoost();if(!C.local)return;wake();
   if(b)b.hidden=![...document.querySelectorAll('#aud audio')].some(a=>a.paused&&a.srcObject);
   /* ask again for a stream that never came */
   for(const p of callPeers()){const st=C.remotes[p],ok=st&&st.getAudioTracks().some(t=>t.readyState==='live');if(ok){delete C.wait[p];continue}
@@ -910,13 +916,14 @@ setInterval(()=>{
 },1500);
 /* plain words about each connection, so that a problem can be described */
 const rx={};
+const bars=v=>'▮'.repeat(Math.max(1,Math.min(6,Math.ceil(v/8)))).padEnd(6,'▯');
 async function callReport(){
   const box=$('#callSt');if(!box||!C.local)return;const tr=C.local.getAudioTracks()[0],peers=C.srv.room.getPeers(),L=[];
-  L.push('あなたのマイク：'+(!tr?'見つかりません':tr.readyState!=='live'?'切れています。入り直してください':!tr.enabled?'ミュート中':tr.muted?'スマホかパソコンが止めています。ほかの通話アプリやゲームのボイスチャットを閉じてみてください':'動いています'));
+  L.push('あなたのマイク：'+(!tr?'見つかりません':tr.readyState!=='live'?'切れています。入り直してください':!tr.enabled?'ミュート中':tr.muted?'スマホかパソコンが止めています。ほかの通話アプリやゲームのボイスチャットを閉じてみてください':C.pk.me>3?'声を拾っています '+bars(C.pk.me):'動いていますが、無音です。何か話しても変わらなければ、上でマイクを選び直してください'));
   for(const p of callPeers()){const i=peers[p]||{},pc=i.connection;let t='';
     if(!pc)t='回線の相性で、直接つながれていません（どちらかがWi-Fiとモバイル回線を切り替えると、つながることがあります）';
     else{let n=0;try{(await pc.getStats()).forEach(r=>{if(r.type==='inbound-rtp'&&r.kind==='audio')n+=r.packetsReceived||0})}catch(e){}
-      const o=rx[p];rx[p]=n;t=!C.remotes[p]?'声と映像を待っています…':o!==undefined&&n>o?([...document.querySelectorAll('#aud audio')].some(a=>a.dataset.u===p&&a.paused)?'声は届いています。画面をタップすると聞こえます':'声が届いています'):'つながっていますが、声が届いていません（接続：'+pc.iceConnectionState+'）'}
+      const o=rx[p];rx[p]=n;t=!C.remotes[p]?'声と映像を待っています…':o!==undefined&&n>o?([...document.querySelectorAll('#aud audio')].some(a=>a.dataset.u===p&&a.paused)?'声は届いています。画面をタップすると聞こえます':C.pk[p]>3?'声が届いています '+bars(C.pk[p])+'　聞こえないときは音量を上げるか、下の「別の方法で鳴らす」を押してください':'つながっていますが、無音です（相手が話しても変わらなければ、相手のマイクが止まっています）'):'つながっていますが、声が届いていません（接続：'+pc.iceConnectionState+'）'}
     L.push(callName(p)+callTag(p)+'：'+t)}
   if(callPeers().length===0)L.push('この通話には、まだほかの人がいません');
   const h=L.map(l=>`<div>${esc(l)}</div>`).join('');if(box.innerHTML!==h)box.innerHTML=h;
@@ -935,7 +942,7 @@ setInterval(()=>{
   if(!C.local)return;
   let ch=false;
   for(const[u,s]of callList()){if(!s||!s.getAudioTracks().length)continue;let a=C.an[u];
-    const m=lvlOf(u,s);
+    const m=lvlOf(u,s);C.pk[u]=Math.max(m,(C.pk[u]||0)*.97);
     const mt=u==='me'&&C.local.getAudioTracks()[0]?.enabled===false;const on=m>10&&!mt;if(!!C.talk[u]!==on){C.talk[u]=on;ch=true}}
   if(ch){for(const doc of[document,pipWin?.document])if(doc)doc.querySelectorAll('.tile').forEach(t=>t.classList.toggle('talk',!!C.talk[t.dataset.u]));renderPipList()}
 },200);
@@ -984,7 +991,7 @@ async function joinCall(video,s=X,vc=V.vc){
   try{tone=tone||new AudioContext();tone.resume()}catch(e){}if(C.test){C.test.getTracks().forEach(t=>t.stop());C.test=null}
   try{C.local=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:video?{width:{ideal:640},height:{ideal:360}}:false,...(P.mic?{audio:{deviceId:{ideal:P.mic},echoCancellation:true,noiseSuppression:true,autoGainControl:true}}:{})})}
   catch(e){if(video){try{C.local=await navigator.mediaDevices.getUserMedia({audio:true});toast('カメラが使えないので声だけで入りました')}catch(e2){}}if(!C.local){toast('マイクを使えませんでした（ブラウザの許可を確認してね）');return}}
-  C.srv=s;C.vc=vc;C.sent=new Set();C.remotes={};C.wait={};C.re={};if(TOUCH)newTone();sayCv(s);const mt=C.local.getAudioTracks()[0];if(mt)mt.onended=()=>{if(C.local&&C.local.getAudioTracks()[0]===mt){toast('マイクが止まったので、つなぎ直します');rejoin()}};C.camTrack=C.local.getVideoTracks()[0]||null;
+  C.srv=s;C.vc=vc;C.sent=new Set();C.remotes={};C.wait={};C.re={};C.pk={};try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}if(TOUCH)newTone();sayCv(s);const mt=C.local.getAudioTracks()[0];if(mt)mt.onended=()=>{if(C.local&&C.local.getAudioTracks()[0]===mt){toast('マイクが止まったので、つなぎ直します');rejoin()}};C.camTrack=C.local.getVideoTracks()[0]||null;
   await s.prof.set(p=>({...p,inCall:vc})).catch(()=>{});
   callChanged();applySink();track('call');beep(523,2);open(s,'call',vc);
   }finally{C.joining=false}
@@ -1571,7 +1578,7 @@ function pickGame(){const el=$('#play');el.hidden=false;el.innerHTML=`<div class
 const gameMsg=m=>`<span class="gmc"><b>${esc(GM[m.game]?.n||'ミニゲーム')}</b><span>${esc(str(m.text,100))}</span>${M?.id===m.gid?'<button class="go" data-act="gOpen">ゲームを開く</button>':m.by===me?'<span class="mute">終わりました</span>':Date.now()-m.at<36e5?`<button class="go" data-act="gJoin" data-id="${esc(m.id)}">参加する</button>`:'<span class="mute">終わりました</span>'}</span>`;
 
 /* ---------- version ---------- */
-const APP_VER='2026.12.22-7';let newVer=null,verMsg='';
+const APP_VER='2026.12.22-8';let newVer=null,verMsg='';
 async function checkVer(say){
   if(location.protocol==='file:'){verMsg='ファイルで開いているので、自動では確認できません';redrawVer();return}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();newVer=typeof d.v==='string'&&d.v>APP_VER?{v:d.v.slice(0,20),notes:(Array.isArray(d.notes)?d.notes:[]).filter(n=>typeof n==='string').slice(0,12)}:null;verMsg=newVer?'':'最新です（'+fmt(Date.now()).split(' ')[1]+' に確認）';if(say&&!newVer)toast('最新の版です');if(newVer&&!say&&!$('#upd'))showUpd()}
@@ -1627,6 +1634,7 @@ document.addEventListener('click',async e=>{
   else if(a==='soloX')$('#play').hidden=true,$('#play').innerHTML='',$('#play').k=null,X===FUN&&renderMain()
   else if(a==='raid')raidPlay(id)
   else if(a==='rejoin')rejoin()
+  else if(a==='boost'){C.boost=!C.boost;if(C.boost&&tone?.state!=='running')newTone();setTimeout(syncBoost,150);renderDevs();toast(C.boost?'別の方法で鳴らします':'普通の鳴らし方に戻しました')}
   else if(a==='gFix')act({k:'fix',i:+b.dataset.n,v:+b.dataset.v})
   else if(a==='gWhere')where(id)
   else if(a==='gPicker')pickGame()
