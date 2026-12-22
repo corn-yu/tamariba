@@ -190,6 +190,13 @@ body.shake .app{animation:shake .5s 2}
 .gg{position:relative;height:40px;border-radius:12px;background:linear-gradient(90deg,#4a5fa8,#f5c518 38%,#e03131 48% 52%,#f5c518 62%,#4a5fa8);overflow:hidden}.gg i{position:absolute;top:0;bottom:0;width:8px;margin-left:-4px;background:#fff;box-shadow:0 0 0 2px #2a1730}
 #setup .fl{display:block;font-size:14px;font-weight:700;margin-bottom:12px}#setup .fl input{margin-top:4px;font-weight:500}.wide{width:100%;min-height:52px;font-size:17px}#setup .mute{color:#d3e0d8}#setup .lk{background:transparent;color:#ffc93c;width:100%}#setup details{margin-top:14px;font-size:14px}#setup summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:700}#setup details .wide{margin-top:8px;min-height:46px}
 #sndBtn{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:70;background:var(--sun);color:#2a1730;font-weight:700;min-height:52px;padding:0 26px;box-shadow:0 4px 18px #0006}
+#pop{position:fixed;inset:0;background:#000a;z-index:66;display:grid;place-items:center;padding:16px}
+.qt{display:block;max-width:100%;text-align:start;min-height:0;padding:3px 10px;margin:0 0 4px;border-radius:0 8px 8px 0;border-inline-start:4px solid var(--sun);background:var(--them);font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mine .qt{margin-inline-start:auto}
+.bub a{color:inherit;overflow-wrap:anywhere}.at{background:var(--sun);color:#2a1730;border-radius:6px;padding:0 4px}.m.men .bub{box-shadow:0 0 0 3px var(--sun)}.m.hitm{animation:hitm 1.8s}@keyframes hitm{0%,60%{background:color-mix(in srgb,var(--sun) 45%,transparent)}}
+#pins button{display:flex;gap:10px;align-items:center;width:100%;border-radius:0;min-height:38px;padding:4px 16px;text-align:start;font-size:14px;font-weight:500}#pins span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sug{display:flex;gap:6px;overflow-x:auto;padding:6px 12px 0}.sug button{flex:none;min-height:38px}#latest{margin:0 auto 6px;display:block}.hit{display:block;width:100%;text-align:start;font-weight:500;height:auto;padding:10px 12px;overflow-wrap:anywhere}.card>.hit{background:transparent;padding:4px 0}
+.stt{display:inline-block;margin-inline-start:6px;border-radius:99px;padding:0 8px;font-size:11px;line-height:18px;color:#fff;font-weight:700;vertical-align:middle;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
+.callbar .big1b{min-width:104px;min-height:52px}.cmore{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;border-top:2px solid #fff2;padding-top:10px}.dvb{margin-top:12px}.dvb summary::before{content:'▸';margin-inline-end:8px}.dvb[open] summary::before{content:'▾'}.dvb summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
 </style>
 </head>
 <body>
@@ -201,6 +208,7 @@ body.shake .app{animation:shake .5s 2}
 <div id="toast" hidden role="status"></div>
 <div id="ring" hidden role="alert"></div>
 <div id="aud" hidden></div>
+<div id="pop" hidden role="dialog" aria-modal="true"></div>
 <button id="sndBtn" type="button" hidden>タップして音を出す</button>
 <div id="play" hidden role="dialog" aria-modal="true" aria-label="ミニゲーム"></div>
 <div id="deco" aria-hidden="true"></div>
@@ -229,7 +237,7 @@ const SEED=['スプラトゥーン3','マイクラ','APEX','スマブラ','フ�
 const TITLES=[[0,'見習いプレイヤー'],[30,'ルーキー'],[100,'いつものメンバー'],[250,'頼れる仲間'],[500,'伝説のプレイヤー'],[1000,'殿堂入り']];
 const VBASE=[{id:'voice',name:'通話ルーム',v:true}];
 const BASE=[{id:'general',name:'雑談'},{id:'boshu',name:'ゲーム募集'},{id:'meibamen',name:'名場面'}];
-const COLS=['chans','msgs','plans','polls','reads','scores','raid'],OWN=['react','rsvp','done','votes'];
+const COLS=['pins','chans','msgs','plans','polls','reads','scores','raid'],OWN=['react','rsvp','done','votes'];
 const COLORS=['#ff4f6d','#ff8a3c','#e0b400','#3cb371','#2bb0c8','#5b7cff','#a05bff','#e05bb5'];
 
 let P=lsGet('tamariba:profile')||{name:'',notif:false};
@@ -248,7 +256,7 @@ const C={srv:null,vc:null,local:null,remotes:{},screen:null,camTrack:null,sent:n
 
 if(!P.dev)P.dev=rnd(12);
 const saveP=()=>{if(bye)return;bkDirty=true;lsSet('tamariba:profile',P);devProf()};
-const blank=()=>({subs:{},scores:{},raid:{},chans:{},msgs:{},plans:{},polls:{},reads:{},games:{list:[],u:0},people:{},lastRead:{}});
+const blank=()=>({pins:{},subs:{},scores:{},raid:{},chans:{},msgs:{},plans:{},polls:{},reads:{},games:{list:[],u:0},people:{},lastRead:{}});
 const keyOf=x=>x.dm?'tamariba:dm:'+x.uid:'tamariba:'+x.info.code;
 function flush(x){clearTimeout(x.saveT);if(!x.dirty||x.gone)return;x.dirty=false;{const l=JSON.stringify(x.D.lastRead);if(x.lrS!==l){x.lrS=l;devOp({k:keyOf(x),lr:x.D.lastRead})}}
   for(let i=0;i<5;i++){if(lsSet(keyOf(x),x.D))return;const a=Object.values(x.D.msgs).sort((p,q)=>ord(q)-ord(p));if(a.length<20)break;a.slice(Math.floor(a.length*.7)).forEach(m=>delete x.D.msgs[m.id]);if(!i)toast('保存場所がいっぱいなので、古いメッセージから消しています')}}
@@ -297,12 +305,12 @@ const byOrd=(p,q)=>ord(p)-ord(q)||(p.id<q.id?-1:p.id>q.id?1:0);
 const nextOrd=(x,ch)=>{const now=Date.now();let o=now;for(const m of Object.values(x.D.msgs))if(m&&m.ch===ch){const k=ord(m);if(k>=o&&k<now+864e5)o=k+1}return o};
 const newest=(x,n)=>Object.values(x.D.msgs).sort((p,q)=>ord(q)-ord(p)).slice(0,n);
 function trim(x){const a=Object.values(x.D.msgs);if(a.length>1500){a.sort((p,q)=>ord(q)-ord(p));a.slice(1500).forEach(m=>delete x.D.msgs[m.id])}}
-function payload(x){const msgs={};newest(x,800).forEach(m=>msgs[m.id]=m);const d=x.D;return{chans:d.chans,msgs,reads:d.reads,plans:d.plans,polls:d.polls,scores:d.scores,raid:d.raid,games:d.games,people:d.people,subs:subsFor(x)}}
+function payload(x){const msgs={};newest(x,800).forEach(m=>msgs[m.id]=m);const d=x.D;return{pins:d.pins,chans:d.chans,msgs,reads:d.reads,plans:d.plans,polls:d.polls,scores:d.scores,raid:d.raid,games:d.games,people:d.people,subs:subsFor(x)}}
 function mergeAll(x,d){
   if(!d||typeof d!=='object')return;takeRelayed(x,d.subs);
   for(const col of COLS)if(d[col]&&typeof d[col]==='object')for(const k in d[col])mergeItem(x,col,d[col][k]);
   takeGames(x,d.games);
-  if(d.people&&typeof d.people==='object')for(const k in d.people){const p=d.people[k];if(idOk(k)&&k!==me&&p&&typeof p.name==='string'&&(+p.seen||0)>(+x.D.people[k]?.seen||0))x.D.people[k]={name:str(p.name,24),seen:+p.seen,...(p.eq?{eq:cleanEq(p.eq)}:{})}}
+  if(d.people&&typeof d.people==='object')for(const k in d.people){const p=d.people[k];if(idOk(k)&&k!==me&&p&&typeof p.name==='string'&&(+p.seen||0)>(+x.D.people[k]?.seen||0))x.D.people[k]={name:str(p.name,24),seen:+p.seen,...(p.eq?{eq:cleanEq(p.eq)}:{}),...(cleanMu(p.mu).length?{mu:cleanMu(p.mu)}:{})}}
   trim(x);save(x);refresh(x);
 }
 function takeGames(x,g){if(g&&Array.isArray(g.list)&&(+g.u||0)>(+x.D.games.u||0)){x.D.games={list:g.list.filter(i=>typeof i==='string').slice(0,60),u:+g.u};return true}}
@@ -311,6 +319,7 @@ function put(col,item,x=X){
   item.u=Date.now();x.D[col][item.id]=item;if(col==='msgs')trim(x);save(x);
   devOp({k:keyOf(x),col,item});
   if(x.dm)dmSend(x.uid,{t:'put',col,item});else x.A.put?.send({col,item}).catch(()=>{});
+  if(col!=='reads')leave(x);
   refresh(x);
 }
 function setOwn(col,id,f,v,x=X){const cur=x.D[col][id];if(!cur||!me)return;put(col,{...cur,[f]:{...(cur[f]||{}),[me]:{v,t:Date.now()}}},x);if(f==='react'){if(v.length)track('react')}else if(f==='votes')track('vote');else if(f==='rsvp'||f==='done')track('plan')}
@@ -331,12 +340,13 @@ function getDM(uid,create){
 }
 function dmSend(uid,msg){const s=routes(uid)[0];if(!s||P.block.includes(uid))return false;s.A.dm.send(msg,{target:peersOf(s,uid)}).catch(()=>{});return true}
 function dmSyncTo(s,uid,peerId){const x=DM.get(uid);if(!x||P.block.includes(uid))return;const msgs={};newest(x,400).forEach(m=>msgs[m.id]=m);if(!Object.keys(msgs).length)return;
-  s.A.dm.send({t:'sync',msgs,read:x.D.reads[me]||null},{target:peerId}).catch(()=>{})}
+  s.A.dm.send({t:'sync',msgs,read:x.D.reads[me]||null,pins:x.D.pins},{target:peerId}).catch(()=>{})}
 /* The other side may only add or delete its own messages, react as itself, and report its own read mark. */
 function dmTake(x,col,it){
   const uid=x.uid;if(!it||typeof it!=='object'||!idOk(it.id))return false;const cur=x.D[col]?.[it.id];
   const r=it.react&&typeof it.react==='object'&&it.react[uid]?{[uid]:it.react[uid]}:{};
   if(col==='reads'){if(it.id===uid&&it.by===uid&&(+it.u||0)>(+cur?.u||0))x.D.reads[uid]=it;return false}
+  if(col==='pins'){if(typeof it.mid==='string'&&it.id===pinId(it.mid)&&it.ch==='dm'&&(+it.u||0)>(+cur?.u||0))x.D.pins[it.id]={id:it.id,mid:it.mid,ch:'dm',by:uid,on:!!it.on,u:+it.u};return false}
   if(col!=='msgs')return false;
   if(it.by===uid&&typeof it.at==='number'){
     if(cur&&(cur.by!==uid||cur.deleted))return false;
@@ -354,6 +364,7 @@ function onDM(d,uid){
   const x=getDM(uid,items.some(i=>i&&i.by===uid&&!i.deleted));if(!x)return;
   const fresh=items.filter(i=>dmTake(x,'msgs',i));
   dmTake(x,'reads',d.t==='sync'?d.read:d.col==='reads'?d.item:null);
+  if(d.t==='put'&&d.col==='pins')dmTake(x,'pins',d.item);else if(d.t==='sync'&&d.pins&&typeof d.pins==='object')for(const i of Object.values(d.pins))dmTake(x,'pins',i);
   trim(x);save(x);refresh(x);
   if(fresh.length){const m=fresh.sort((p,q)=>byOrd(q,p))[0];if(ord(m)>(x.D.lastRead.dm||0))notify(m,x);if(m.kind==='fx'&&X===x&&d.t==='put')playFx(m.fx)}
 }
@@ -366,7 +377,7 @@ const getId=()=>idP=idP||(async()=>{
   const T=window.Trystero;
   if(P.idk)IDN=await T.importUserIdentity(P.idk);
   else{let old=P.me;
-    if(!old&&P.name){try{const r=T.joinRoom({appId:'tamariba-gamers-hangout-v1',password:rnd(20),use:[T.scale()]},'b'+rnd(14));old=(await r.getSelf()).userId;r.leave().catch(()=>{})}catch(e){}}
+    if(!old&&P.name&&!P.nw){try{const r=T.joinRoom({appId:'tamariba-gamers-hangout-v1',password:rnd(20),use:[T.scale()]},'b'+rnd(14));old=(await r.getSelf()).userId;r.leave().catch(()=>{})}catch(e){}}
     const id=await T.createUserIdentity();P.idk=T.exportUserIdentity(id);IDN=await T.importUserIdentity(P.idk);
     if(old&&old!==IDN.userId){for(const k of storeKeys()){const v=localStorage.getItem(k);if(v&&v.includes(old))try{localStorage.setItem(k,v.replaceAll(old,IDN.userId))}catch(e){}}P.moved=true}
   }
@@ -419,7 +430,7 @@ async function connect(s){
   prof.onChange((v,c)=>{
     if(c&&(c.self||c.userId===me)&&C.srv===s&&C.local&&vcOf(v)!==C.vc)setTimeout(()=>{if(C.srv===s&&C.local)prof.set(p=>({...p,inCall:C.vc})).catch(()=>{})},300);
     if(!c||c.self||c.userId===me)return;const uid=c.userId;
-    if(v&&typeof v.name==='string'){const p={name:str(v.name,24)||'名無し',seen:Date.now(),eq:cleanEq(v.eq)};s.D.people[uid]=p;save(s);const x=DM.get(uid);if(x&&x.D.people[uid]?.name!==p.name){x.D.people[uid]=p;save(x)}}
+    if(v&&typeof v.name==='string'){const p={name:str(v.name,24)||'名無し',seen:Date.now(),eq:cleanEq(v.eq),...(cleanMu(s.D.people[uid]?.mu).length?{mu:s.D.people[uid].mu}:{})};s.D.people[uid]=p;save(s);const x=DM.get(uid);if(x&&x.D.people[uid]?.name!==p.name){x.D.people[uid]={...x.D.people[uid],...p};save(x)}takeProf(s,uid,v)}
     if(C.srv===s)callChanged();
     else if(X===s&&V.view==='call')renderMain();
     if(X===s||X?.dm)renderSide();renderRail();renderTyping();redrawVer();{const q=cleanSc(v?.sc);if(q&&JSON.stringify(P.fs?.[uid])!==JSON.stringify(q)){(P.fs=P.fs||{})[uid]=q;saveP()}}if(v&&typeof v.nt==='string'){setNt(uid,v.nt);dmStatus()}
@@ -427,8 +438,8 @@ async function connect(s){
   room.onPeerStream((st,c)=>{if(C.srv!==s)return;const take=()=>{if(C.srv!==s)return;const t=st.getTracks().filter(t=>t.readyState==='live');if(!t.length)return;C.remotes[c.peerId]=new MediaStream(t);delete C.wait[c.peerId];callChanged()};st.onaddtrack=()=>setTimeout(take,50);take()},{replay:true});
   try{const self=await room.getSelf();me=self.userId;s.pid=self.peerId;s.D.people[me]={name:P.name,seen:Date.now(),eq:cleanEq(P.g?.eq)};save(s)}catch(e){setNet(s,'本人確認に失敗しました');return}
   if(!links().includes(s))return;
-  prof.set(p=>({...p,name:P.name,v:APP_VER,nt:myNt(),sc:P.g?.best||null,eq:cleanEq(P.g?.eq)})).catch(()=>{});
-  if(s.net==='つないでいます…')setNet(s,'オンライン');refresh(s);if(mySub)shareSub();
+  prof.set(p=>({...p,name:P.name,v:APP_VER,nt:myNt(),sc:P.g?.best||null,mu:muOf(s),...(cleanSta(P.st)?{sta:cleanSta(P.st)}:{}),eq:cleanEq(P.g?.eq)})).catch(()=>{});
+  if(s.net==='つないでいます…')setNet(s,'オンライン');refresh(s);cloudGet(s.pair?DM.get(s.pair):s);if(mySub)shareSub();
 }
 const peersOf=(s,uid)=>(s?.room?.getUsers()?.[uid]?.peerIds)||[];
 const vcOf=p=>p&&p.inCall?(p.inCall===true?'voice':String(p.inCall)):null;
@@ -448,8 +459,8 @@ function notify(m,x){
   if(m.by===me||(!x.dm&&(+m.at||0)<Date.now()-5*60e3))return;
   const focused=!document.hidden&&document.hasFocus();
   if(X===x&&V.view==='chat'&&V.ch===m.ch&&focused)return;
-  beep(740,1);
-  const who=nameOf(m.by,x),where=x.dm?'ダイレクトメッセージ':`${x.info.title} #${chans(x).find(c=>c.id===m.ch)?.name||''}`;
+  const call=meant(m);if(isMu(x,m.ch)&&!call)return;beep(call?880:740,call?3:1);
+  const who=nameOf(m.by,x)+(call?' があなたを呼んでいます':''),where=x.dm?'ダイレクトメッセージ':`${x.info.title} #${chans(x).find(c=>c.id===m.ch)?.name||''}`;
   if(!document.hidden)toast(`${who}（${where}）：${msgPreview(m)}`);
   if(P.notif&&!focused&&canNotif()&&Notification.permission==='granted'){
     if(swReg){swReg.showNotification(`${who}（${where}）`,{body:msgPreview(m),icon:'icon-192.png',badge:'badge.png',tag:keyOf(x)+m.ch,renotify:true,data:{key:keyOf(x),ch:m.ch}}).catch(()=>{});return}
@@ -458,6 +469,81 @@ function notify(m,x){
 }
 const totalUn=x=>chans(x).reduce((n,c)=>n+unread(c.id,x),0);
 function updateTitle(){let n=0,o=0;for(const x of[...S.values(),...DM.values()]){const u=totalUn(x);n+=u;if(!(x===X&&V.view==='chat'))o+=u}document.title=(n?`(${n>99?'99+':n}) `:'')+'たまり場';document.body.classList.toggle('un',o>0)}
+
+/* ---------- pop-up panel ---------- */
+function pop(title,html,k=''){const e=$('#pop');e.dataset.k=k;e.hidden=false;e.innerHTML=`<div class="acbox"><div class="row" style="margin-bottom:12px;flex-wrap:nowrap"><b style="flex:1;font:22px/1.2 'DotGothic16',monospace">${title}</b><button data-act="popX">閉じる</button></div><div id="popB">${html}</div></div>`}
+const popX=()=>{const e=$('#pop');e.hidden=true;e.innerHTML='';e.dataset.k=''};
+const popIs=k=>!$('#pop').hidden&&$('#pop').dataset.k===k;
+
+/* ---------- letter box: messages for people who are not here ----------
+   When someone is away, the latest messages are left sealed in the same storage as the backups. The key comes from the
+   hangout's (or the friendship's) own secret, so only its members can open it. Writes are limited, so they are bundled. */
+const CLOUD={gap:180e3};
+const awayIn=s=>{const t=Date.now()-30*864e5,o=Object.entries(s.D.people).filter(([u,p])=>u!==me&&(+p.seen||0)>t);return !o.length||o.some(([u])=>!s.online.has(u))};
+const boxOf=(x,uid)=>{if(!x.dm)return'hang:'+x.info.code+':'+x.info.secret;const f=P.friends.find(f=>f.uid===x.uid);return f?'dmq:'+f.code+':'+f.secret+':'+uid:null};
+function leave(x){if(!x||x.home||x.fun||x.pair||location.protocol==='file:')return;x.cDirty=true;clearTimeout(x.cT);x.cT=setTimeout(()=>cloudPut(x),Math.max(8000,(x.cAt||0)+CLOUD.gap-Date.now()))}
+async function cloudPut(x){
+  if(!x.cDirty||x.cBusy||x.gone||bye||!me)return;if(x.dm?routes(x.uid).length||P.block.includes(x.uid):!awayIn(x)){x.cDirty=false;return}
+  const code=boxOf(x,me);if(!code)return;x.cBusy=true;x.cDirty=false;
+  try{const k=x.cK=x.cK||await bkKeys(code);let d;
+    if(x.dm){const msgs={},mine=newest(x,300);for(const m of mine)if(m.by===me)msgs[m.id]=m;else if(m.react?.[me])msgs[m.id]={id:m.id,by:m.by,react:{[me]:m.react[me]}};d={v:1,msgs,read:x.D.reads[me]||null,pins:x.D.pins}}
+    else{await cloudGet(x,true);d={v:1,...payload(x)};const m={};newest(x,400).forEach(i=>m[i.id]=i);d.msgs=m}
+    const iv=crypto.getRandomValues(new Uint8Array(12)),z=await pipe(utf(JSON.stringify(d)),new CompressionStream('gzip'));
+    const r=await bkCall('PUT',k,cat(iv,new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k.key,z))),true);if(!r.ok)throw 0;x.cAt=Date.now();
+  }catch(e){x.cDirty=true;x.cAt=Date.now();clearTimeout(x.cT);x.cT=setTimeout(()=>cloudPut(x),300e3)}
+  finally{x.cBusy=false}
+}
+async function cloudGet(x,force){
+  if(!x||x.home||x.fun||x.gone||bye||!me||location.protocol==='file:'||(!force&&Date.now()-(x.gAt||0)<55e3))return;x.gAt=Date.now();
+  const code=boxOf(x,x.dm?x.uid:'');if(!code||(x.dm&&P.block.includes(x.uid)))return;
+  try{const k=x.dm?(x.cR=x.cR||await bkKeys(code)):(x.cK=x.cK||await bkKeys(code)),r=await bkCall('GET',k);if(!r.ok)return;const b=new Uint8Array(await r.arrayBuffer()),h=b.slice(0,12).join();if(x.gH===h)return;
+    const d=await unpack(k,b);x.gH=h;if(!d||d.v!==1||x.gone)return;
+    if(x.dm){for(const i of Object.values(d.msgs||{}))dmTake(x,'msgs',i);dmTake(x,'reads',d.read);for(const i of Object.values(d.pins||{}))dmTake(x,'pins',i);trim(x);save(x);refresh(x)}else mergeAll(x,d);
+  }catch(e){if(force)throw e}
+}
+function cloudAll(){if(document.hidden)return;let i=0;for(const x of[...S.values(),...DM.values()])if(x.dm?!routes(x.uid).length:awayIn(x)){setTimeout(()=>cloudGet(x),i);i+=250}}
+setInterval(cloudAll,120e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)cloudAll();else for(const x of[...S.values(),...DM.values()])if(x.cDirty&&Date.now()-(x.cAt||0)>20e3){clearTimeout(x.cT);cloudPut(x)}});
+
+/* ---------- reply, mention, pins, search, mute ---------- */
+const URLRE=/(https?:\/\/[^\s<>"'「」（）]+)/;
+function richText(m){const t=str(m.text,2000),men=(Array.isArray(m.men)?m.men:[]).slice(0,20).map(u=>u==='*'?'@みんな':'@'+nameOf(u)).filter(n=>n.length>1).sort((a,b)=>b.length-a.length);
+  return t.split(URLRE).map((p,i)=>{if(i%2)return `<a href="${esc(p)}" target="_blank" rel="noopener noreferrer">${esc(p)}</a>`;let h=esc(p);for(const n of men)h=h.split(esc(n)).join('\u0001'+esc(n)+'\u0002');return h.replace(/\u0001/g,'<b class="at">').replace(/\u0002/g,'</b>')}).join('')}
+const meant=(m,u=me)=>Array.isArray(m.men)&&(m.men.includes(u)||m.men.includes('*'));
+const findMen=t=>{if(X.dm)return[];const o=[];if(t.includes('@みんな'))o.push('*');for(const u of members())if(u!==me&&nameOf(u)!=='名無し'&&t.includes('@'+nameOf(u)))o.push(u);return o.slice(0,20)};
+const quote=m=>`<button class="qt" data-act="jump" data-id="${esc(m.re.id)}"><b>${esc(nameOf(m.re.by))}</b> ${esc(str(m.re.t,80))}</button>`;
+function showRe(){const e=$('#rebar'),m=V.re&&D.msgs[V.re];if(!e)return;e.hidden=!m||m.deleted;if(m)e.querySelector('span').textContent=nameOf(m.by)+' に返信：'+msgPreview(m)}
+function sug(){const e=$('#sug'),i=$('#msg');if(!e)return;const m=!X.dm&&i&&document.activeElement===i&&i.value.slice(0,i.selectionStart).match(/@([^\s@]*)$/);if(!m){e.hidden=true;return}
+  const q=nrm(m[1]),c=[['*','みんな'],...members().filter(u=>u!==me).map(u=>[u,nameOf(u)])].filter(([,n])=>nrm(n).startsWith(q)).slice(0,6);e.hidden=!c.length;e.innerHTML=c.map(([,n])=>`<button type="button" data-act="sug" data-n="${esc(n)}">@${esc(n)}</button>`).join('')}
+const pinsIn=(x,ch)=>Object.values(x.D.pins||{}).filter(p=>p&&p.on&&p.ch===ch&&x.D.msgs[p.mid]&&!x.D.msgs[p.mid].deleted).sort((a,b)=>(+b.u||0)-(+a.u||0));
+const pinId=id=>('p'+id).slice(0,40);
+function pinMsg(id){const m=D.msgs[id];if(!m)return;const on=!D.pins[pinId(id)]?.on;if(on&&pinsIn(X,m.ch).length>=20){toast('ピン留めは1つのチャンネルに20個までです');return}put('pins',{id:pinId(id),mid:id,ch:m.ch,by:me,on,at:Date.now()});toast(on?'ピン留めしました':'ピン留めを外しました')}
+function renderPins(){const e=$('#pins');if(!e)return;const a=pinsIn(X,V.ch);e.hidden=!a.length;if(a.length){const m=D.msgs[a[0].mid];e.innerHTML=`<button data-act="pinList"><b>ピン留め ${a.length}</b><span>${esc(msgPreview(m))}</span></button>`}if(popIs('pins'))pinList()}
+function pinList(){const a=pinsIn(X,V.ch);pop('ピン留め',a.map(p=>{const m=D.msgs[p.mid];return `<div class="card"><button class="hit" data-act="jump" data-id="${esc(m.id)}"><span class="mute">${esc(nameOf(m.by))}・${esc(fmt(m.at))}</span><br>${esc(msgPreview(m))}</button><button class="x" data-act="pin" data-id="${esc(m.id)}">外す</button></div>`}).join('')||'<p class="mute">まだありません。メッセージの「＋」や「⋯」から、ピン留めできます。</p>','pins')}
+function jump(id){const m=D.msgs[id];if(!m||m.deleted){toast('元のメッセージは消えています');return}popX();go('chat',m.ch,id)}
+function searchPop(){pop('メッセージを検索',`<input id="seaIn" placeholder="さがす言葉" autocomplete="off" aria-label="さがす言葉"><p class="mute">${X.dm?'このDM':'「'+esc(X.info.title)+'」の全チャンネル'}から探します。</p><div id="seaOut"></div>`,'search');$('#seaIn').focus()}
+function searchRun(){const q=nrm($('#seaIn').value),o=$('#seaOut');if(!q){o.innerHTML='';return}const cs=new Map(chans().map(c=>[c.id,c.name]));
+  const a=live('msgs').filter(m=>cs.has(m.ch)&&['text','file','system','pick'].includes(m.kind)&&nrm(m.kind==='file'?m.name:m.text||'').includes(q)).sort((x,y)=>byOrd(y,x));
+  o.innerHTML=`<p><b>${a.length}件</b>${a.length>60?'（新しい60件を表示）':''}</p>`+a.slice(0,60).map(m=>`<button class="hit card" data-act="jump" data-id="${esc(m.id)}"><span class="mute">${X.dm?'':'#'+esc(cs.get(m.ch))+'・'}${esc(nameOf(m.by))}・${esc(fmt(m.at))}</span><br>${esc(msgPreview(m))}</button>`).join('')}
+const muKey=(x,ch)=>(x.dm?'dm:'+x.uid:x.info.code+'|'+ch),isMu=(x,ch)=>!!P.mute?.[muKey(x,ch)];
+const cleanMu=a=>Array.isArray(a)?a.filter(idOk).slice(0,8):[];
+const muOf=s=>s.pair?(P.mute?.['dm:'+s.pair]?['dm']:[]):Object.keys(P.mute||{}).filter(k=>k.startsWith(s.info.code+'|')).map(k=>k.split('|')[1]).slice(0,8);
+function setMute(){const x=X,k=muKey(x,V.ch);P.mute=P.mute||{};if(P.mute[k])delete P.mute[k];else P.mute[k]=1;P.muU=Date.now();saveP();shareProf();toast(P.mute[k]?(x.dm?'このDMの通知をオフにしました':'このチャンネルの通知をオフにしました。@で呼ばれたときだけ届きます'):'通知をオンに戻しました');renderAll();moreMenu()}
+function moreMenu(){const mu=isMu(X,V.ch);
+  if(X.dm){const id=esc(X.uid),b=P.block.includes(X.uid);pop(esc(nameOf(X.uid)),`<button class="wb" data-act="pinList">ピン留めを見る</button><button class="wb" data-act="mute">${mu?'通知をオンに戻す':'このDMの通知をオフにする'}</button>${FR.has(X.uid)?`<button class="wb" data-act="unfriend" data-id="${id}">友達をやめる</button>`:`<button class="wb" data-act="frAsk" data-id="${id}">友達に追加</button>`}<button class="wb" data-act="block" data-id="${id}">${b?'ブロックを解除':'ブロックする'}</button>`,'more')}
+  else pop('# '+esc(chans().find(c=>c.id===V.ch)?.name),`<button class="wb" data-act="pinList">ピン留めを見る</button><button class="wb" data-act="mute">${mu?'通知をオンに戻す':'このチャンネルの通知をオフにする'}</button><button class="wb" data-act="delCh" data-id="${esc(V.ch)}">チャンネルを削除</button>`,'more')}
+
+/* ---------- what are you doing now ---------- */
+const STA=[['hima','ひま！誘って','#2e9d52'],['game','ゲーム中','#7a5cff'],['work','作業中','#c77700'],['busy','取り込み中','#c0392b']];
+const cleanSta=s=>s&&typeof s==='object'&&STA.some(e=>e[0]===s.k)&&+s.u>Date.now()&&+s.u<Date.now()+2*864e5?{k:s.k,t:str(s.t,20),u:+s.u}:null;
+const staBy={};const staOf=u=>cleanSta(u===me?P.st:staBy[u]);
+const staTag=u=>{const s=staOf(u);if(!s||!(u===me||isOn(u)))return'';const e=STA.find(e=>e[0]===s.k);return `<span class="stt" style="background:${e[2]}">${esc(s.t||e[1])}</span>`};
+function staPop(){const s=staOf(me);pop('いま何してる？',`<p class="mute" style="margin-top:0">友達とたまり場の人に見えます。</p><div class="row">${STA.map(e=>`<button data-act="staK" data-id="${e[0]}" style="background:${e[2]};color:#fff${s?.k===e[0]?';outline:3px solid var(--sun);outline-offset:2px':''}">${e[1]}</button>`).join('')}</div>
+  <label style="display:block;margin-top:14px">ひとこと（なくてもOK）<input id="staT" maxlength="20" placeholder="例：スプラやってる" value="${esc(s?.t||'')}"></label><p class="mute">先にひとことを書いてから、上のボタンを押してください。3時間たつと自動で消えます。</p>${s?'<button data-act="staK" data-id="">表示をやめる</button>':''}`,'sta')}
+function setSta(k){P.st=k?{k,t:($('#staT')?.value||'').trim().slice(0,20),u:Date.now()+3*3600e3}:null;P.stU=Date.now();saveP();shareProf(true);popX();renderAll();toast(k?'「'+(P.st.t||STA.find(e=>e[0]===k)[1])+'」と表示します':'表示を消しました')}
+function shareProf(st){for(const s of links())s.prof?.set(p=>({...p,mu:muOf(s),...(st||P.st?{sta:cleanSta(P.st)}:{})})).catch(()=>{})}
+function takeProf(s,uid,v){const mu=cleanMu(v?.mu),x=s.pair?DM.get(uid):s,p=x?.D.people[uid];if(p&&JSON.stringify(p.mu||[])!==JSON.stringify(mu)){if(mu.length)p.mu=mu;else delete p.mu;save(x)}
+  const n=cleanSta(v?.sta),o=staBy[uid];if(n?.k==='hima'&&!(o&&o.k==='hima'&&o.u>=n.u-1)&&n.u-Date.now()>3*3600e3-60e3)toast(nameOf(uid)+' がひまみたい！'+(n.t?'「'+n.t+'」':''));if(n)staBy[uid]=n;else delete staBy[uid]}
 
 /* ---------- friends ----------
    Everyone has a 10-digit number worked out from their own verified id, and waits in a small room named after it.
@@ -600,7 +686,7 @@ function pushOut(m,x){
   if(location.protocol!=='https:'||m.quiet)return;const base={f:me,n:P.name,b:m.kind==='system'?str(m.text,160):msgPreview(m)};
   const small=utf(JSON.stringify(m)).length<2600?m:null;
   const on=u=>x.dm?routes(u).length>0:x.online.has(u);
-  const one=async u=>{if(x.dm&&!subOf(u,x)?.tk)await readBox(u);const r=subOf(u,x);if(!r||(x.dm&&!r.tk))return;const msg=x.dm?{...base,dm:true,tk:r.tk,m:small}:{...base,s:x.info.code,k:x.info.secret,ch:m.ch,c:chans(x).find(c=>c.id===m.ch)?.name,m:small};const all=await Promise.all([r,...(r.more||[])].map(q=>pushTo(u,q,msg)));const st=all.find(c=>c>=200&&c<300)||all[0];
+  const one=async u=>{if(x.dm&&!subOf(u,x)?.tk)await readBox(u);const r=subOf(u,x);if(!r||(x.dm&&!r.tk))return;const call=meant(m,u);if(!call&&cleanMu(x.D.people[u]?.mu).includes(m.ch))return;const bs=call?{...base,n:base.n+' があなたを呼んでいます'}:base;const msg=x.dm?{...bs,dm:true,tk:r.tk,m:small}:{...bs,s:x.info.code,k:x.info.secret,ch:m.ch,c:chans(x).find(c=>c.id===m.ch)?.name,m:small};const all=await Promise.all([r,...(r.more||[])].map(q=>pushTo(u,q,msg)));const st=all.find(c=>c>=200&&c<300)||all[0];
     if(x.dm){x.pst=st>=200&&st<300?'通知を送りました（'+fmt(Date.now()).split(' ')[1]+'）':st===404||st===410?'相手の通知の登録が切れています。次に相手が開くと直ります':'通知を送れませんでした（'+(st||'ネット')+'）';if(X===x)dmStatus()}};
   const all=x.dm?[x.uid]:Object.keys(x.D.people).filter(u=>u!==me).slice(0,100),later=all.filter(on);
   all.filter(u=>!on(u)).forEach(one);
@@ -691,12 +777,13 @@ const inbar=()=>{if(!C.local)return'';const t=C.local.getAudioTracks()[0];return
 function renderInbar(){const o=$('#inbar');if(o)o.outerHTML=inbar();else if(C.local)$('#side').insertAdjacentHTML('beforeend',inbar())}
 function knownPeople(){const m=new Map();for(const s of S.values())for(const id of[...Object.keys(s.D.people),...s.online])if(id!==me&&!DM.has(id))m.set(id,1);return[...m.keys()].sort((a,b)=>routes(b).length-routes(a).length||nameOf(a).localeCompare(nameOf(b),'ja'))}
 const lastAt=x=>Math.max(0,...liveIn(x,'msgs').map(ord));
+const staBtn=()=>`<button class="nav" data-act="sta"><span class="h">●</span>いま何してる？${staTag(me)}</button>`;
 function renderDMSide(){
   const xs=[...DM.values()].sort((a,b)=>lastAt(b)-lastAt(a)),ppl=knownPeople();
   $('#side').innerHTML=`<div class="srv">友達とDM</div>
   <button class="nav ${X.home?'on':''}" data-act="frHome"><span class="h">＋</span>友達を追加・自分の番号${badge(Object.keys(P.reqs).length)}</button>
-  <div class="sec"><span>ダイレクトメッセージ</span></div>
-  ${xs.map(x=>`<button class="nav ${X===x?'on':''}" data-act="dm" data-id="${esc(x.uid)}" style="min-height:46px">${ava(x.uid,isOn(x.uid))}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nameOf(x.uid,x))}</span>${P.block.includes(x.uid)?'<span class="h" style="margin-inline-start:auto">ブロック中</span>':badge(totalUn(x))}</button>`).join('')||'<p style="font-size:14px;color:#d8c4d4;padding:0 8px">まだDMはありません。</p>'}
+  ${staBtn()}<div class="sec"><span>ダイレクトメッセージ</span></div>
+  ${xs.map(x=>`<button class="nav ${X===x?'on':''}" data-act="dm" data-id="${esc(x.uid)}" style="min-height:46px">${ava(x.uid,isOn(x.uid))}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nameOf(x.uid,x))}</span>${staTag(x.uid)}${isMu(x,'dm')?'<span class="h" title="通知オフ">通知オフ</span>':''}${P.block.includes(x.uid)?'<span class="h" style="margin-inline-start:auto">ブロック中</span>':badge(totalUn(x))}</button>`).join('')||'<p style="font-size:14px;color:#d8c4d4;padding:0 8px">まだDMはありません。</p>'}
   <div class="sec"><span>DMを始める</span></div>
   ${ppl.map(id=>`<button class="nav" data-act="dm" data-id="${esc(id)}" style="min-height:46px">${ava(id,isOn(id))}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nameOf(id))}</span></button>`).join('')||`<p style="font-size:14px;color:#d8c4d4;padding:0 8px">${xs.length?'ほかのメンバーはいません。':'友達になるか、同じたまり場に入ると、ここに出ます。'}</p>`}${inbar()}`;
 }
@@ -706,8 +793,9 @@ function renderSide(){
   const up=live('plans').filter(p=>p.ts>Date.now()).length;
   $('#side').innerHTML=`<div class="srv">${esc(X.info.title)}</div><div class="net"><span class="dot ${me&&X.net==='オンライン'?'on':''}"></span><span id="netTxt">${esc(X.net)}</span>・${online.size+ (me?1:0)}人オンライン</div>
   <button class="nav" data-act="invite">＋ 友達を招待</button>
+  ${staBtn()}
   <div class="sec"><span>テキストチャンネル</span><button data-act="addCh" aria-label="テキストチャンネルを追加">＋</button></div>
-  ${chans().map(c=>`<div class="chr"><button class="nav ${V.view==='chat'&&V.ch===c.id?'on':''}" data-go="chat" data-ch="${esc(c.id)}"><span class="h">#</span>${esc(c.name)}${badge(unread(c.id))}</button><button class="del" data-act="delCh" data-id="${esc(c.id)}" aria-label="${esc(c.name)}を削除" title="削除">×</button></div>`).join('')}
+  ${chans().map(c=>`<div class="chr"><button class="nav ${V.view==='chat'&&V.ch===c.id?'on':''}" data-go="chat" data-ch="${esc(c.id)}"><span class="h">#</span>${esc(c.name)}${isMu(X,c.id)?'<span class="h" style="font-size:11px">通知オフ</span>':''}${badge(unread(c.id))}</button><button class="del" data-act="delCh" data-id="${esc(c.id)}" aria-label="${esc(c.name)}を削除" title="削除">×</button></div>`).join('')}
   <div class="sec"><span>音声チャンネル</span><button data-act="addCh" data-v="1" aria-label="音声チャンネルを追加">＋</button></div>
   ${vchans().map(c=>{const u=[...new Set([...(C.srv===X&&C.vc===c.id&&me?[me]:[]),...inCallUsers(X,c.id)])];return `<div class="chr"><button class="nav ${V.view==='call'&&V.vc===c.id?'on':''}" data-go="call" data-ch="${esc(c.id)}"><span class="h">♪</span>${esc(c.name)}${u.length?`<span class="badge" style="background:#2e9d52">${u.length}</span>`:''}</button><button class="del" data-act="delCh" data-id="${esc(c.id)}" aria-label="${esc(c.name)}を削除" title="削除">×</button></div>${u.map(i=>`<div class="incall">● ${esc(nameOf(i))}</div>`).join('')}`}).join('')||'<p style="font-size:13px;color:#c9b3c6;margin:0;padding:0 10px">＋から追加できます</p>'}
   <div class="sec"><span>みんなで</span></div>
@@ -716,10 +804,11 @@ function renderSide(){
   <button class="nav ${V.view==='rank'?'on':''}" data-go="rank"><span class="h">★</span>称号ランキング</button>
   <button class="nav ${V.view==='set'?'on':''}" data-go="set"><span class="h">⚙</span>たまり場の設定</button>
   <div class="sec"><span>メンバー ${ms.length}</span></div>
-  ${ms.map(id=>`<div class="mem ${isOn(id)?'':'off'}">${id===me?`<button class="ava eb ${frCls(id)}" data-act="acct" style="background:${colorOf(id)}" title="名前を変える" aria-label="自分の名前を変える">${esc([...P.name][0]||'?')}<i class="on"></i></button>`:ava(id,isOn(id))}<span>${esc(nameOf(id))}${id===me?'（あなた）':''}<span class="t">${esc(st[id].title)}</span></span>${id!==me?`<button data-act="dm" data-id="${esc(id)}" aria-label="${esc(nameOf(id))}にDM">DM</button>`:''}${id!==me&&online.has(id)?`<button data-act="poke" data-id="${esc(id)}">つつく</button>`:''}</div>`).join('')}${inbar()}`;
+  ${ms.map(id=>`<div class="mem ${isOn(id)?'':'off'}">${id===me?`<button class="ava eb ${frCls(id)}" data-act="acct" style="background:${colorOf(id)}" title="名前を変える" aria-label="自分の名前を変える">${esc([...P.name][0]||'?')}<i class="on"></i></button>`:ava(id,isOn(id))}<span>${esc(nameOf(id))}${id===me?'（あなた）':''}${staTag(id)}<span class="t">${esc(st[id].title)}</span></span>${id!==me?`<button data-act="dm" data-id="${esc(id)}" aria-label="${esc(nameOf(id))}にDM">DM</button>`:''}${id!==me&&online.has(id)?`<button data-act="poke" data-id="${esc(id)}">つつく</button>`:''}</div>`).join('')}${inbar()}`;
 }
 
 /* ---------- render: main ---------- */
+const HB='<button class="x" data-act="search">検索</button><button class="x" data-act="more" aria-label="その他">⋯</button>';
 const head=(t,extra='')=>`<div class="top"><button id="menuBtn" data-act="menu" aria-label="メニュー">☰</button><h1>${t}</h1>${extra}</div>`;
 function msgHTML(m){
   if(m.kind==='system')return `<div class="sys">${esc(str(m.text,300))}</div>`;
@@ -728,21 +817,23 @@ function msgHTML(m){
   else if(m.kind==='file')body=fileHTML(m);
   else if(m.kind==='game')body=gameMsg(m);
   else if(m.kind==='stamp'&&ST[m.sid])body=`<span class="sti">${art(m.sid)}</span>`;
-  else body=`<span class="bub ${m.kind==='stamp'?'stamp':m.kind==='pick'||m.kind==='fx'?'pick':eqOf(m.by).b}">${esc(str(m.text,2000))}</span>`;
+  else body=`<span class="bub ${m.kind==='stamp'?'stamp':m.kind==='pick'||m.kind==='fx'?'pick':eqOf(m.by).b}">${richText(m)}</span>`;
   const agg={};for(const[u,e]of Object.entries(m.react||{}))if(e&&Array.isArray(e.v))e.v.forEach(k=>{if(RX.includes(k))(agg[k]=agg[k]||[]).push(u)});
   const chips=Object.entries(agg).map(([k,us])=>`<button data-act="rx" data-id="${esc(m.id)}" data-e="${esc(k)}" class="${us.includes(me)?'me':''}" title="${esc(us.map(u=>nameOf(u)).join('、'))}">${esc(k)} ${us.length}</button>`).join('');
-  const open=V.openRx===m.id?RX.map(k=>`<button data-act="rx" data-id="${esc(m.id)}" data-e="${esc(k)}">${esc(k)}</button>`).join('')+(mine?`${m.kind==='text'?`<button data-act="edMsg" data-id="${esc(m.id)}">編集</button>`:''}<button data-act="delMsg" data-id="${esc(m.id)}">削除</button>`:''):'';
+  if(m.re&&typeof m.re==='object'&&idOk(m.re.id))body=quote(m)+body;const pinned=D.pins[pinId(m.id)]?.on;
+  const open=V.openRx===m.id?`<button data-act="reply" data-id="${esc(m.id)}">返信</button><button data-act="pin" data-id="${esc(m.id)}">${pinned?'ピンを外す':'ピン留め'}</button>`+RX.map(k=>`<button data-act="rx" data-id="${esc(m.id)}" data-e="${esc(k)}">${esc(k)}</button>`).join('')+(mine?`${m.kind==='text'?`<button data-act="edMsg" data-id="${esc(m.id)}">編集</button>`:''}<button data-act="delMsg" data-id="${esc(m.id)}">削除</button>`:''):'';
   let rd='';if(mine){const rs=readers(m);rd=rs.length?`<div class="rd" title="${esc(rs.map(u=>nameOf(u)).join('、'))}">既読${X.dm?'':' '+rs.length}</div>`:''}
-  return `<div class="m ${mine?'mine':''} ${V.edit===m.id?'edg':''}" data-m="${esc(m.id)}"><div class="who">${esc(nameOf(m.by))} ・ ${esc(fmt(m.at))}${m.ed?'（編集済み）':''}</div>${rd}${body}<div class="rx">${chips}${open}<button class="add" data-act="rxOpen" data-id="${esc(m.id)}" aria-label="${mine?'リアクション・編集・削除':'リアクション'}" title="${mine?'リアクション・編集・削除':'リアクション'}">${V.openRx===m.id?'閉じる':mine?'⋯':'＋'}</button></div></div>`;
+  return `<div class="m ${mine?'mine':''} ${V.edit===m.id?'edg':''} ${meant(m)?'men':''} ${V.at===m.id?'hitm':''}" data-m="${esc(m.id)}"><div class="who">${esc(nameOf(m.by))} ・ ${esc(fmt(m.at))}${m.ed?'（編集済み）':''}${pinned?'・ピン留め中':''}</div>${rd}${body}<div class="rx">${chips}${open}<button class="add" data-act="rxOpen" data-id="${esc(m.id)}" aria-label="返信・リアクションなど" title="返信・リアクションなど">${V.openRx===m.id?'閉じる':mine?'⋯':'＋'}</button></div></div>`;
 }
 function readers(m){const o=[];for(const[u,r]of Object.entries(D.reads||{}))if(u!==me&&r&&r.by===u&&r.m&&typeof r.m==='object'&&typeof r.m[m.ch]==='number'&&r.m[m.ch]>=ord(m))o.push(u);return o}
 function shareRead(){const x=X;clearTimeout(x.rdT);x.rdT=setTimeout(()=>{if(!me||(x.dm&&P.block.includes(x.uid)))return;const cur=x.D.reads[me];const mm={...(cur&&cur.m||{}),...x.D.lastRead};put('reads',{id:me,by:me,m:mm},x)},1200)}
 function nextPlan(){return live('plans').filter(p=>typeof p.ts==='number'&&p.ts>Date.now()-3600e3).sort((a,b)=>a.ts-b.ts)[0]}
 function renderChatList(){
   const l=$('#msgs');if(!l)return;const bottom=l.scrollHeight-l.scrollTop-l.clientHeight<90;
-  const a=live('msgs').filter(m=>m.ch===V.ch&&typeof m.at==='number').sort(byOrd).slice(-400);
+  const all=live('msgs').filter(m=>m.ch===V.ch&&typeof m.at==='number').sort(byOrd);const at=V.at?all.findIndex(m=>m.id===V.at):-1,a=at>=0?all.slice(Math.max(0,at-200),at+200):all.slice(-400);renderPins();const lt=$('#latest');if(lt)lt.hidden=at<0;
   const cn=esc(chans().find(c=>c.id===V.ch)?.name);const html=a.length?a.map(msgHTML).join(''):`<p class="empty">${X.dm?`${cn} とのDMです。ここの内容は二人だけに届きます。`:`#${cn} にはまだメッセージがありません`}</p>`;if(l.__h!==html){l.innerHTML=html;l.__h=html}
-  if(bottom||V.stick){l.scrollTop=l.scrollHeight;V.stick=false}
+  if(V.at){if(V.stick){V.stick=false;[...l.querySelectorAll('.m')].find(e=>e.dataset.m===V.at)?.scrollIntoView({block:'center'})}}
+  else if(bottom||V.stick){l.scrollTop=l.scrollHeight;V.stick=false}
   const last=a.length?ord(a[a.length-1]):0;if(last>(D.lastRead[V.ch]||0)&&!document.hidden&&document.hasFocus()){D.lastRead[V.ch]=last;save();shareRead();renderRail();updateTitle()}
 }
 function planHTML(p){
@@ -757,10 +848,11 @@ function planHTML(p){
   <div class="mute" style="margin:6px 0">${who}・立てた人 ${esc(nameOf(p.by))}</div><div class="row">${ctrl}${p.by===me?`<button class="x" data-act="delPlan" data-id="${esc(p.id)}">削除</button>`:''}</div></div>`;
 }
 function dmStatus(){const e=$('#dmst');if(!e||!X.dm)return;const b=P.block.includes(X.uid),o=isOn(X.uid),sh=FR.has(X.uid)||[...S.values()].some(s=>s.D.people[X.uid]);
-  e.textContent=b?'ブロック中：この人からのDMは届きません':o?'オンライン':sh?'オフライン':'友達でも同じたまり場でもないので、いまは届きません。友達になると届きます';
+  e.textContent=b?'ブロック中：この人からのDMは届きません':o?'オンライン'+(staOf(X.uid)?'・'+(staOf(X.uid).t||STA.find(e=>e[0]===staOf(X.uid).k)[1]):''):sh?'オフライン（メッセージは、相手が開いたときに届きます）':'友達でも同じたまり場でもないので、いまは届きません。友達になると届きます';
   const n=$('#dmnt');if(n){n.hidden=b||!sh;n.textContent=bellText(X.uid,X)}
   const p=$('#dmPoke');if(p)p.hidden=!o||b}
-const sendForm=(ph)=>`<div class="stamps"><button data-act="gPicker" style="background:var(--acc);color:#fff">ミニゲーム</button>${trayHTML()}</div>
+const sendForm=(ph)=>`<button id="latest" data-act="latest" hidden>最新のメッセージへ</button><div class="stamps"><button data-act="gPicker" style="background:var(--acc);color:#fff">ミニゲーム</button>${trayHTML()}</div>
+    <div id="sug" class="sug" hidden></div><div class="edbar" id="rebar" hidden><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button type="button" data-act="reX">やめる</button></div>
     <div class="edbar" id="edbar" hidden><b style="flex:1">メッセージを編集中</b><button type="button" data-act="edX">やめる</button></div>
     <form class="send" id="sendForm"><button type="button" data-act="attach" aria-label="ファイルを送る" title="ファイルを送る（ドラッグ＆ドロップ、画像の貼りつけもOK）" style="flex:none;padding:0 14px;font-size:20px">＋</button><input type="file" id="fileIn" multiple hidden><input id="msg" autocomplete="off" value="${esc(X.drafts[V.ch]||'')}" placeholder="${ph}" aria-label="メッセージ" maxlength="2000"><button class="go">送る</button></form>`;
 function renderMain(){
@@ -768,13 +860,13 @@ function renderMain(){
   if(X.fun){const t=TABS.find(t=>t[0]===V.view)||TABS[0];V.view=t[0];const b=$('#main .body'),y=b&&b.dataset.v===t[0]?b.scrollTop:0;$('#main').innerHTML=head(t[1])+`<div class="body" data-v="${t[0]}">${funHTML(t[0])}</div>`;$('#main .body').scrollTop=y;return}
   if(X.home){const o=$('#frIn'),v=o?o.value:'',f=o&&document.activeElement===o;$('#main').innerHTML=head('友達')+`<div class="body">${homeHTML()}</div>`;if(v){$('#frIn').value=v}if(f)$('#frIn').focus();return}
   if(X.dm){const n=esc(nameOf(X.uid)),b=P.block.includes(X.uid);
-    V.ch='dm';$('#main').innerHTML=head(n,`<button id="dmPoke" data-act="poke" data-id="${esc(X.uid)}" hidden>つつく</button>${FR.has(X.uid)?`<button class="x" data-act="unfriend" data-id="${esc(X.uid)}">友達をやめる</button>`:`<button class="x" data-act="frAsk" data-id="${esc(X.uid)}">友達に追加</button>`}<button class="x" data-act="block" data-id="${esc(X.uid)}">${b?'ブロック解除':'ブロック'}</button>`)+`<div class="dmst"><span id="dmst"></span><div id="dmnt" style="font-size:13px;opacity:.9"></div></div><div id="msgs"></div><div class="typing" id="typing"></div>`+sendForm(n+' へのメッセージ');
+    V.ch='dm';$('#main').innerHTML=head(n,`<button id="dmPoke" data-act="poke" data-id="${esc(X.uid)}" hidden>つつく</button>${HB}`)+`<div class="dmst"><span id="dmst"></span><div id="dmnt" style="font-size:13px;opacity:.9"></div></div><div id="pins" hidden></div><div id="msgs"></div><div class="typing" id="typing"></div>`+sendForm(n+' へのメッセージ');
     V.stick=true;dmStatus();readBox(X.uid);renderChatList();renderTyping();return}const m=$('#main');const v=V.view;
   if(v==='chat'){
     const ch=chans().find(c=>c.id===V.ch)||chans()[0];V.ch=ch.id;const n=nextPlan();
-    m.innerHTML=head('# '+esc(ch.name),`<button class="x" data-act="delCh" data-id="${esc(ch.id)}">チャンネル削除</button>`)+
+    m.innerHTML=head('# '+esc(ch.name),HB)+
     `<div id="next">${n?`次の約束 <b>${esc(fmt(n.ts))}</b> ${esc(str(n.title,80))} <span class="cd">${esc(until(n.ts))}</span>`:'次に遊ぶ約束はまだありません（「遊ぶ約束」から決められます）'}</div>
-    ${!P.notif&&P.notifAsk!==false&&canNotif()?`<div class="row" style="background:var(--sun);color:var(--band);padding:8px 16px;font-size:14px"><b style="flex:1 1 200px">通知をオンにすると、ゲーム中でも新しいメッセージに気づけます</b><button class="go" data-act="notif" style="min-height:36px">通知をオン</button><button data-act="notifLater" style="min-height:36px;background:transparent">あとで</button></div>`:''}<div id="msgs"></div><div class="typing" id="typing"></div>`+sendForm('#'+esc(ch.name)+' へのメッセージ');
+    ${!P.notif&&P.notifAsk!==false&&canNotif()?`<div class="row" style="background:var(--sun);color:var(--band);padding:8px 16px;font-size:14px"><b style="flex:1 1 200px">通知をオンにすると、ゲーム中でも新しいメッセージに気づけます</b><button class="go" data-act="notif" style="min-height:36px">通知をオン</button><button data-act="notifLater" style="min-height:36px;background:transparent">あとで</button></div>`:''}<div id="pins" hidden></div><div id="msgs"></div><div class="typing" id="typing"></div>`+sendForm('#'+esc(ch.name)+' へのメッセージ');
     V.stick=true;renderChatList();renderTyping();return;
   }
   let h='';
@@ -805,13 +897,15 @@ function renderMain(){
     if(!vchans().some(c=>c.id===V.vc))V.vc=vchans()[0]?.id;if(!V.vc){V.vc='voice';V.view='chat';return renderMain()}
     const others=inCallUsers(X,V.vc),vn=esc(vcName(X,V.vc)),here=C.srv===X&&C.vc===V.vc;
     if(!here){h=`${C.local?`<div class="card">いまは「${esc(C.srv.info.title)}」の ${esc(vcName(C.srv,C.vc))} で通話中です。ここに入ると、そちらからは抜けます。</div>`:''}<div class="lead"><h2 style="color:var(--sun)">${vn}</h2><p>${others.length?esc(others.map(u=>nameOf(u)).join('、'))+' が通話中！':'いまは誰も通話していません。'}</p><div class="row"><button class="go" data-act="joinCall">通話に入る（カメラ＋マイク）</button><button data-act="joinAudio" style="background:var(--band2);color:#fff4ea">声だけで入る</button></div></div>
-      <div class="card" id="devs"></div><p class="mute">通話中は「ゲーム中は小窓で表示」を押すと、ほかのアプリの上に小さな通話画面を浮かべておけます（PCのChrome・Edge）。ブラウザ同士を直接つなぐので無料です。ビデオは同時に5〜6人くらいまでが快適です。人数が多いときは「声だけ」がおすすめ。</p>`}
+      <details class="dvb" id="dvb" ${V.dv?'open':''}><summary>音の設定・マイクのテスト</summary><div class="card" id="devs"></div></details><p class="mute">パソコンのChromeかEdgeなら、通話中に「その他」→「ゲーム中は小窓で表示」で、ゲームの上に小さな通話画面を出せます。カメラありは5〜6人くらいまで、それより多いときは「声だけ」がおすすめです。</p>`}
     else{const mic=C.local.getAudioTracks()[0],cam=C.local.getVideoTracks()[0];
       h=`<div class="vids" id="vids"></div><div class="callbar">
-      <button data-act="mic" class="${mic&&!mic.enabled?'off':''}">${mic&&!mic.enabled?'マイクOFF':'マイクON'}</button>
-      ${cam?`<button data-act="cam" class="${!cam.enabled?'off':''}">${cam.enabled?'カメラON':'カメラOFF'}</button>${TOUCH?`<button data-act="flip">${C.face==='user'?'外カメにする':'インカメにする'}</button>`:''}`:''}
+      <button data-act="mic" class="big1b ${mic&&!mic.enabled?'off':''}">${mic&&!mic.enabled?'マイクOFF':'マイクON'}</button>
+      ${cam?`<button data-act="cam" class="big1b ${!cam.enabled?'off':''}">${cam.enabled?'カメラON':'カメラOFF'}</button>`:''}
+      <button data-act="callMore" class="big1b" aria-expanded="${!!V.cm}">${V.cm?'しまう':'その他'}</button><button class="end big1b" data-act="leaveCall">退出</button>
+      ${V.cm?`<div class="cmore">${cam&&TOUCH?`<button data-act="flip">${C.face==='user'?'外カメにする':'インカメにする'}</button>`:''}
       ${cam&&navigator.mediaDevices?.getDisplayMedia?`<button data-act="screen">${C.screen?'画面共有をやめる':'ゲーム画面を共有'}</button>`:''}
-      <button data-act="pip" style="background:var(--sun);color:var(--band)">${pipWin?'小窓を表示中':'ゲーム中は小窓で表示'}</button><button data-act="rejoin">つなぎ直す</button><button data-act="gather">みんなを呼ぶ</button><button class="end" data-act="leaveCall">退出</button></div><div class="card" id="devs" style="margin-top:12px"></div>`}
+      <button data-act="pip">${pipWin?'小窓を表示中':'ゲーム中は小窓で表示'}</button><button data-act="gather">みんなを呼ぶ</button><button data-act="rejoin">つなぎ直す</button></div>`:''}</div><details class="dvb" id="dvb" ${V.dv?'open':''}><summary>音の設定・声が聞こえないとき</summary><div class="card" id="devs"></div></details>`}
     m.innerHTML=head('♪ '+vn,`<button class="x" data-act="delCh" data-id="${esc(V.vc)}">チャンネル削除</button>`)+`<div class="body" style="max-width:1200px">${h}</div>`;if(here)renderVids();renderDevs();return;
   }
   if(v==='rank'){
@@ -830,12 +924,12 @@ function renderMain(){
     <p class="mute">名前、通知、引き継ぎコード、アップデートは、左下の自分の丸いアイコンの中にあります。</p>
     ${[...chAll(X),...chAll(X,true)].some(c=>c.hid)?`<div class="card"><h3>削除したチャンネル</h3>${[...chAll(X),...chAll(X,true)].filter(c=>c.hid).map(c=>`<div class="row" style="margin:4px 0"><span style="flex:1">${c.v?'♪':'#'} ${esc(c.name)}</span><button data-act="backCh" data-id="${esc(c.id)}">元に戻す</button></div>`).join('')}</div>`:''}
     <div class="card"><h3>「${esc(X.info.title)}」を抜ける</h3><p class="mute" style="margin-top:0">このたまり場だけを外します。ほかのたまり場はそのままです。招待リンクがあればまた戻れます。</p><button data-act="leave">抜ける</button></div>
-    <p class="mute">しくみ：メッセージや約束は各自の端末に保存され、オンラインの仲間同士で自動的に同期されます。誰もオンラインでないときに書いたことは、次に誰かとつながったときに届きます。</p>`;
+    <p class="mute">しくみ：メッセージや約束は各自の端末に保存され、オンラインの仲間同士で自動的に同期されます。仲間がいないときに書いたことは、暗号化してネット上に預け、仲間が開いたときに届きます。預けたものは、このたまり場の人しか読めません。</p>`;
     m.innerHTML=head('⚙ たまり場の設定')+`<div class="body">${h}</div>`;return;
   }
 }
 function renderAll(){renderSide();if(V.view==='chat'&&$('#msgs')){renderChatList();renderTyping();dmStatus()}else if(inCallView())renderVids();else if(!document.activeElement?.closest('#main form'))renderMain()}
-function go(view,ch){V.view=view;if(ch){if(view==='call')V.vc=ch;else V.ch=ch}V.openRx=null;V.edit=null;document.body.classList.remove('menu');renderSide();renderMain()}
+function go(view,ch,at){V.at=at||null;V.re=null;V.view=view;if(ch){if(view==='call')V.vc=ch;else V.ch=ch}V.openRx=null;V.edit=null;document.body.classList.remove('menu');renderSide();renderMain()}
 /* show a hangout or DM, back where it was left unless told otherwise */
 function open(x,view,ch){if(!x)return;setX(x);if(!x.dm){P.last=x.info.code;saveP()}go(view||x.last.view,ch||x.last.ch)}
 const HOME={dm:true,home:true,uid:'',D:blank(),A:{},prof:null,online:new Set(),last:{view:'home',ch:'dm'},drafts:{},typ:0};
@@ -1157,6 +1251,7 @@ function mergeDev(d){
     for(const k in q.gone||{})if(!(P.gone?.[k]>=q.gone[k]))(P.gone=P.gone||{})[k]=q.gone[k];const G0=P.gone||{};
     if((+q.nu||0)>(+P.nu||0)&&str(q.name,24)){P.name=str(q.name,24);P.nu=q.nu;for(const s of links()){s.D.people[me]={...s.D.people[me],name:P.name,seen:Date.now()};s.prof?.set(p=>({...p,name:P.name})).catch(()=>{})}}
     if((+q.blu||0)>(+P.blu||0)&&Array.isArray(q.block)){P.block=q.block;P.blu=q.blu}
+    for(const[f,u]of[['st','stU'],['mute','muU']])if((+q[u]||0)>(+P[u]||0)){P[f]=q[f];P[u]=q[u]}
     P.g=mergeG(G(),q.g);if((+q.lg?.u||0)>(+P.lg?.u||0))P.lg=q.lg;
     for(const u in q.tk||{})if(!P.tk[u]||q.tk[u]<P.tk[u])P.tk[u]=q.tk[u];
     P.subsD=P.subsD||{};for(const i in q.subsD||{})if(i!==P.dev&&!((+P.subsD[i]?.u||0)>=q.subsD[i].u))P.subsD[i]=q.subsD[i];
@@ -1609,7 +1704,7 @@ function pickGame(){const el=$('#play');el.hidden=false;el.innerHTML=`<div class
 const gameMsg=m=>`<span class="gmc"><b>${esc(GM[m.game]?.n||'ミニゲーム')}</b><span>${esc(str(m.text,100))}</span>${M?.id===m.gid?'<button class="go" data-act="gOpen">ゲームを開く</button>':m.by===me?'<span class="mute">終わりました</span>':Date.now()-m.at<36e5?`<button class="go" data-act="gJoin" data-id="${esc(m.id)}">参加する</button>`:'<span class="mute">終わりました</span>'}</span>`;
 
 /* ---------- version ---------- */
-const APP_VER='2026.12.22-9d';let newVer=null,verMsg='';
+const APP_VER='2026.12.22-9e';let newVer=null,verMsg='';
 async function checkVer(say){
   if(location.protocol==='file:'){verMsg='ファイルで開いているので、自動では確認できません';redrawVer();return}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();newVer=typeof d.v==='string'&&d.v>APP_VER?{v:d.v.slice(0,20),notes:(Array.isArray(d.notes)?d.notes:[]).filter(n=>typeof n==='string').slice(0,12)}:null;verMsg=newVer?'':'最新です（'+fmt(Date.now()).split(' ')[1]+' に確認）';if(say&&!newVer)toast('最新の版です');if(newVer&&!say&&!$('#upd'))showUpd()}
@@ -1648,7 +1743,7 @@ document.addEventListener('click',async e=>{
   else if(a==='closeSetup')$('#setup').hidden=true
   else if(a==='dmHome'){const x=[...DM.values()].sort((p,q)=>totalUn(q)-totalUn(p)||lastAt(q)-lastAt(p))[0];if(x&&totalUn(x)&&matchMedia('(min-width:821px)').matches)open(x);else{const m=document.body.classList.contains('menu');open(HOME,'home');document.body.classList.toggle('menu',m)}}
   else if(a==='dm')open(getDM(id,true),'chat','dm')
-  else if(a==='block'){if(P.block.includes(id))P.block=P.block.filter(u=>u!==id);else{if(!confirm(`${nameOf(id)} をブロックしますか？（この人からのDMとつつくが届かなくなります。相手には知らされません）`))return;P.block.push(id);delete P.tk[id]}P.blu=Date.now();saveP();pushState();if(!P.block.includes(id))shareSub();if(!P.block.includes(id))routes(id).slice(0,1).forEach(s=>peersOf(s,id).forEach(p=>dmSyncTo(s,id,p)));renderSide();renderMain()}
+  else if(a==='block'){if(popIs('more'))popX();if(P.block.includes(id))P.block=P.block.filter(u=>u!==id);else{if(!confirm(`${nameOf(id)} をブロックしますか？（この人からのDMとつつくが届かなくなります。相手には知らされません）`))return;P.block.push(id);delete P.tk[id]}P.blu=Date.now();saveP();pushState();if(!P.block.includes(id))shareSub();if(!P.block.includes(id))routes(id).slice(0,1).forEach(s=>peersOf(s,id).forEach(p=>dmSyncTo(s,id,p)));renderSide();renderMain()}
   else if(a==='logout')logout()
   else if(a==='siOn'||a==='siOff'){V.si=a==='siOn';{const v=parseInvite(location.hash);showSetup(v)};$(V.si?'#liNum':'#sName')?.focus()}
   else if(a==='bkOn'){P.bk={code:rnd(24),at:0};V.bkShow=true;saveP();devLink();redrawBk();if(await backup(true))toast('保存しました。コードをメモかスクショで残してね')}
@@ -1666,6 +1761,20 @@ document.addEventListener('click',async e=>{
   else if(a==='soloX')$('#play').hidden=true,$('#play').innerHTML='',$('#play').k=null,X===FUN&&renderMain()
   else if(a==='raid')raidPlay(id)
   else if(a==='rejoin')rejoin()
+  else if(a==='popX')popX()
+  else if(a==='search')searchPop()
+  else if(a==='more')moreMenu()
+  else if(a==='mute')setMute()
+  else if(a==='pin')pinMsg(id),V.openRx=null,renderChatList()
+  else if(a==='pinList')pinList()
+  else if(a==='jump')jump(id)
+  else if(a==='latest')go('chat',V.ch)
+  else if(a==='reply'){V.re=id;V.openRx=null;if(V.edit)endEdit();renderChatList();showRe();$('#msg')?.focus()}
+  else if(a==='reX'){V.re=null;showRe()}
+  else if(a==='sug'){const i=$('#msg'),p=i.selectionStart,l=i.value.slice(0,p).replace(/@[^\s@]*$/,'@'+b.dataset.n+' ');i.value=l+i.value.slice(p);X.drafts[V.ch]=i.value;i.focus();i.setSelectionRange(l.length,l.length);sug()}
+  else if(a==='sta')staPop()
+  else if(a==='staK')setSta(id)
+  else if(a==='callMore'){V.cm=!V.cm;renderMain()}
   else if(a==='flip'){b.disabled=true;flipCam()}
   else if(a==='boost'){C.boost=!C.boost;if(C.boost&&tone?.state!=='running')newTone();setTimeout(syncBoost,150);renderDevs();toast(C.boost?'別の方法で鳴らします':'普通の鳴らし方に戻しました')}
   else if(a==='gFix')act({k:'fix',i:+b.dataset.n,v:+b.dataset.v})
@@ -1697,9 +1806,9 @@ document.addEventListener('click',async e=>{
   else if(a==='frYes'){const r=P.reqs[id];if(!r)return;addFriend(id,r.n,rnd(12),rnd(20));const f=P.friends.find(f=>f.uid===id);f.num=r.num;saveP();replies[id]?.({t:'ok',n:P.name,code:f.code,secret:f.secret});delete replies[id];toast(r.n+' と友達になりました！')}
   else if(a==='frNo'){delete P.reqs[id];saveP();replies[id]?.({t:'no'});delete replies[id];redrawHome()}
   else if(a==='frCancel')endVisit(id)
-  else if(a==='frAsk'){const num=await numOf(id);P.out[num]={at:Date.now(),tk:'',st:'',n:nameOf(id)};saveP();if(routes(id).length)dmSend(id,{t:'fr',d:{t:'req',n:P.name}});visit(num);toast('友達申請をしました')}
-  else if(a==='unfriend'){if(!confirm(`${nameOf(id)} と友達をやめますか？（DMの履歴は残ります）`))return;dropFriend(id);drop('f'+id);saveP();renderSide();renderMain()}
-  else if(a==='begin'){const n=$('#sName').value.trim().slice(0,24);if(!n){toast('ニックネームを入れてね');return}P.name=n;saveP();const f=parseFriend(location.hash);clearHash();$('#setup').hidden=true;open(HOME,'home');rollDay();applyTheme();await startLobby();if(f)askFriend(f)}
+  else if(a==='frAsk'){popX();const num=await numOf(id);P.out[num]={at:Date.now(),tk:'',st:'',n:nameOf(id)};saveP();if(routes(id).length)dmSend(id,{t:'fr',d:{t:'req',n:P.name}});visit(num);toast('友達申請をしました')}
+  else if(a==='unfriend'){if(popIs('more'))popX();if(!confirm(`${nameOf(id)} と友達をやめますか？（DMの履歴は残ります）`))return;dropFriend(id);drop('f'+id);saveP();renderSide();renderMain()}
+  else if(a==='begin'){const n=$('#sName').value.trim().slice(0,24);if(!n){toast('ニックネームを入れてね');return}if(!P.name)P.nw=1;P.name=n;saveP();const f=parseFriend(location.hash);clearHash();$('#setup').hidden=true;open(HOME,'home');rollDay();applyTheme();await startLobby();if(f)askFriend(f)}
   else if(a==='backCall')open(C.srv,'call',C.vc)
   else if(a==='rxOpen'){V.openRx=V.openRx===id?null:id;renderChatList()}
   else if(a==='rx'){const m=D.msgs[id];if(!m)return;const c0=own(m.react,me);const cur=Array.isArray(c0)?c0:[];const k=b.dataset.e;const nx=cur.includes(k)?cur.filter(x=>x!==k):[...cur,k];V.openRx=null;setOwn('msgs',id,'react',nx)}
@@ -1715,7 +1824,7 @@ document.addEventListener('click',async e=>{
   else if(a==='delGame')setGames(D.games.list.filter((_,i)=>i!==+b.dataset.i))
   else if(a==='seedGames')setGames(SEED)
   else if(a==='addCh'){const v=!!b.dataset.v,n=(prompt(v?'新しい音声チャンネルの名前（例：スプラ部屋）':'新しいテキストチャンネルの名前（例：マイクラ部）')||'').trim().slice(0,24);if(!n||!me)return;const cid='c'+nid();put('chans',{id:cid,name:n,by:me,at:Date.now(),...(v?{v:true}:{})});go(v?'call':'chat',cid)}
-  else if(a==='delCh'){const vs=chAll(X,true).some(c=>c.id===id),c=chAll(X,vs).find(c=>c.id===id);if(!c)return;
+  else if(a==='delCh'){if(popIs('more'))popX();const vs=chAll(X,true).some(c=>c.id===id),c=chAll(X,vs).find(c=>c.id===id);if(!c)return;
     if(!vs&&chans().length<2){toast('テキストチャンネルは最低1つ必要です');return}
     if(vs&&(inCallUsers(X,id).length||(C.srv===X&&C.vc===id))){toast('通話中の人がいるので、いまは消せません');return}
     if(!confirm(`「${c.name}」を削除しますか？（みんなの画面から消えます。設定から元に戻せます）`))return;
@@ -1746,11 +1855,13 @@ document.addEventListener('click',async e=>{
     const n=P.name||$('#sName').value.trim().slice(0,24);if(!n){toast('名前を入れてね');return}
     const info=a==='join'?parseInvite($('#sLink').value.trim()):{code:rnd(12),secret:rnd(20),title:$('#sTitle').value.trim().slice(0,30)||'ゲーム部'};
     if(!info){toast('招待リンクが正しくないみたい');return}
-    P.name=n;saveP();clearHash();rollDay();applyTheme();startLobby();const had=S.has(info.code);if(!addSrv(info))return;
+    if(!P.name)P.nw=1;P.name=n;saveP();clearHash();rollDay();applyTheme();startLobby();const had=S.has(info.code);if(!addSrv(info))return;
     if(a==='create'){go('set');toast('たまり場ができました！招待リンクを友達に送ろう')}else if(had)toast('もう入っているたまり場です')}
 });
+document.addEventListener('toggle',e=>{if(e.target.id==='dvb')V.dv=e.target.open},true);
+$('#pop').addEventListener('click',e=>{if(e.target.id==='pop')popX()});
 document.addEventListener('change',e=>{if(e.target.id==='decoChk'){G().deco=e.target.checked;G().equ=Date.now();saveP();applyTheme()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&V.edit){e.preventDefault();endEdit()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pop').hidden)popX();else if(e.key==='Escape'&&V.edit){e.preventDefault();endEdit()}
   else if(e.key==='ArrowUp'&&e.target.id==='msg'&&!e.target.value&&!V.edit&&!e.isComposing){const m=live('msgs').filter(m=>m.ch===V.ch&&m.by===me&&m.kind==='text').sort(byOrd).pop();if(m){e.preventDefault();startEdit(m.id)}}});
 document.addEventListener('pointerdown',e=>{if(e.target.closest('.qk')){e.preventDefault();gTap()}});
 document.addEventListener('keydown',e=>{if($('#play').hidden||e.isComposing||/INPUT|TEXTAREA/.test(e.target.tagName))return;if(e.code==='Space'&&M?.game==='quick'&&$('.qk')){e.preventDefault();if(!e.repeat)gTap()}else $('#play').k?.(e)});
@@ -1758,7 +1869,7 @@ document.addEventListener('contextmenu',e=>{const m=e.target.closest('.m[data-m]
 document.addEventListener('pointerdown',()=>{try{if(tone&&tone.state!=='running')tone.resume()}catch(e){}},true);
 document.addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target;
-  if(f.id==='sendForm'){const i=$('#msg'),t=i.value.trim();if(!t)return;if(V.edit){const m=D.msgs[V.edit];if(m&&!m.deleted&&t!==m.text)put('msgs',{...m,text:t.slice(0,2000),ed:Date.now()});endEdit();typing(false);return}i.value='';delete X.drafts[V.ch];V.stick=true;post({text:t.slice(0,2000)});clearTimeout(typT);typing(false)}
+  if(f.id==='sendForm'){const i=$('#msg'),t=i.value.trim();if(!t)return;if(V.edit){const m=D.msgs[V.edit];if(m&&!m.deleted&&t!==m.text)put('msgs',{...m,text:t.slice(0,2000),ed:Date.now()});endEdit();typing(false);return}i.value='';delete X.drafts[V.ch];V.stick=true;{const r=V.re&&D.msgs[V.re],men=findMen(t);V.re=null;V.at=null;post({text:t.slice(0,2000),...(r&&!r.deleted?{re:{id:r.id,by:r.by,t:msgPreview(r)}}:{}),...(men.length?{men}:{})});showRe();sug()}clearTimeout(typT);typing(false)}
   else if(f.id==='planForm'){const t=$('#pTitle').value.trim(),ts=new Date($('#pWhen').value).getTime();if(!t||!ts||!me)return;const id=nid();put('plans',{id,by:me,title:t,note:$('#pNote').value.trim(),ts,rsvp:{[me]:{v:'yes',t:Date.now()}},done:{},at:Date.now()});track('plan');post({kind:'system',text:`${P.name} が約束を立てた：${fmt(ts)} ${t}`});f.reset()}
   else if(f.id==='gameForm'){const g=$('#gAdd').value.trim().slice(0,40);if(!g||D.games.list.includes(g))return;setGames([...D.games.list,g])}
   else if(f.id==='pickForm'){const pool=[...(me?[me]:[]),...online];if(pool.length<2){toast('オンラインの人が2人以上いるときに使えます');return}const w=pool[Math.random()*pool.length|0];const t=$('#pickTopic').value.trim()||'次の担当';post({kind:'pick',text:`くじ「${t}」→ ${nameOf(w)} に決定！（${pool.length}人から）`});f.reset();toast(nameOf(w)+' に決定！')}
@@ -1770,7 +1881,7 @@ document.addEventListener('submit',async e=>{
   else if(f.id==='acctForm'){if(setName($('#acName').value))$('#acct').hidden=true}
 });
 document.addEventListener('submit',e=>{if(!['sendForm','startForm','acctForm','gForm','lgForm'].includes(e.target.id)&&D){document.activeElement?.blur?.();renderMain()}});
-document.addEventListener('input',e=>{if(e.target.id==='msg'){if(V.edit)return;X.drafts[V.ch]=e.target.value;typing(true);clearTimeout(typT);typT=setTimeout(()=>typing(false),2500)}});
+document.addEventListener('input',e=>{if(e.target.id==='seaIn'){searchRun();return}if(e.target.id==='msg'){sug();if(V.edit)return;X.drafts[V.ch]=e.target.value;typing(true);clearTimeout(typT);typT=setTimeout(()=>typing(false),2500)}});
 window.addEventListener('focus',()=>{if(D&&V.view==='chat'){renderChatList();renderSide()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)drainInbox();if(!document.hidden&&V.view==='chat'){renderChatList();renderSide()}});
 setInterval(()=>{if(!X||X.dm)return;if(V.view==='chat'){const n=nextPlan(),e=$('#next');if(e&&n)e.querySelector('.cd')&&(e.querySelector('.cd').textContent=until(n.ts))}else if(V.view==='plans'&&!document.activeElement?.closest('form'))renderMain()},30000);
@@ -1790,7 +1901,7 @@ function showSetup(inv){
   ${inv?`<div class="card"><h3>「${esc(inv.title)}」への招待</h3><input id="sLink" type="hidden" value="${esc('#j='+inv.code+'.'+inv.secret+'.'+encodeURIComponent(inv.title))}"><button class="go" data-act="join" style="width:100%">参加する</button></div>`:
   `<div class="card"><h3>新しくつくる</h3><input id="sTitle" maxlength="30" placeholder="たまり場の名前（例：深夜ゲーム部）" aria-label="たまり場の名前"><button class="go" data-act="create" style="width:100%;margin-top:8px">つくる</button></div>
   <div class="card"><h3>招待リンクで参加する</h3><input id="sLink" placeholder="招待リンクを貼り付け" aria-label="招待リンク"><button data-act="join" style="width:100%;margin-top:8px;background:#56385f;color:#fff4ea">参加する</button></div>`}
-  <p style="font-size:13px;color:#d8c4d4">メッセージは、あなたと仲間の端末に保存されます。あいことばか引き継ぎコードを作った人の分は、暗号化したコピーもネット上に保存します。</p></div>`;
+  <p style="font-size:13px;color:#d8c4d4">メッセージは、あなたと仲間の端末に保存されます。あいことばか引き継ぎコードを作った人の分は、暗号化したコピーもネット上に保存します。相手がいないときに送ったメッセージは、暗号化して一時的に預かります。</p></div>`;
 }
 const clearHash=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search)};
 function addSrv(info){
