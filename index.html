@@ -222,7 +222,7 @@ body.shake .app{animation:shake .5s 2}
 .it.no .pic svg[role=img]{filter:brightness(0);opacity:.28}html[data-lite] *,html[data-lite] *::before,html[data-lite] *::after{animation:none!important;transition:none!important}aside{grid-template-rows:auto minmax(0,1fr)}#sw{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px;background:var(--rail)}.swb{position:relative;min-height:44px;padding:0 8px;border-radius:12px;background:transparent;color:#fff;font-weight:700}.swb.on{background:var(--sun);color:#2a1730}.swb .badge,.swbk .badge,#ftabs .badge{display:inline-block;margin-left:6px;background:var(--acc);color:#fff;border-radius:99px;font:700 12px/20px inherit;font-size:12px;line-height:20px;min-width:20px;padding:0 6px;text-align:center}#ftabs .on .badge{background:#fff;color:var(--acc)}
 .infun #rail{display:none}.infun #side{grid-column:1/-1;padding:14px}.fme{margin-top:auto;display:flex;align-items:center;gap:12px;padding-top:14px;color:#fff4ea}.fme .rl.me{margin:0}#ftabs,.swbk{display:none}
 @media(max-width:820px){.swbk{display:inline-flex;align-items:center;gap:4px}#ftabs{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:var(--panel);border-bottom:2px solid var(--line);scrollbar-width:none}#ftabs button{flex:none}#ftabs .on{background:var(--acc);color:#fff}}
-.hdo{align-items:flex-start;flex-wrap:nowrap;min-height:52px;padding:6px 0;cursor:pointer}.hdo input{flex:none;width:22px;height:22px;margin:2px 0 0}</style>
+.hdo{align-items:flex-start;flex-wrap:nowrap;min-height:52px;padding:6px 0;cursor:pointer}.hdo input{flex:none;width:22px;height:22px;margin:2px 0 0}.ban{background:#c62836;color:#fff}.adt{font-size:11px;margin-left:4px;padding:0 6px}</style>
 </head>
 <body>
 <div class="app">
@@ -403,9 +403,20 @@ async function getTurn(){try{const r=await fetch(PUSH_URL+'turn');if(!r.ok)retur
 const iceOf=t=>turnOk(t)?[{urls:['udp','tcp'].map(x=>`turn:${t.h.replace(/^turns?:/,'')}?transport=${x}`),username:t.u,credential:t.p}]:[];
 const netCfg=friend=>HIDE==='a'||(HIDE==='n'&&!friend)?{rtcConfig:{iceServers:iceOf(TURN),iceTransportPolicy:'relay'}}:{};
 const joinP2P=(code,secret,friend)=>{const T=window.Trystero;return T.joinRoom({appId:'tamariba-gamers-hangout-v1',password:secret,identity:IDN,...netCfg(friend),use:[T.scale()]},code)};
+/* In a hangout everyone starts on the relay. Once someone has proved to be a friend, that one connection is allowed to look for a
+   direct route; everybody else stays on the relay. */
+const FAST=new WeakMap();
+async function routeOf(pc){const st=await pc.getStats();let id='',c=null;st.forEach(x=>{if(x.type==='transport'&&x.selectedCandidatePairId)id=x.selectedCandidatePairId});c=id?st.get(id):null;if(!c)st.forEach(x=>{if(x.type==='candidate-pair'&&(x.selected||(x.state==='succeeded'&&x.nominated)))c=x});if(!c)return'';return[c.localCandidateId,c.remoteCandidateId].some(k=>st.get(k)?.candidateType==='relay')?'relay':'direct'}
+function fastLane(){if(HIDE!=='n')return;const now=Date.now();
+  for(const s of S.values())for(const [p,i] of Object.entries(s.room?.getPeers?.()||{})){const pc=i.connection,u=i.userId;
+    if(!pc?.restartIce||pc.connectionState!=='connected'||!u||P.block.includes(u)||isBan(s,u)||!(u===me||P.friends.some(f=>f.uid===u)))continue;
+    let o=FAST.get(pc);if(!o){try{pc.setConfiguration({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']},...iceOf(TURN)],iceTransportPolicy:'all'})}catch(e){FAST.set(pc,{ok:true});continue}FAST.set(pc,o={n:0,at:0,t:now})}
+    if(o.ok||o.busy||o.n>=6||now-o.at<4500||(!o.n&&s.pid>p&&now-o.t<3000))continue;
+    o.busy=true;routeOf(pc).then(r=>{if(r==='direct')o.ok=true;else{o.n++;o.at=Date.now();pc.restartIce()}}).catch(()=>{}).finally(()=>{o.busy=false})}}
+setInterval(fastLane,1500);
 /* can a relayed route be made at all? */
 async function turnTest(t){const pc=new RTCPeerConnection({iceServers:iceOf(t),iceTransportPolicy:'relay'});try{pc.createDataChannel('t');const ok=new Promise(r=>{pc.onicecandidate=e=>{if(e.candidate?.type==='relay')r(true)};setTimeout(()=>r(false),9000)});await pc.setLocalDescription(await pc.createOffer());return await ok}catch(e){return false}finally{pc.close()}}
-const hideCard=()=>`<div class="card" id="hdCard"><h3>住所（IPアドレス）を隠す</h3><p class="mute" style="margin-top:0">つながった相手に、ネット上の住所が伝わらないようにします。隠すと、遠くの中継を通るので、声や映像が遅れます。</p><div class="opts" role="radiogroup" aria-label="住所を隠す">${[['','隠さない','いちばん速い。つながった人に伝わります'],['n','友達以外には隠す（おすすめ）','友達とのDMと通話は速いまま。たまり場と友達申請は中継を通ります'],['a','全員に隠す','友達との通話も遅れます']].map(([k,n,d])=>`<label class="row hdo"><input type="radio" name="hide" value="${k}" ${HIDE===k?'checked':''}><span><b>${n}</b><br><span class="mute">${d}</span></span></label>`).join('')}</div><p class="mute" style="margin-bottom:0">この機種だけに効きます。ほかの機種でも使うなら、それぞれで選んでください。</p></div>`;
+const hideCard=()=>`<div class="card" id="hdCard"><h3>住所（IPアドレス）を隠す</h3><p class="mute" style="margin-top:0">つながった相手に、ネット上の住所が伝わらないようにします。隠すと、遠くの中継を通るので、声や映像が遅れます。</p><div class="opts" role="radiogroup" aria-label="住所を隠す">${[['','隠さない','いちばん速い。つながった人に伝わります'],['n','友達以外には隠す（おすすめ）','友達とは、たまり場でもDMでも速いまま。友達じゃない人とだけ中継を通ります'],['a','全員に隠す','友達との通話も遅れます']].map(([k,n,d])=>`<label class="row hdo"><input type="radio" name="hide" value="${k}" ${HIDE===k?'checked':''}><span><b>${n}</b><br><span class="mute">${d}</span></span></label>`).join('')}</div><p class="mute" style="margin-bottom:0">この機種だけに効きます。ほかの機種でも使うなら、それぞれで選んでください。</p></div>`;
 let hideBusy=false;
 async function setHide(v){if(hideBusy||v===HIDE)return;const back=()=>{const c=$('#hdCard');if(c)c.outerHTML=hideCard()};
   if(C.local){toast('通話を終えてから変えてください');back();return}
@@ -459,9 +470,13 @@ async function connect(s){
   room.onPeerJoin(c=>sayCv(s,c.peerId),{replay:true});
   room.onPeerLeave(c=>{s.cv.delete(c.peerId);if(C.srv===s){delete C.remotes[c.peerId];callChanged()}});
   A.psub.onMessage((d,c)=>{takeDirect(d,c.userId);setNt(c.userId,d&&d.off?'off':'on')});
-  if(!s.pair){A.sync.onMessage((d,c)=>{if(!isBan(s,c.userId))mergeAll(s,d)});
+  if(!s.pair){A.sync.onMessage((d,c)=>{if(isBan(s,c.userId)||!d||typeof d!=='object')return;
+    /* a member's copy may bring news from a manager, but not changes of the member's own */
+    if(metaOf(s).admins.length&&!isAdm(s,c.userId)){const keep=(col,f)=>{if(d[col]&&typeof d[col]==='object')d={...d,[col]:Object.fromEntries(Object.entries(d[col]).filter(([k,i])=>f(i,k)))}},o=metaOf(s).admins;
+      keep('meta',i=>o.includes(i?.by)&&okMeta(s,i.by,i));keep('chans',(i,k)=>{const h=s.D.chans[k];return o.includes(i?.ed||i?.by)||!!h&&JSON.stringify([i?.name,!!i?.hid,!!i?.deleted])===JSON.stringify([h.name,!!h.hid,!!h.deleted])})}
+    mergeAll(s,d)});
   A.put.onMessage((d,c)=>{
-    if(!d||typeof d!=='object'||isBan(s,c.userId))return;if(d.col==='meta'&&metaOf(s).admins.length&&!isAdm(s,c.userId))return;if(d.col==='chans'){const m=metaOf(s);if(m.lock&&m.admins.length&&!m.admins.includes(c.userId))return}
+    if(!d||typeof d!=='object'||isBan(s,c.userId))return;if(d.col==='meta'&&!okMeta(s,c.userId,d.item))return;if(d.col==='chans'){const m=metaOf(s);if(m.admins.length&&!m.admins.includes(c.userId))return}
     if(d.col==='msgs'&&d.item&&d.item.by!==c.userId){const o=s.D.msgs[d.item.id];if(d.item.deleted){if(!isAdm(s,c.userId)||!o)return}else if(o)d={...d,item:{...o,u:d.item.u,react:d.item.react}}}
     if(d.col==='games'){if(takeGames(s,d.item)){save(s);refresh(s)}return}
     if(!COLS.includes(d.col)||(['scores','raid'].includes(d.col)&&d.item?.by!==c.userId)||(d.col==='pet'&&!['name','hat'].includes(d.item?.id)&&(d.item?.by!==c.userId||d.item?.id!=='pt'+c.userId)))return;const isNew=!s.D[d.col][d.item?.id];
@@ -470,7 +485,7 @@ async function connect(s){
   A.poke.onMessage((d,c)=>{if(d&&d.to===me&&!P.block.includes(c.userId)){toast(nameOf(c.userId,s)+' につつかれた！');beep(880,3);document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');setTimeout(()=>document.body.classList.remove('shake'),1100)}});
   if(s.pair)A.gather.onMessage((d,c)=>{if(c.userId!==s.pair||P.block.includes(c.userId)||C.srv===s)return;const n=nameOf(s.pair);ringShow(`<b style="flex:1">${esc(n)} から通話です</b><button class="go" data-act="dmAns" data-id="${esc(s.pair)}">声で出る</button><button data-act="dmAns" data-v="1" data-id="${esc(s.pair)}">カメラで出る</button><button data-act="closeRing">出ない</button>`,30);if(P.notif&&document.hidden&&swReg)swReg.showNotification(n+' から通話です',{body:'タップして開く',icon:'icon-192.png',badge:'badge.png',tag:'tamariba-call',renotify:true,data:{key:'tamariba:dm:'+s.pair,ch:'dm'}}).catch(()=>{})});
   else A.gather.onMessage((d,c)=>{const vc=idOk(d&&d.vc)?d.vc:'voice';if(C.srv===s&&C.vc===vc)return;beep(523,3);const r=$('#ring');r.innerHTML=`<b style="flex:1">${esc(nameOf(c.userId,s))} が「${esc(s.info.title)}」の ${esc(vcName(s,vc))} に集合をかけています！</b><button class="go" data-act="joinCall" data-srv="${esc(s.info.code)}" data-vc="${esc(vc)}">通話に入る</button><button data-act="closeRing">あとで</button>`;r.hidden=false;clearTimeout(r.t);r.t=setTimeout(()=>r.hidden=true,40000)});
-  room.onUserJoin(c=>{if(c.userId===me||c.userId===P.me){if(!s.pair)A.sync.send(payload(s),{target:c.peerId}).catch(()=>{});return}if(s.pair&&c.userId!==s.pair&&!friendMoved(s,c.userId))return;s.online.add(c.userId);setNet(s,'オンライン');if(!s.pair)A.sync.send(payload(s),{target:c.peerId}).catch(()=>{});dmSyncTo(s,c.userId,c.peerId);sendSub(s,c.userId,c.peerId);sendIcon(s,c.peerId);redrawVer();if(C.srv===s)syncStreams();refresh(s)},{replay:true});
+  room.onUserJoin(c=>{if(c.userId===me||c.userId===P.me){if(!s.pair)A.sync.send(payload(s),{target:c.peerId}).catch(()=>{});return}if(s.pair&&c.userId!==s.pair&&!friendMoved(s,c.userId))return;if(!s.pair&&isBan(s,c.userId)){A.sync.send({meta:s.D.meta},{target:c.peerId}).catch(()=>{});cutBan(s);return}s.online.add(c.userId);setNet(s,'オンライン');if(!s.pair)A.sync.send(payload(s),{target:c.peerId}).catch(()=>{});dmSyncTo(s,c.userId,c.peerId);sendSub(s,c.userId,c.peerId);sendIcon(s,c.peerId);redrawVer();if(C.srv===s)syncStreams();refresh(s)},{replay:true});
   room.onUserLeave(c=>{if(c.userId===me)return;if(!room.getUsers()[c.userId])s.online.delete(c.userId);if(C.srv===s)callChanged();refresh(s)});
   prof.onChange((v,c)=>{
     if(c&&(c.self||c.userId===me)&&C.srv===s&&C.local&&vcOf(v)!==C.vc)setTimeout(()=>{if(C.srv===s&&C.local)prof.set(p=>({...p,inCall:C.vc})).catch(()=>{})},300);
@@ -482,7 +497,7 @@ async function connect(s){
   },{replay:true});
   room.onPeerStream((st,c)=>{if(C.srv!==s)return;const take=()=>{if(C.srv!==s)return;const t=st.getTracks().filter(t=>t.readyState==='live');if(!t.length)return;C.remotes[c.peerId]=new MediaStream(t);delete C.wait[c.peerId];callChanged()};st.onaddtrack=()=>setTimeout(take,50);take()},{replay:true});
   try{const self=await room.getSelf();me=self.userId;s.pid=self.peerId;s.D.people[me]={name:P.name,seen:Date.now(),eq:cleanEq(P.g?.eq)};save(s)}catch(e){setNet(s,'本人確認に失敗しました');return}
-  if(!links().includes(s))return;if(s.info.mk&&!s.pair&&!s.D.meta.adm)put('meta',{id:'adm',by:me,at:Date.now(),admins:[me],ban:[],lock:true},s);
+  if(!links().includes(s))return;if(s.info.mk&&!s.pair&&!s.D.meta.adm)put('meta',{id:'adm',by:me,own:me,at:Date.now(),admins:[me],ban:[],lock:true},s);
   prof.set(p=>({...p,name:P.name,v:APP_VER,nt:myNt(),sc:P.g?.best||null,mu:muOf(s),...(cleanSta(P.st)?{sta:cleanSta(P.st)}:{}),eq:cleanEq(P.g?.eq)})).catch(()=>{});
   if(s.net==='つないでいます…')setNet(s,'オンライン');refresh(s);cloudGet(s.pair?DM.get(s.pair):s);if(mySub)shareSub();
 }
@@ -662,17 +677,25 @@ async function voiceGet(x,m){const p=fKey(x,m.fid);if(!p||F.urls[m.fid])return;t
 
 /* ---------- people in charge of a hangout ----------
    There is no server to enforce this: every member's app follows the list, which keeps accidents and pranks away. */
-const metaOf=s=>{const m=s?.D?.meta?.adm;return{admins:Array.isArray(m?.admins)?m.admins.filter(idOk).slice(0,20):[],ban:Array.isArray(m?.ban)?m.ban.filter(idOk).slice(0,100):[],lock:!!m?.lock}};
+const metaOf=s=>{const m=s?.D?.meta?.adm;return{own:idOk(m?.own)?m.own:Array.isArray(m?.admins)&&idOk(m.admins[0])?m.admins[0]:'',admins:Array.isArray(m?.admins)?m.admins.filter(idOk).slice(0,20):[],ban:Array.isArray(m?.ban)?m.ban.filter(idOk).slice(0,100):[],lock:!!m?.lock}};
 const isAdm=(s,u=me)=>metaOf(s).admins.includes(u),isBan=(s,u)=>!s.pair&&!s.dm&&metaOf(s).ban.includes(u)&&!isAdm(s,u);
-const canCh=(s=X)=>{const m=metaOf(s);return !m.lock||!m.admins.length||m.admins.includes(me)};
-function setMeta(f,s=X){const m=metaOf(s);if(m.admins.length&&!m.admins.includes(me)){toast('管理者だけが変えられます');return}const n=f(m);if(!n.admins.length){toast('管理者は1人以上必要です');return}put('meta',{id:'adm',by:me,at:Date.now(),...n},s);if(X===s&&V.view==='set')renderMain()}
-function checkBan(s){if(!me||!isBan(s,me)||s.kick)return;s.kick=true;const t=s.info.title;if(C.srv===s)leaveCall();drop(s.info.code);dropRoom(s.info.code);saveP();pushState();toast(`管理者により「${t}」から外されました`)}
+const canCh=(s=X)=>{const m=metaOf(s);return !m.admins.length||m.admins.includes(me)};
+/* may this person make this change to the hangout itself? */
+function okMeta(s,uid,it){const m=metaOf(s);if(!m.admins.length)return true;if(!m.admins.includes(uid)||m.ban.includes(uid))return false;
+  if(it?.id==='adm'&&m.own&&uid!==m.own){const n=metaOf({D:{meta:{adm:it}}});return n.own===m.own&&n.admins.includes(m.own)&&!n.ban.includes(m.own)}return true}
+/* a room name chosen by a manager reaches everyone's list */
+function takeTitle(s){const t=str(s.D?.meta?.ttl?.t,30).trim(),r=P.rooms.find(r=>r.code===s.info.code);if(!t||!r||s.info.title===t)return;s.info.title=t;r.title=t;saveP();pushState()}
+/* someone who was thrown out is cut off, so nothing more is sent to them */
+function cutBan(s){if(!s.room||!metaOf(s).ban.length||isBan(s,me))return;for(const i of Object.values(s.room.getPeers?.()||{}))if(i.userId&&isBan(s,i.userId)&&i.connection){const pc=i.connection;if(pc._cut)continue;pc._cut=true;setTimeout(()=>{if(isBan(s,i.userId))try{pc.close()}catch(e){}},2500)}}
+function setMeta(f,s=X){const m=metaOf(s);if(m.admins.length&&!m.admins.includes(me)){toast('管理者だけが変えられます');return}const n=f({...m,lock:true});if(!n.own)n.own=n.admins[0]||'';if(m.own&&me!==m.own&&(!n.admins.includes(m.own)||n.ban.includes(m.own)||n.own!==m.own)){toast('作った人は外せません');return}if(!n.admins.length){toast('管理者は1人以上必要です');return}put('meta',{id:'adm',by:me,at:Date.now(),...n},s);if(X===s&&V.view==='set')renderMain()}
+function checkBan(s){takeTitle(s);cutBan(s);if(!me||!isBan(s,me)||s.kick)return;s.kick=true;const t=s.info.title;if(C.srv===s)leaveCall();drop(s.info.code);dropRoom(s.info.code);saveP();pushState();pop('BANされました',`<p>管理者が「${esc(t)}」からあなたを外しました。</p><button class="go" data-act="popX">閉じる</button>`,'ban')}
 function admHTML(){const m=metaOf(X),i=m.admins.includes(me);
-  if(!m.admins.length)return `<div class="card"><h3>管理者</h3><p class="mute" style="margin-top:0">まだいません。管理者は、チャンネルを消せる人を決めたり、いたずらする人を外したりできます。</p><button data-act="admMe">自分が管理者になる</button></div>`;
-  const ps=members().filter(u=>!m.ban.includes(u)).sort((a,b)=>m.admins.includes(b)-m.admins.includes(a));
-  return `<div class="card"><h3>管理者</h3>${i?`<label style="display:flex;gap:10px;align-items:center;font-size:15px;min-height:44px"><input type="checkbox" id="lockChk" ${m.lock?'checked':''} style="width:22px;height:22px">チャンネルの追加・削除は管理者だけにする</label><p class="mute">管理者は、ほかの人のメッセージも削除できます。</p>`:`<p class="mute" style="margin-top:0">${m.lock?'チャンネルの追加・削除は管理者だけができます。':'チャンネルの追加・削除は誰でもできます。'}</p>`}
-  ${ps.map(u=>`<div class="row" style="margin:6px 0">${ava(u)}<span style="flex:1 1 110px"><b>${esc(nameOf(u))}</b>${u===me?'（あなた）':''}${m.admins.includes(u)?' <span class="cd">管理者</span>':''}</span>${i?`${m.admins.includes(u)?`<button data-act="admOff" data-id="${esc(u)}">管理者から外す</button>`:`<button data-act="admOn" data-id="${esc(u)}">管理者にする</button><button class="x" data-act="ban" data-id="${esc(u)}">追い出す</button>`}`:''}</div>`).join('')}
-  ${i&&m.ban.length?`<h3 style="margin-top:14px">追い出した人</h3>${m.ban.map(u=>`<div class="row" style="margin:4px 0"><span style="flex:1">${esc(nameOf(u))}</span><button data-act="unban" data-id="${esc(u)}">戻れるようにする</button></div>`).join('')}<p class="mute">招待リンクを知っている人が別の名前で入り直すことまでは防げません。困ったときは、新しいたまり場を作って招待し直すのが確実です。</p>`:''}</div>`}
+  if(!m.admins.length)return `<div class="card"><h3>管理者</h3><p class="mute" style="margin-top:0">このたまり場には、まだ管理者がいません。<b>作った人だけ</b>押してください。管理者になると、部屋の編集とBANができるのは管理者だけになります。</p><button class="go" data-act="admMe">作った人なので、管理者になる</button></div>`;
+  const ps=members().filter(u=>!m.ban.includes(u)).sort((a,b)=>(b===m.own)-(a===m.own)||m.admins.includes(b)-m.admins.includes(a)),tag=u=>u===m.own?' <span class="cd">管理者（作った人）</span>':m.admins.includes(u)?' <span class="cd">副管理者</span>':'';
+  return `${i?`<form class="card" id="ttlForm"><h3>部屋の編集</h3><label class="fl2">たまり場の名前<div class="row"><input id="ttlIn" maxlength="30" value="${esc(X.info.title)}" autocomplete="off" style="flex:1 1 160px"><button class="go">保存</button></div></label><p class="mute">チャンネルは、左の「＋」で追加、「×」で削除できます。</p></form>`:''}
+  <div class="card"><h3>管理者とメンバー</h3><p class="mute" style="margin-top:0">${i?'部屋の編集、BAN、ほかの人のメッセージの削除ができるのは管理者だけです。':'部屋の編集とBANは、管理者だけができます。'}</p>
+  ${ps.map(u=>`<div class="row" style="margin:6px 0">${ava(u)}<span style="flex:1 1 110px"><b>${esc(nameOf(u))}</b>${u===me?'（あなた）':''}${tag(u)}</span>${i&&u!==me&&u!==m.own?`${me===m.own?(m.admins.includes(u)?`<button data-act="admOff" data-id="${esc(u)}">副管理者から外す</button>`:`<button data-act="admOn" data-id="${esc(u)}">副管理者にする</button>`):''}<button class="ban" data-act="ban" data-id="${esc(u)}">BAN</button>`:''}</div>`).join('')}
+  ${i&&m.ban.length?`<h3 style="margin-top:14px">BANした人</h3>${m.ban.map(u=>`<div class="row" style="margin:4px 0"><span style="flex:1">${esc(nameOf(u))}</span><button data-act="unban" data-id="${esc(u)}">BANを解除</button></div>`).join('')}<p class="mute">BANした人は、同じアカウントでは入れません。別のアカウントを作って招待リンクから入り直すことまでは防げないので、困ったときは新しいたまり場を作って招待し直してください。</p>`:''}</div>`}
 
 /* ---------- what are you doing now ---------- */
 const STA=[['hima','ひま！誘って','#2e9d52'],['game','ゲーム中','#7a5cff'],['work','作業中','#c77700'],['busy','取り込み中','#c0392b']];
@@ -969,7 +992,7 @@ function renderSide(){
   <button class="nav ${V.view==='rank'?'on':''}" data-go="rank"><span class="h">★</span>称号ランキング</button>
   <button class="nav ${V.view==='set'?'on':''}" data-go="set"><span class="h">⚙</span>たまり場の設定</button>
   <div class="sec"><span>メンバー ${ms.length}</span></div>
-  ${ms.map(id=>`<div class="mem ${isOn(id)?'':'off'}">${id===me?`<button class="ava eb ${frCls(id)}" data-act="acct" style="background:${colorOf(id)}" title="名前を変える" aria-label="自分の名前を変える">${esc([...P.name][0]||'?')}<i class="on"></i></button>`:ava(id,isOn(id))}<span>${nmH(id)}${bdTag(id)}${id===me?'（あなた）':''}${staTag(id)}<span class="t">${esc(st[id].title)}</span></span>${id!==me?`<button data-act="dm" data-id="${esc(id)}" aria-label="${esc(nameOf(id))}にDM">DM</button>`:''}${id!==me&&online.has(id)?`<button data-act="poke" data-id="${esc(id)}">つつく</button>`:''}</div>`).join('')}${inbar()}`;
+  ${ms.map(id=>`<div class="mem ${isOn(id)?'':'off'}">${id===me?`<button class="ava eb ${frCls(id)}" data-act="acct" style="background:${colorOf(id)}" title="名前を変える" aria-label="自分の名前を変える">${esc([...P.name][0]||'?')}<i class="on"></i></button>`:ava(id,isOn(id))}<span>${nmH(id)}${bdTag(id)}${id===me?'（あなた）':''}${isAdm(X,id)?'<span class="cd adt">管理</span>':''}${staTag(id)}<span class="t">${esc(st[id].title)}</span></span>${id!==me?`<button data-act="dm" data-id="${esc(id)}" aria-label="${esc(nameOf(id))}にDM">DM</button>`:''}${id!==me&&online.has(id)?`<button data-act="poke" data-id="${esc(id)}">つつく</button>`:''}</div>`).join('')}${inbar()}`;
 }
 
 /* ---------- render: main ---------- */
@@ -2112,7 +2135,7 @@ function memHTML(){const o=V.mo||0,m=memory(o),t=m.ym.replace(/^(\d+)-0?(\d+)$/,
 
 /* ---------- version ---------- */
 {const e=document.createElement('style');e.textContent=Object.keys(PT).map(k=>`.bdi.${k}{background-image:url("data:image/svg+xml,${encodeURIComponent(buddy(k))}")}`).join('\n')+seaCss();document.head.append(e)}
-icSheet();const APP_VER='2026.12.23-4';let newVer=null,verMsg='';
+icSheet();const APP_VER='2026.12.23-6';let newVer=null,verMsg='';
 async function checkVer(say){
   if(location.protocol==='file:'){verMsg='ファイルで開いているので、自動では確認できません';redrawVer();return}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();newVer=typeof d.v==='string'&&d.v>APP_VER?{v:d.v.slice(0,20),notes:(Array.isArray(d.notes)?d.notes:[]).filter(n=>typeof n==='string').slice(0,12)}:null;verMsg=newVer?'':'最新です（'+fmt(Date.now()).split(' ')[1]+' に確認）';if(say&&!newVer)toast('最新の版です');if(newVer&&!say&&!$('#upd'))showUpd()}
@@ -2193,10 +2216,10 @@ document.addEventListener('click',async e=>{
   else if(a==='recX')recStop(false)
   else if(a==='icPick')$('#icIn').click()
   else if(a==='icDel')setIcon(null)
-  else if(a==='admMe'){if(confirm('このたまり場の管理者になりますか？'))setMeta(m=>({...m,admins:[me],lock:true}))}
+  else if(a==='admMe'){if(confirm('このたまり場の管理者になりますか？'))setMeta(m=>({...m,own:me,admins:[me],lock:true}))}
   else if(a==='admOn')setMeta(m=>({...m,admins:[...m.admins,id]}))
   else if(a==='admOff')setMeta(m=>({...m,admins:m.admins.filter(u=>u!==id)}))
-  else if(a==='ban'){if(confirm(`${nameOf(id)} を追い出しますか？（あとで戻せます）`))setMeta(m=>({...m,ban:[...m.ban,id]}))}
+  else if(a==='ban'){if(confirm(`${nameOf(id)} をBANしますか？\nこのたまり場から外れて、入れなくなります。（あとで解除できます）`))setMeta(m=>({...m,admins:m.admins.filter(u=>u!==id),ban:[...m.ban.filter(u=>u!==id),id]}))}
   else if(a==='unban')setMeta(m=>({...m,ban:m.ban.filter(u=>u!==id)}))
   else if(a==='flip'){b.disabled=true;flipCam()}
   else if(a==='boost'){C.boost=!C.boost;if(C.boost&&tone?.state!=='running')newTone();setTimeout(syncBoost,150);renderDevs();toast(C.boost?'別の方法で鳴らします':'普通の鳴らし方に戻しました')}
@@ -2267,13 +2290,13 @@ document.addEventListener('click',async e=>{
   else if(a==='delPoll')del('polls',id)
   else if(a==='delGame')setGames(D.games.list.filter((_,i)=>i!==+b.dataset.i))
   else if(a==='seedGames')setGames(SEED)
-  else if(a==='addCh'){const v=!!b.dataset.v,n=(prompt(v?'新しい音声チャンネルの名前（例：スプラ部屋）':'新しいテキストチャンネルの名前（例：マイクラ部）')||'').trim().slice(0,24);if(!n||!me)return;const cid='c'+nid();put('chans',{id:cid,name:n,by:me,at:Date.now(),...(v?{v:true}:{})});go(v?'call':'chat',cid)}
+  else if(a==='addCh'){const v=!!b.dataset.v,n=(prompt(v?'新しい音声チャンネルの名前（例：スプラ部屋）':'新しいテキストチャンネルの名前（例：マイクラ部）')||'').trim().slice(0,24);if(!n||!me)return;const cid='c'+nid();put('chans',{id:cid,name:n,by:me,ed:me,at:Date.now(),...(v?{v:true}:{})});go(v?'call':'chat',cid)}
   else if(a==='delCh'){if(popIs('more'))popX();const vs=chAll(X,true).some(c=>c.id===id),c=chAll(X,vs).find(c=>c.id===id);if(!c)return;
     if(!vs&&chans().length<2){toast('テキストチャンネルは最低1つ必要です');return}
     if(vs&&(inCallUsers(X,id).length||(C.srv===X&&C.vc===id))){toast('通話中の人がいるので、いまは消せません');return}
     if(!confirm(`「${c.name}」を削除しますか？（みんなの画面から消えます。設定から元に戻せます）`))return;
-    put('chans',{...(D.chans[id]||{at:0,...(vs?{v:true}:{})}),id,name:c.name,hid:true});if(V.view===(vs?'call':'chat')&&(vs?V.vc:V.ch)===id)go('chat',homeCh())}
-  else if(a==='backCh'){const c=D.chans[id];if(c){const{hid,...o}=c;put('chans',o);renderMain()}}
+    put('chans',{...(D.chans[id]||{at:0,...(vs?{v:true}:{})}),id,name:c.name,hid:true,ed:me});if(V.view===(vs?'call':'chat')&&(vs?V.vc:V.ch)===id)go('chat',homeCh())}
+  else if(a==='backCh'){const c=D.chans[id];if(c){const{hid,...o}=c;put('chans',{...o,ed:me});renderMain()}}
   else if(a==='invite'||a==='copyInvite'){try{await navigator.clipboard.writeText(inviteLink());toast(location.protocol==='file:'?'招待コードをコピーしました！ファイルと一緒に送ってね':'招待リンクをコピーしました！友達に送ってね')}catch(err){go('set')}}
   else if(a==='poke'){const s=!X.dm&&online.has(id)?X:routes(id)[0];if(!s)return;s.A.poke.send({to:id},{target:peersOf(s,id)}).catch(()=>{});toast(nameOf(id)+' をつついた！')}
   else if(a==='dice'){if(rolling||!me)return;rolling=true;const x=X,n=+b.dataset.n,f=$('#diceFace');let k=0;const t=setInterval(()=>{if(f)f.textContent=Array.from({length:n},()=>DICE[Math.random()*6|0]).join('');if(++k>8){clearInterval(t);const v=Array.from({length:n},()=>1+(Math.random()*6|0));if(f)f.textContent=v.map(x=>DICE[x-1]).join('');post({kind:'dice',vals:v},x);rolling=false}},70)}
@@ -2293,7 +2316,7 @@ document.addEventListener('click',async e=>{
   else if(a==='notifLater'){P.notifAsk=false;saveP();renderMain()}
   else if(a==='testNotif'){if(canNotif()&&Notification.permission==='granted'){if(ownSub?.e){toast('5秒後に送ります。いまのうちに画面を閉じてもOK');if(!P.tk[me]){P.tk[me]=rnd(24);saveP();pushState()}setTimeout(async()=>{const st=await pushTo(me,ownSub,{dm:true,f:me,tk:P.tk[me],n:'テスト',b:'通知のテストです。届いてるよ！'});if(!(st>=200&&st<300))toast('うまく送れませんでした（'+st+'）')},5000)}else try{new Notification('たまり場',{body:'通知のテストです。届いてるよ！'})}catch(err){}}else toast('通知が許可されていません')}
   else if(a==='notif'){if(P.notif){P.notif=false}else{if(!canNotif()){toast(isIOS?'「ホーム画面に追加」したアイコンから開くと、通知をオンにできます':'この開き方では通知を出せません。アプリ内の音とお知らせで届きます');P.notifAsk=false;saveP();renderMain();redrawNt();return}const r=await Notification.requestPermission().catch(()=>'denied');P.notif=r==='granted';if(!P.notif)toast('通知が許可されませんでした')}saveP();if(V.view==='chat'&&!X.dm)renderMain();redrawNt();ensurePush();postBox()}
-  else if(a==='leave'){const s=X;if(!confirm(`「${s.info.title}」から抜けますか？`))return;if(C.srv===s)leaveCall();flush(s);S.delete(s.info.code);P.rooms=P.rooms.filter(r=>r.code!==s.info.code);drop(s.info.code);saveP();s.room?.leave().catch(()=>{});if(ownSub?.e)resetPush();else pushState();
+  else if(a==='leave'){const s=X;if(!confirm(metaOf(s).own===me&&members().length>1?`あなたは「${s.info.title}」の管理者です。抜けると、管理する人がいなくなることがあります。それでも抜けますか？`:`「${s.info.title}」から抜けますか？`))return;if(C.srv===s)leaveCall();flush(s);S.delete(s.info.code);P.rooms=P.rooms.filter(r=>r.code!==s.info.code);drop(s.info.code);saveP();s.room?.leave().catch(()=>{});if(ownSub?.e)resetPush();else pushState();
     const n=S.values().next().value;X=null;open(n||HOME,n?undefined:'home')}
   else if(a==='create'||a==='join'){
     const n=P.name||$('#sName').value.trim().slice(0,24);if(!n){toast('名前を入れてね');return}
@@ -2324,11 +2347,12 @@ document.addEventListener('submit',async e=>{
   else if(f.id==='frForm'){const i=$('#frIn'),v=i.value;i.value='';if(!askFriend(parseFriend(v)))$('#frIn').value=v}
   else if(f.id==='startForm'){if(V.si){if(document.activeElement?.id==='bkCode')return restore($('#bkCode').value);const g=f.querySelector('.go');g.disabled=true;await login($('#liNum').value,$('#liPw').value);g.disabled=false}else f.querySelector('[data-act=begin]').click()}
   else if(f.id==='letForm')letSend()
+  else if(f.id==='ttlForm'){const t=$('#ttlIn').value.trim().slice(0,30);if(!t||!isAdm(X))return;put('meta',{id:'ttl',t,by:me,at:Date.now()});takeTitle(X);renderAll();renderMain();toast('名前を変えました')}
   else if(f.id==='gForm'){const i=$('#gIn'),t=i.value.trim();i.value='';if(t)act({k:'g',t})}
   else if(f.id==='lgForm'){const i=$('#lgPw'),v=i.value;if(await setLogin(v)){devLink();toast('決めました。ほかの機種では、番号とこのあいことばでログインしてね')}}
   else if(f.id==='acctForm'){if(setName($('#acName').value))$('#acct').hidden=true}
 });
-document.addEventListener('submit',e=>{if(!['sendForm','startForm','acctForm','gForm','lgForm','letForm'].includes(e.target.id)&&D){document.activeElement?.blur?.();renderMain()}});
+document.addEventListener('submit',e=>{if(!['sendForm','startForm','acctForm','gForm','lgForm','letForm','ttlForm'].includes(e.target.id)&&D){document.activeElement?.blur?.();renderMain()}});
 document.addEventListener('input',e=>{if(e.target.id==='seaIn'){searchRun();return}if(e.target.id==='msg'){sug();if(V.edit)return;X.drafts[V.ch]=e.target.value;typing(true);clearTimeout(typT);typT=setTimeout(()=>typing(false),2500)}});
 window.addEventListener('focus',()=>{if(D&&V.view==='chat'){renderChatList();renderSide()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)drainInbox();if(!document.hidden&&V.view==='chat'){renderChatList();renderSide()}});
