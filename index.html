@@ -1081,7 +1081,7 @@ async function restore(raw){
 }
 function bkCard(){
   const b=P.bk;return `<div class="card" id="bkCard"><h3>ほかの機種でも使う</h3><p class="mute" style="margin-top:0">${P.lg?`<b>設定ずみ。</b>ほかの機種で同じリンクを開いて、番号 <b>${numFmt(P.num)}</b> とあいことばでログインしてください。${dl?.peers.size?'<br><b style="color:#2f9e44">いま、ほかの機種ともつながっています。</b>':''}`:'あいことばを決めると、スマホやほかのパソコンでも、番号とあいことばで同じアカウントにログインできます。'}</p>
-    <form id="lgForm" class="row"><input type="text" autocomplete="username" value="${esc(P.num||'')}" hidden><input type="password" id="lgPw" autocomplete="new-password" maxlength="60" placeholder="${P.lg?'新しいあいことば':'あいことば（8文字以上）'}" aria-label="あいことば" style="flex:1 1 170px"><button class="go">${P.lg?'変える':'決める'}</button>${P.lg?'<button type="button" class="x" data-act="logout">この端末からログアウト</button>':''}</form><p class="mute">あいことばは友達にも教えないでください。忘れても、ログイン中の機種ならここで新しく決められます。</p>
+    <form id="lgForm" class="row"><input type="text" autocomplete="username" value="${esc(P.num||'')}" hidden><input type="password" id="lgPw" autocomplete="new-password" maxlength="60" placeholder="${P.lg?'新しいあいことば':'あいことば（8文字以上）'}" aria-label="あいことば" style="flex:1 1 170px"><button class="go">${P.lg?'変える':'決める'}</button></form><p class="mute">あいことばは友達にも教えないでください。忘れても、ログイン中の機種ならここで新しく決められます。</p>
     <h3>引き継ぎコード</h3>${b?`<p class="mute" style="margin-top:0">あいことばを忘れたときの予備です。<b>スクショかメモで残しておいてください。</b>友達にも見せないでください。</p>
     ${V.bkShow?`<input readonly value="${esc(showCode(b.code))}" aria-label="引き継ぎコード" style="font-family:monospace">`:''}<div class="row" style="margin-top:8px"><button class="go" data-act="bkShow">${V.bkShow?'隠す':'コードを見る'}</button>${V.bkShow?'<button data-act="bkCopy">コピー</button>':''}<button data-act="bkNow">今すぐ保存</button><button class="x" data-act="bkDel">やめる</button></div>
     <p class="mute" style="margin-bottom:0">${bkErr?`<b style="color:var(--acc)">${esc(bkErr)}</b>`:b.at?'最後に保存：'+esc(fmt(b.at))+'（変わったときに自動で保存します）':'保存中…'}</p>`
@@ -1116,8 +1116,8 @@ async function login(num,pw){
   catch(e){toast('ログインできませんでした。ネットを確認して、もう一度試してね')}
 }
 async function logout(){
-  if(!P.bk||!P.lg){toast('先にあいことばを決めてね');return}if(!confirm('この端末からログアウトしますか？（データを保存してから、この端末の分だけ消します。番号とあいことばでまた入れます）'))return;
-  if(C.local)leaveCall();if(!await backup(true)){toast('保存できなかったので、ログアウトをやめました。ネットを確認してね');return}
+  if(!P.bk||!P.lg){toast('また入れるように、先にあいことばを決めてください');const i=$('#lgPw');if(i){i.scrollIntoView({block:'center'});i.focus()}return}if(!confirm(`ログアウトしますか？\n\nまた入るときは、番号 ${numFmt(P.num)} とあいことばが必要です。\nこの機種だけにある画像などのファイルは消えます。`))return;
+  if(C.local)leaveCall();toast('保存しています…');if(!await backup(true)){toast('保存できなかったので、ログアウトをやめました。ネットを確認してね');return}
   try{const s=await swReg?.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}
   P.subsD=P.subsD||{};P.subsD[P.dev]={off:true,u:Date.now()};await backup(true);
   for(const x of[...S.values(),...DM.values()]){clearTimeout(x.saveT);x.dirty=false;x.gone=true}
@@ -1597,7 +1597,7 @@ function pickGame(){const el=$('#play');el.hidden=false;el.innerHTML=`<div class
 const gameMsg=m=>`<span class="gmc"><b>${esc(GM[m.game]?.n||'ミニゲーム')}</b><span>${esc(str(m.text,100))}</span>${M?.id===m.gid?'<button class="go" data-act="gOpen">ゲームを開く</button>':m.by===me?'<span class="mute">終わりました</span>':Date.now()-m.at<36e5?`<button class="go" data-act="gJoin" data-id="${esc(m.id)}">参加する</button>`:'<span class="mute">終わりました</span>'}</span>`;
 
 /* ---------- version ---------- */
-const APP_VER='2026.12.22-9b';let newVer=null,verMsg='';
+const APP_VER='2026.12.22-9c';let newVer=null,verMsg='';
 async function checkVer(say){
   if(location.protocol==='file:'){verMsg='ファイルで開いているので、自動では確認できません';redrawVer();return}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();newVer=typeof d.v==='string'&&d.v>APP_VER?{v:d.v.slice(0,20),notes:(Array.isArray(d.notes)?d.notes:[]).filter(n=>typeof n==='string').slice(0,12)}:null;verMsg=newVer?'':'最新です（'+fmt(Date.now()).split(' ')[1]+' に確認）';if(say&&!newVer)toast('最新の版です');if(newVer&&!say&&!$('#upd'))showUpd()}
@@ -1620,7 +1620,8 @@ function setName(v){const n=v.trim().slice(0,24);if(!n){toast('名前を入れ�
 function showAcct(){const a=$('#acct');a.innerHTML=`<div class="acbox"><div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><span class="ava ${frCls(me)}" style="width:52px;height:52px;font-size:24px;background:${colorOf(me||P.me||'')}">${esc([...P.name][0]||'?')}</span><span style="flex:1"><b style="font-size:20px;overflow-wrap:anywhere">${esc(P.name)}</b><br><span class="mute">番号 ${P.num?numFmt(P.num):'準備中…'}</span></span><button type="button" data-act="acctX">閉じる</button></div>
   <form class="card" id="acctForm"><h3>名前</h3><div class="row"><input id="acName" value="${esc(P.name)}" maxlength="24" autocomplete="off" aria-label="名前" style="flex:1 1 160px"><button class="go">保存</button><button type="button" data-act="copyNum" ${P.num?'':'disabled'}>番号をコピー</button></div><p class="mute" style="margin-bottom:0">どのたまり場でもDMでも、この名前で表示されます。番号は変わりません。</p></form>
   ${notifCard()}${bkCard()}${verCard()}
-  <div class="card"><h3>デザイン</h3><p class="mute" style="margin-top:0">季節デザインの切り替えや着せかえは「持ち物」にあります。</p><button type="button" data-act="toMine">持ち物・着せかえを開く</button></div></div>`;a.hidden=false;document.body.classList.remove('menu')}
+  <div class="card"><h3>デザイン</h3><p class="mute" style="margin-top:0">季節デザインの切り替えや着せかえは「持ち物」にあります。</p><button type="button" data-act="toMine">持ち物・着せかえを開く</button></div>
+  <div class="card"><h3>ログアウト</h3><p class="mute" style="margin-top:0">この機種からだけログアウトします。友達やDM、ptは保存され、番号とあいことばでまた入れます。ほかの機種はログインしたままです。</p><button type="button" data-act="logout" style="background:#d62839;color:#fff">ログアウト</button></div></div>`;a.hidden=false;document.body.classList.remove('menu')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#acct').hidden=true});
 $('#acct').addEventListener('click',e=>{if(e.target.id==='acct')e.target.hidden=true});
 
