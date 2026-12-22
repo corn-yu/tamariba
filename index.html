@@ -407,12 +407,30 @@ const joinP2P=(code,secret,friend)=>{const T=window.Trystero;return T.joinRoom({
    direct route; everybody else stays on the relay. */
 const FAST=new WeakMap();
 async function routeOf(pc){const st=await pc.getStats();let id='',c=null;st.forEach(x=>{if(x.type==='transport'&&x.selectedCandidatePairId)id=x.selectedCandidatePairId});c=id?st.get(id):null;if(!c)st.forEach(x=>{if(x.type==='candidate-pair'&&(x.selected||(x.state==='succeeded'&&x.nominated)))c=x});if(!c)return'';return[c.localCandidateId,c.remoteCandidateId].some(k=>st.get(k)?.candidateType==='relay')?'relay':'direct'}
-function fastLane(){if(HIDE!=='n')return;const now=Date.now();
-  for(const s of S.values())for(const [p,i] of Object.entries(s.room?.getPeers?.()||{})){const pc=i.connection,u=i.userId;
-    if(!pc?.restartIce||pc.connectionState!=='connected'||!u||P.block.includes(u)||isBan(s,u)||!(u===me||P.friends.some(f=>f.uid===u)))continue;
-    let o=FAST.get(pc);if(!o){try{pc.setConfiguration({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']},...iceOf(TURN)],iceTransportPolicy:'all'})}catch(e){FAST.set(pc,{ok:true});continue}FAST.set(pc,o={n:0,at:0,t:now})}
-    if(o.ok||o.busy||o.n>=6||now-o.at<4500||(!o.n&&s.pid>p&&now-o.t<3000))continue;
-    o.busy=true;routeOf(pc).then(r=>{if(r==='direct')o.ok=true;else{o.n++;o.at=Date.now();pc.restartIce()}}).catch(()=>{}).finally(()=>{o.busy=false})}}
+const isFast=(s,u)=>HIDE==='n'&&!!u&&!P.block.includes(u)&&!isBan(s,u)&&(u===me||P.friends.some(f=>f.uid===u));
+function openUp(pc){let o=FAST.get(pc);if(!o){FAST.set(pc,o={n:0,at:0,t:Date.now()});try{pc.setConfiguration({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']},...iceOf(TURN)],iceTransportPolicy:'all'})}catch(e){o.ok=true}}return o}
+/* The library ignores a new offer that carries no sound or picture, so the change of route is agreed over our own channel. */
+const gathered=pc=>new Promise(r=>{let t;const end=()=>{clearTimeout(t);pc.removeEventListener('icegatheringstatechange',f);r()},f=()=>{if(pc.iceGatheringState==='complete')end()};t=setTimeout(end,3000);pc.addEventListener('icegatheringstatechange',f);setTimeout(f,250)});
+const undo=async pc=>{if(pc.signalingState==='have-local-offer')await pc.setLocalDescription({type:'rollback'}).catch(()=>{})};
+async function reroute(s,p,pc,o){o.busy=true;o.n++;o.at=Date.now();
+  try{const d=await pc.createOffer({iceRestart:true});if(pc.signalingState!=='stable')return;await pc.setLocalDescription(d);await gathered(pc);if(pc.signalingState!=='have-local-offer')return;
+    const k=rnd(8);const a=await new Promise(r=>{o.want={k,r};s.A.rt.send({k,o:pc.localDescription.sdp},{target:p}).catch(()=>r(null));setTimeout(()=>r(null),7000)});o.want=null;
+    if(a&&pc.signalingState==='have-local-offer')await pc.setRemoteDescription({type:'answer',sdp:a});else await undo(pc)}
+  catch(e){await undo(pc)}finally{o.busy=false;o.at=Date.now()}}
+async function onRoute(s,d,c){if(!d||typeof d!=='object'||typeof d.k!=='string')return;const pc=s.room?.getPeers()[c.peerId]?.connection;if(!pc)return;
+  if(typeof d.o==='string'&&d.o.length<40000){const no=()=>s.A.rt.send({k:d.k,x:1},{target:c.peerId}).catch(()=>{});
+    if(FAST.get(pc)?.busy&&s.pid<c.peerId)return no();if(FAST.get(pc)?.busy)await undo(pc);if(pc.signalingState!=='stable')return no();
+    if(isFast(s,c.userId))openUp(pc);
+    try{await pc.setRemoteDescription({type:'offer',sdp:d.o});await pc.setLocalDescription(await pc.createAnswer());await gathered(pc);s.A.rt.send({k:d.k,a:pc.localDescription.sdp},{target:c.peerId}).catch(()=>{})}catch(e){if(pc.signalingState==='have-remote-offer')pc.setRemoteDescription({type:'rollback'}).catch(()=>{});no()}return}
+  const w=FAST.get(pc)?.want;if(w&&w.k===d.k)w.r(typeof d.a==='string'&&d.a.length<40000?d.a:null)}
+const stuck=new WeakMap();
+function fastLane(){const now=Date.now();
+  for(const s of links())for(const [p,i] of Object.entries(s.room?.getPeers?.()||{})){const pc=i.connection,u=i.userId;if(!pc||pc.connectionState!=='connected')continue;
+    /* an offer nobody answered would block every later change (and leave a call silent): take it back so it is made again */
+    if(pc.signalingState==='have-local-offer'&&!FAST.get(pc)?.busy){const t=stuck.get(pc)||now;stuck.set(pc,t);if(now-t>(s.pid<p?6500:4500)){stuck.delete(pc);undo(pc)}continue}stuck.delete(pc);
+    if(s.pair||!isFast(s,u))continue;const o=openUp(pc);
+    if(o.ok||o.busy||pc.signalingState!=='stable'||o.n>=5||now-o.at<5000||now-o.t<(s.pid<p?1500:6000))continue;
+    routeOf(pc).then(r=>{if(r==='direct')o.ok=true;else if(r&&!o.busy)reroute(s,p,pc,o)}).catch(()=>{})}}
 setInterval(fastLane,1500);
 /* can a relayed route be made at all? */
 async function turnTest(t){const pc=new RTCPeerConnection({iceServers:iceOf(t),iceTransportPolicy:'relay'});try{pc.createDataChannel('t');const ok=new Promise(r=>{pc.onicecandidate=e=>{if(e.candidate?.type==='relay')r(true)};setTimeout(()=>r(false),9000)});await pc.setLocalDescription(await pc.createOffer());return await ok}catch(e){return false}finally{pc.close()}}
@@ -458,12 +476,13 @@ async function connect(s){
   room.onError(e=>{if(e&&e.code==='relay-failed'&&!s.online.size)setNet(s,'接続サーバーに届きません（ネットを確認）');else if(e&&e.code==='peer-connect-failed'&&!s.online.size&&(HIDE==='a'||(HIDE&&!s.pair)))setNet(s,'中継につながりません（●の設定「住所を隠す」を切ると直ることがあります）')});
   prof=s.prof=room.makeUserState('prof',{name:P.name,inCall:false,typing:null,v:APP_VER,eq:cleanEq(P.g?.eq)},{maxBytes:1000});
   if(X===s)setX(s);
-  for(const k of['sync','put','poke','gather','file','freq','dm','psub','game','cv','icon','sfx'])A[k]=room.makeAction(k);
+  for(const k of['sync','put','poke','gather','file','freq','dm','psub','game','cv','icon','sfx','rt'])A[k]=room.makeAction(k);
   setupFiles(s);
   A.dm.onMessage((d,c)=>onDM(d,c.userId));
   A.game.onMessage((d,c)=>onGame(d,c.userId));
   A.icon.onMessage((d,c)=>takeIcon(d,c.userId));
   A.sfx.onMessage((d,c)=>onSfx(s,d,c.userId));
+  A.rt.onMessage((d,c)=>onRoute(s,d,c));
   A.cv.onMessage((d,c)=>{if(!d||typeof d!=='object')return;const vc=idOk(d.vc)?d.vc:null,old=s.cv.get(c.peerId);s.cv.set(c.peerId,vc);s.lt=s.lt||new Set();if(d.lt)s.lt.add(c.peerId);else s.lt.delete(c.peerId);
     if(C.srv===s){if(old!==vc&&vc!==C.vc){delete C.remotes[c.peerId];delete C.hold[c.peerId]}if(d.need&&vc===C.vc&&C.local)resend(c.peerId);callChanged()}
     if(old!==vc){if(callSrv(X)===s){renderSide();dmStatus();if(V.view==='call'&&!inCallView())renderMain()}renderRail()}});
@@ -541,7 +560,7 @@ const popIs=k=>!$('#pop').hidden&&$('#pop').dataset.k===k;
 const LK={hid:0,kick:0,seen:Date.now()};
 const lkWait=()=>Date.now()-LK.seen<25e3;
 function kick(){if(Date.now()-LK.kick<12e3||navigator.onLine===false)return;LK.kick=Date.now();window.dispatchEvent(new Event('offline'));setTimeout(()=>window.dispatchEvent(new Event('online')),60)}
-function recount(){for(const s of links()){if(!s.room||!me)continue;let u;try{u=s.room.getUsers()}catch(e){continue}const now=new Set(Object.keys(u).filter(i=>i!==me&&(!s.pair||i===s.pair)&&u[i].peerIds?.length));
+function recount(){for(const s of links()){if(!s.room||!me)continue;let u;try{u=s.room.getUsers()}catch(e){continue}const now=new Set(Object.keys(u).filter(i=>i!==me&&(!s.pair||i===s.pair)&&!isBan(s,i)&&u[i].peerIds?.length));
   if(now.size===s.online.size&&[...now].every(i=>s.online.has(i)))continue;for(const i of[...s.online])if(!now.has(i))s.online.delete(i);for(const i of now)s.online.add(i);refresh(s)}}
 function back(gap){LK.seen=Date.now();if(gap>10e3)kick();recount();if(X){renderSide();dmStatus()}setTimeout(()=>{if(X){renderSide();dmStatus()}},25500)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)LK.hid=Date.now();else back(Date.now()-(LK.hid||Date.now()))});
@@ -2135,7 +2154,7 @@ function memHTML(){const o=V.mo||0,m=memory(o),t=m.ym.replace(/^(\d+)-0?(\d+)$/,
 
 /* ---------- version ---------- */
 {const e=document.createElement('style');e.textContent=Object.keys(PT).map(k=>`.bdi.${k}{background-image:url("data:image/svg+xml,${encodeURIComponent(buddy(k))}")}`).join('\n')+seaCss();document.head.append(e)}
-icSheet();const APP_VER='2026.12.23-6';let newVer=null,verMsg='';
+icSheet();const APP_VER='2026.12.23-7';let newVer=null,verMsg='';
 async function checkVer(say){
   if(location.protocol==='file:'){verMsg='ファイルで開いているので、自動では確認できません';redrawVer();return}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();newVer=typeof d.v==='string'&&d.v>APP_VER?{v:d.v.slice(0,20),notes:(Array.isArray(d.notes)?d.notes:[]).filter(n=>typeof n==='string').slice(0,12)}:null;verMsg=newVer?'':'最新です（'+fmt(Date.now()).split(' ')[1]+' に確認）';if(say&&!newVer)toast('最新の版です');if(newVer&&!say&&!$('#upd'))showUpd()}
