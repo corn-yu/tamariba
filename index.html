@@ -275,7 +275,7 @@ function nameOf(id,x=X){if(id===me)return P.name||'あなた';const n=str(x?.D.p
 const colorOf=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]};
 const ava=(id,on)=>`<span class="ava ${frCls(id)}" style="background:${colorOf(id)}">${esc((nameOf(id)[0]||'?'))}${on===undefined?'':`<i class="${on?'on':''}"></i>`}</span>`;
 const routes=uid=>links().filter(s=>s.room&&s.online.has(uid));
-const isOn=id=>id===me||(X&&X.dm?routes(id).length>0:online.has(id));
+const isOn=id=>id===me||routes(id).length>0;
 const live=col=>Object.values(D[col]).filter(x=>x&&!x.deleted);
 const liveIn=(x,col)=>Object.values(x.D[col]).filter(i=>i&&!i.deleted);
 /* a removed channel is only hidden (hid), so its messages survive and it can be brought back from settings */
@@ -482,6 +482,23 @@ function updateTitle(){let n=0,o=0;for(const x of[...S.values(),...DM.values()])
 function pop(title,html,k=''){const e=$('#pop');e.dataset.k=k;e.hidden=false;e.innerHTML=`<div class="acbox"><div class="row" style="margin-bottom:12px;flex-wrap:nowrap"><b style="flex:1;font:22px/1.2 'DotGothic16',monospace">${title}</b><button data-act="popX">閉じる</button></div><div id="popB">${html}</div></div>`}
 const popX=()=>{const e=$('#pop');e.hidden=true;e.innerHTML='';e.dataset.k=''};
 const popIs=k=>!$('#pop').hidden&&$('#pop').dataset.k===k;
+
+/* ---------- staying connected ----------
+   After a phone sleeps or changes network, its sockets can look open although nothing gets through any more, and friends
+   then stay "offline" for minutes. Coming back replaces the sockets, and the list of who is here is re-read from the rooms. */
+const LK={hid:0,kick:0,seen:Date.now()};
+const lkWait=()=>Date.now()-LK.seen<25e3;
+function kick(){if(Date.now()-LK.kick<12e3||navigator.onLine===false)return;LK.kick=Date.now();window.dispatchEvent(new Event('offline'));setTimeout(()=>window.dispatchEvent(new Event('online')),60)}
+function recount(){for(const s of links()){if(!s.room||!me)continue;let u;try{u=s.room.getUsers()}catch(e){continue}const now=new Set(Object.keys(u).filter(i=>i!==me&&(!s.pair||i===s.pair)&&u[i].peerIds?.length));
+  if(now.size===s.online.size&&[...now].every(i=>s.online.has(i)))continue;for(const i of[...s.online])if(!now.has(i))s.online.delete(i);for(const i of now)s.online.add(i);refresh(s)}}
+function back(gap){LK.seen=Date.now();if(gap>10e3)kick();recount();if(X){renderSide();dmStatus()}setTimeout(()=>{if(X){renderSide();dmStatus()}},25500)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)LK.hid=Date.now();else back(Date.now()-(LK.hid||Date.now()))});
+window.addEventListener('pageshow',e=>{if(e.persisted)back(60e3)});
+let lkT=Date.now(),lone=0;
+setInterval(()=>{const n=Date.now(),gap=n-lkT;lkT=n;if(gap>20e3&&!document.hidden)back(gap);recount();
+  /* open for a while and nobody at all can be seen: try fresh sockets now and then */
+  const known=P.friends.length>0||[...S.values()].some(s=>Object.keys(s.D.people).length>1),any=links().some(s=>s.online.size);
+  if(document.hidden||!known||any)lone=n;else if(n-lone>40e3&&n-LK.kick>90e3)kick()},3000);
 
 /* ---------- letter box: messages for people who are not here ----------
    When someone is away, the latest messages are left sealed in the same storage as the backups. The key comes from the
@@ -939,7 +956,7 @@ function planHTML(p){
   <div class="mute" style="margin:6px 0">${who}・立てた人 ${esc(nameOf(p.by))}</div><div class="row">${ctrl}${p.by===me?`<button class="x" data-act="delPlan" data-id="${esc(p.id)}">削除</button>`:''}</div></div>`;
 }
 function dmStatus(){const e=$('#dmst');if(!e||!X.dm)return;const b=P.block.includes(X.uid),o=isOn(X.uid),sh=FR.has(X.uid)||[...S.values()].some(s=>s.D.people[X.uid]);
-  e.textContent=b?'ブロック中：この人からのDMは届きません':o?'オンライン'+(staOf(X.uid)?'・'+(staOf(X.uid).t||STA.find(e=>e[0]===staOf(X.uid).k)[1]):''):sh?'オフライン（メッセージは、相手が開いたときに届きます）':'友達でも同じたまり場でもないので、いまは届きません。友達になると届きます';
+  e.textContent=b?'ブロック中：この人からのDMは届きません':o?'オンライン'+(staOf(X.uid)?'・'+(staOf(X.uid).t||STA.find(e=>e[0]===staOf(X.uid).k)[1]):''):sh?(lkWait()?'確認しています…':'いまはつながっていません（メッセージは、相手が開いたときに届きます）'):'友達でも同じたまり場でもないので、いまは届きません。友達になると届きます';
   const n=$('#dmnt');if(n){n.hidden=b||!sh;n.textContent=bellText(X.uid,X)}
   const p=$('#dmPoke');if(p)p.hidden=!o||b;const c=$('#dmCall');if(c){c.hidden=b;c.textContent=C.srv&&C.srv===FR.get(X.uid)?'通話中':inCallUsers(FR.get(X.uid),'dm').includes(X.uid)?'通話に入る':'通話'}}
 const sendForm=(ph)=>`<button id="latest" data-act="latest" hidden>最新のメッセージへ</button><div class="stamps"><button data-act="gPicker" style="background:var(--acc);color:#fff">ミニゲーム</button>${trayHTML()}</div>
@@ -1896,7 +1913,7 @@ function memHTML(){const o=V.mo||0,m=memory(o),t=m.ym.replace(/^(\d+)-0?(\d+)$/,
   ${S.size?`<div class="card"><h3>たまり場に投稿する</h3><div class="row">${[...S.values()].map(s=>`<button data-act="memPost" data-id="${esc(s.info.code)}">${esc(s.info.title)}</button>`).join('')}</div><p class="mute" style="margin-bottom:0">メッセージ数、通話時間、ミニゲームの回数だけを送ります。</p></div>`:''}`:'<p class="empty">この月の記録はまだありません。</p>'}<p class="mute">この端末にある記録から作っています。通話時間とミニゲームは、2026年12月22日の更新から数えています。</p>`}
 
 /* ---------- version ---------- */
-icSheet();const APP_VER='2026.12.22-9g';let newVer=null,verMsg='';
+icSheet();const APP_VER='2026.12.22-9h';let newVer=null,verMsg='';
 async function checkVer(say){
   if(location.protocol==='file:'){verMsg='ファイルで開いているので、自動では確認できません';redrawVer();return}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();newVer=typeof d.v==='string'&&d.v>APP_VER?{v:d.v.slice(0,20),notes:(Array.isArray(d.notes)?d.notes:[]).filter(n=>typeof n==='string').slice(0,12)}:null;verMsg=newVer?'':'最新です（'+fmt(Date.now()).split(' ')[1]+' に確認）';if(say&&!newVer)toast('最新の版です');if(newVer&&!say&&!$('#upd'))showUpd()}
