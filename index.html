@@ -1134,7 +1134,7 @@ const coin=n=>`<b class="coin">${n}<small>pt</small></b>`;
 function renderFunSide(){const g=G(),s=season();$('#side').innerHTML=`<div class="srv">あそび場</div><div class="wal">${coin(g.bal)}<span>${g.streak}日連続</span></div>
   ${TABS.map(([k,n,h])=>`<button class="nav ${V.view===k?'on':''}" data-go="${k}" style="min-height:46px"><span class="h">${h}</span>${n}${k==='goals'?badge(claimable()):''}</button>`).join('')}
   <div class="sec"><span>いまの季節</span></div><p style="font-size:14px;margin:4px 10px;color:#e9dbe6">${s?`<b style="color:var(--sun)">${s.n}</b><br>${Math.floor(s.z/100)}月${s.z%100}日まで。限定スタンプがショップとガチャに出ています。`:'次の季節イベントまで、いつものデザインです。'}</p>
-  <div class="sec"><span>ゴールデンタイム</span></div><p style="font-size:14px;margin:4px 10px;color:#e9dbe6">${golden()?'<b style="color:var(--sun)">いま開催中！</b> 22時までpt2倍':'毎晩20時〜22時は、メッセージ・対戦・メダルのptが2倍'}</p>${inbar()}`}
+  <div class="sec"><span>ゴールデンタイム</span></div><p style="font-size:14px;margin:4px 10px;color:#e9dbe6">${golden()?`<b style="color:var(--sun)">いま開催中！</b> ${goldEnd()}までpt2倍`:'毎日どこかで2時間、ptが2倍。いつ始まるかはお楽しみ！'}</p>${inbar()}`}
 const meterRow=(t,v,need,pt,id,done)=>`<div class="gl"><div style="flex:1 1 200px"><b>${t}</b><div class="meter"><i style="width:${Math.min(100,v/need*100)}%"></i></div><span class="mute">${Math.min(v,need)} / ${need}</span></div>${done?'<span class="cd">受け取り済み</span>':v>=need?`<button class="go" data-act="claim" data-id="${esc(id)}">${pt}pt 受け取る</button>`:`<span class="mute"><b>${pt}pt</b></span>`}</div>`;
 const thumb=k=>ST[k]?art(k):FR_[k]?`<span class="ava ${k}" style="width:64px;height:64px;font-size:26px;background:${colorOf(me)}">${esc([...P.name][0]||'?')}</span>`:BB[k]?`<span class="bub ${k}">こんな感じ</span>`:TH[k]?`<span class="tht" data-season="${k}"><i></i><i></i><i></i></span>`:`<span class="fxt">${k==='fx_heart'?SH.heart:k==='fx_fire'?SH.spark:SH.star}</span>`;
 const itemCard=(k,foot)=>`<div class="it r${rar(k)||''}"><div class="pic">${thumb(k)}</div><b>${esc(itemName(k))}</b>${foot}</div>`;
@@ -1171,7 +1171,13 @@ const SOLO={run:{n:'カートリッジ・ラン',d:'タップでジャンプ、�
 const MEDAL=['銅','銀','金'],MPT=[10,20,40],PRIZE=[100,60,40];
 const wkKey=(o=0)=>{const d=new Date(weekStart());d.setDate(d.getDate()+o*7);return dayKey(d)};
 const cupOf=w=>Math.round(new Date(w+'T00:00').getTime()/6048e5)%2?'run':'stack';
-const golden=()=>{const h=new Date().getHours();return h>=20&&h<22};
+/* two hours a day, picked from the date so everyone gets the same time: start 16:00-22:00 on weekdays, 10:00-22:00 at weekends */
+const goldAt=(d=new Date())=>{const we=d.getDay()%6===0,a=we?20:32,t=new Date(d);t.setHours(0,(a+(hash('gold'+dayKey(d))>>>8)%(45-a))*30,0,0);return t.getTime()};
+const goldEnd=()=>{const t=new Date(goldAt()+72e5);return t.getHours()+':'+String(t.getMinutes()).padStart(2,'0')};
+const golden=(n=Date.now())=>{const a=goldAt(new Date(n));return n>=a&&n<a+72e5};
+let wasGold=null;
+function goldTick(){const g=golden();if(g===wasGold)return;const first=wasGold===null;wasGold=g;if(g){beep(988,3);toast(`ゴールデンタイム開始！ ${goldEnd()}までpt2倍`);if(!first&&P.notif&&document.hidden&&swReg)swReg.showNotification('ゴールデンタイム開始！',{body:`${goldEnd()}までpt2倍`,icon:'icon-192.png',badge:'badge.png',tag:'tamariba-gold'}).catch(()=>{})}if(!first&&X===FUN&&$('#play').hidden){renderSide();renderMain()}}
+setInterval(goldTick,5000);
 const WORDS='ねこ|猫,いぬ|犬,うさぎ,ぞう|象,きりん,ぺんぎん,さかな|魚,たこ,いか,かに,くじら,いるか,かめ|亀,へび|蛇,とり|鳥,ちょうちょ|蝶,かたつむり,くも,はち|蜂,ぶた|豚,うし|牛,うま|馬,らいおん,ぱんだ,こあら,さる|猿,きょうりゅう|恐竜,りんご,ばなな,いちご,すいか,ぶどう,みかん,もも|桃,ぱいなっぷる,にんじん,だいこん|大根,とうもろこし,きのこ,おにぎり,すし|寿司,らーめん,かれー|かれーらいす,はんばーがー,ぴざ,ほっとどっぐ,どーなつ,けーき,あいす|あいすくりーむ,そふとくりーむ,ぷりん,だんご|団子,たいやき|たい焼き,たまごやき|卵焼き,くるま|車,ばす,でんしゃ|電車,しんかんせん|新幹線,ひこうき|飛行機,ふね|船,ろけっと,へりこぷたー,じてんしゃ|自転車,ばいく,しょうぼうしゃ|消防車,ききゅう|気球,いえ|家,がっこう|学校,しろ|お城|城,はし|橋,とんねる,かんらんしゃ|観覧車,じぇっとこーすたー,すべりだい|すべり台,ぶらんこ,やま|山,ふじさん|富士山,うみ|海,しま|島,たいよう|太陽,つき|月,ほし|星,にじ|虹,かみなり|雷,ゆきだるま|雪だるま,たつまき|竜巻,はな|花,ひまわり,さくら|桜,さぼてん,かさ|傘,ぼうし|帽子,めがね|眼鏡,くつ|靴,くつした|靴下,てぶくろ|手袋,とけい|時計,かぎ|鍵,はさみ,えんぴつ|鉛筆,けしごむ|消しゴム,ほん|本,てれび,すまほ,ぱそこん,こんとろーらー,へっどほん,かめら,でんきゅう|電球,ろうそく,ふうせん|風船,ぷれぜんと,たからばこ|宝箱,けん|剣,たて|盾,おうかん|王冠,つえ|杖,ばくだん|爆弾,おばけ|お化け,ろぼっと,うちゅうじん|宇宙人,にんじゃ|忍者,かいぞく|海賊,まじょ|魔女,どらごん,ゆうれい|幽霊,ぴあの,ぎたー,たいこ|太鼓,さっかーぼーる,ばすけっとぼーる,つり|釣り,おふろ|お風呂,べっど,いす|椅子,といれ,れいぞうこ|冷蔵庫,せんぷうき|扇風機,はぶらし|歯ブラシ,はなび|花火,こいのぼり|鯉のぼり,かどまつ|門松,さんたくろーす|さんた,とんかち,のこぎり,はしご,じしゃく|磁石,ぼうえんきょう|望遠鏡'.split(',');
 const nrm=t=>String(t).normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[\s・!！?？。、]/g,'');
 let M=null;
@@ -1383,7 +1389,7 @@ function gamesHTML(){
   const w=wkKey(),k=cupOf(w),g=G(),nk=cupOf(wkKey(1)),end=new Date(weekStart());end.setDate(end.getDate()+7);const d=Math.ceil((end-Date.now())/864e5);
   const tbl=r=>r.length?r.slice(0,10).map((x,i)=>`<div class="lb"><span class="n">${i+1}</span><span class="row" style="gap:8px;flex-wrap:nowrap">${ava(x.by)}<b>${esc(nameOf(x.by))}${x.by===me?'（あなた）':''}</b></span><span class="p">${x.sc}</span></div>`).join(''):'<p class="mute" style="padding:0 12px">まだ記録がありません。一番のりのチャンス！</p>';
   const pz=prizes().filter(q=>!g.wk[q.id]);
-  return `${golden()?'<div class="card" style="background:var(--sun);color:#2a1730"><b>ゴールデンタイム開催中！</b> 22時まで、メッセージ・対戦・メダルのptが2倍です。</div>':''}
+  return `${golden()?`<div class="card" style="background:var(--sun);color:#2a1730"><b>ゴールデンタイム開催中！</b> ${goldEnd()}まで、メッセージ・ミニゲーム・メダルのptが2倍です。</div>`:''}
   ${pz.length?`<div class="card"><h3>ごほうび</h3>${pz.map(q=>`<div class="gl"><b style="flex:1">${esc(q.t)}</b><button class="go" data-act="claim" data-id="w:${esc(q.id)}">${q.pt}pt 受け取る</button></div>`).join('')}</div>`:''}
   ${[...S.values()].map(raidCard).join('')}
   <div class="lead"><div style="font-size:14px">今週の大会（あと${d}日）</div><div class="lv" style="font-size:30px;margin:4px 0 8px">${SOLO[k].n}</div><p style="margin:0 0 12px">${SOLO[k].d}</p><button class="go" data-act="solo" data-id="${k}" style="min-height:52px;font-size:18px">挑戦する</button>
@@ -1399,7 +1405,7 @@ function pickGame(){const el=$('#play');el.hidden=false;el.innerHTML=`<div class
 const gameMsg=m=>`<span class="gmc"><b>${esc(GM[m.game]?.n||'ミニゲーム')}</b><span>${esc(str(m.text,100))}</span>${M?.id===m.gid?'<button class="go" data-act="gOpen">ゲームを開く</button>':m.by===me?'<span class="mute">終わりました</span>':Date.now()-m.at<36e5?`<button class="go" data-act="gJoin" data-id="${esc(m.id)}">参加する</button>`:'<span class="mute">終わりました</span>'}</span>`;
 
 /* ---------- version ---------- */
-const APP_VER='2026.12.22-4';let newVer=null,verMsg='';
+const APP_VER='2026.12.22-5';let newVer=null,verMsg='';
 async function checkVer(say){
   if(location.protocol==='file:'){verMsg='ファイルで開いているので、自動では確認できません';redrawVer();return}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();newVer=typeof d.v==='string'&&d.v>APP_VER?{v:d.v.slice(0,20),notes:(Array.isArray(d.notes)?d.notes:[]).filter(n=>typeof n==='string').slice(0,12)}:null;verMsg=newVer?'':'最新です（'+fmt(Date.now()).split(' ')[1]+' に確認）';if(say&&!newVer)toast('最新の版です');if(newVer&&!say&&!$('#upd'))showUpd()}
