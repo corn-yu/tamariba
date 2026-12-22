@@ -1,4 +1,5 @@
 // 1) Forwards an already encrypted Web Push message to the browser vendor's push service.
+// 3) GET /turn hands the app the relay login kept in this Worker's settings (TURN_HOST, TURN_USER, TURN_PASS).
 // 2) Keeps encrypted backups (KV binding "B"). The key never reaches this server, so it cannot read them.
 const ORIGIN = "https://corn-yu.github.io";
 const HOSTS = [/^fcm\.googleapis\.com$/, /^jmt17\.google\.com$/, /\.push\.services\.mozilla\.com$/, /\.notify\.windows\.com$/, /\.push\.apple\.com$/];
@@ -8,6 +9,7 @@ export default {
     const out = (s, t = "") => new Response(t, { status: s, headers: h });
     if (q.headers.get("Origin") !== ORIGIN) return out(403, "tamariba relay");
     if (q.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+    if (q.method === "GET" && new URL(q.url).pathname === "/turn") return env.TURN_PASS ? new Response(JSON.stringify({ h: env.TURN_HOST, u: env.TURN_USER, p: env.TURN_PASS }), { headers: h }) : out(404);
     const m = new URL(q.url).pathname.match(/^\/b\/([0-9a-f]{40})$/);
     if (m) {
       const w = q.headers.get("x-w") || "", d = (q.headers.get("x-d") || "").slice(0, 40);
