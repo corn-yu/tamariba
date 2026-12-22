@@ -219,7 +219,7 @@ body.shake .app{animation:shake .5s 2}
 .ltp{position:relative;display:grid;place-items:end center;width:84px;height:62px;border-radius:10px;overflow:hidden;border:3px solid var(--line);cursor:pointer;color:#2a1730}.ltp:has(:checked){border-color:var(--acc);outline:2px solid var(--acc)}.ltp input{position:absolute;opacity:0}.ltp:focus-within{outline:3px solid var(--sun)}.ltp span{background:#fffd;color:#2a1730;width:100%;text-align:center;font-size:12px}
 .cats{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}.cats button{flex:none}.tb0{display:contents}.its .txs,.its .tx1{font-size:18px;font-weight:700}.pvn{font-size:18px}.pvl{display:block;width:92px;height:74px;border-radius:8px}
 .fxl .up{bottom:-90px;animation:fup 3.6s ease-in forwards}@keyframes fup{to{transform:translate(20px,-125vh) rotate(8deg)}}.fxl .mt{width:130px;height:3px;border-radius:3px;background:linear-gradient(90deg,#fff,#ffe680,transparent);opacity:0;transform:rotate(-35deg);animation:mtr 1.3s linear forwards;filter:drop-shadow(0 0 4px #ffd23f)}@keyframes mtr{0%{opacity:0;translate:0 0}15%{opacity:1}100%{opacity:0;translate:-70vw 49vw}}.fxl .pw{width:52px;opacity:0;animation:pwa 2.6s forwards}@keyframes pwa{0%{opacity:0;transform:scale(1.6)}8%,70%{opacity:1;transform:none}100%{opacity:0}}
-.it.no .pic svg[role=img]{filter:brightness(0);opacity:.28}</style>
+.it.no .pic svg[role=img]{filter:brightness(0);opacity:.28}html[data-lite] *,html[data-lite] *::before,html[data-lite] *::after{animation:none!important;transition:none!important}</style>
 </head>
 <body>
 <div class="app">
@@ -433,7 +433,7 @@ async function connect(s){
   A.game.onMessage((d,c)=>onGame(d,c.userId));
   A.icon.onMessage((d,c)=>takeIcon(d,c.userId));
   A.sfx.onMessage((d,c)=>onSfx(s,d,c.userId));
-  A.cv.onMessage((d,c)=>{if(!d||typeof d!=='object')return;const vc=idOk(d.vc)?d.vc:null,old=s.cv.get(c.peerId);s.cv.set(c.peerId,vc);
+  A.cv.onMessage((d,c)=>{if(!d||typeof d!=='object')return;const vc=idOk(d.vc)?d.vc:null,old=s.cv.get(c.peerId);s.cv.set(c.peerId,vc);s.lt=s.lt||new Set();if(d.lt)s.lt.add(c.peerId);else s.lt.delete(c.peerId);
     if(C.srv===s){if(old!==vc&&vc!==C.vc){delete C.remotes[c.peerId];delete C.hold[c.peerId]}if(d.need&&vc===C.vc&&C.local)resend(c.peerId);callChanged()}
     if(old!==vc){if(callSrv(X)===s){renderSide();dmStatus();if(V.view==='call'&&!inCallView())renderMain()}renderRail()}});
   room.onPeerJoin(c=>sayCv(s,c.peerId),{replay:true});
@@ -472,7 +472,7 @@ const vcOf=p=>p&&p.inCall?(p.inCall===true?'voice':String(p.inCall)):null;
 const callDevs=(s=C.srv,vc=C.vc)=>{if(!s?.room)return[];const all=s.prof?.getAll()||{};return Object.entries(s.room.getPeers()).map(([p,i])=>[p,i.userId,s.cv.has(p)?s.cv.get(p):i.userId===me?null:vcOf(all[i.userId])]).filter(e=>e[1]&&e[2]&&(vc==='*'||e[2]===vc))};
 const inCallUsers=(s=C.srv,vc=C.vc)=>[...new Set(callDevs(s,vc).map(e=>e[1]))];
 const callPeers=()=>callDevs().map(e=>e[0]);
-const sayCv=(s,target,need)=>s.A.cv?.send({vc:C.srv===s&&C.local?C.vc:null,...(need?{need:1}:{})},target?{target}:undefined).catch(()=>{});
+const sayCv=(s,target,need)=>s.A.cv?.send({vc:C.srv===s&&C.local?C.vc:null,...(LITE?{lt:1}:{}),...(need?{need:1}:{})},target?{target}:undefined).catch(()=>{});
 const whoOf=k=>k==='me'?me:C.srv?.room.getPeers()[k]?.userId||'';
 const callName=k=>k==='me'?P.name||'あなた':nameOf(whoOf(k),C.srv);
 const callTag=k=>k==='me'?'（あなた）':whoOf(k)===me?'（自分の別の機種）':'';
@@ -725,6 +725,20 @@ function askFriend(q){
   if(!P.out[q.num]&&Object.keys(P.out).length>=8){toast('返事待ちが多すぎます。どれか取り消してね');return false}
   P.out[q.num]={at:Date.now(),tk:q.tk,st:''};saveP();visit(q.num);redrawHome();toast(q.tk?'相手がアプリを開いたら友達になります':'申請しました。相手がアプリを開くと届きます');return true;
 }
+/* ---------- light mode: kept per device; lowers call video, photos and movement together ---------- */
+let LITE=false;try{LITE=localStorage.getItem('tamariba:lite')==='1'}catch(e){}
+const liteLook=()=>{document.documentElement.toggleAttribute('data-lite',LITE)};liteLook();
+const liteCard=()=>`<div class="card" id="ltCard"><h3>軽いモード</h3><label class="row" style="font-weight:700"><input type="checkbox" id="liteChk" ${LITE?'checked':''} style="width:22px;height:22px"> ギガと電池を節約する</label><p class="mute" style="margin-bottom:0">カメラと画面共有の画質を下げ、送る写真を小さくします。写真は押したときだけ受け取り、飾りや動く文字は止まります。この機種だけに効きます。</p></div>`;
+function setLite(v){LITE=v;try{localStorage.setItem('tamariba:lite',v?'1':'0')}catch(e){}liteLook();applyTheme();
+  if(C.local&&C.srv){C.camTrack?.applyConstraints?.(camAsk({ideal:C.face})).catch(()=>{});C.screen?.getVideoTracks()[0]?.applyConstraints(scrAsk()).catch(()=>{});sayCv(C.srv);tuneVideo()}
+  toast(v?'軽いモードにしました':'ふつうに戻しました')}
+const scrAsk=()=>LITE?{width:{max:1280},height:{max:720},frameRate:{max:15}}:{width:{max:3840},height:{max:2160},frameRate:{max:30}};
+/* the sender decides how much video leaves, so a friend's light mode is respected too */
+function tuneVideo(){const s=C.srv;if(!s?.room)return;const ps=s.room.getPeers();for(const p of callPeers()){const low=LITE||s.lt?.has(p),r=low?(C.screen?700e3:180e3):0;
+  for(const q of ps[p]?.connection?.getSenders?.()||[]){if(q.track?.kind!=='video')continue;try{const o=q.getParameters(),e=o.encodings?.[0];if(!e||(e.maxBitrate||0)===r)continue;if(r){e.maxBitrate=r;e.maxFramerate=15}else{delete e.maxBitrate;delete e.maxFramerate}q.setParameters(o).catch(()=>{})}catch(x){}}}}
+async function shrink(f){if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size<3e5)return f;
+  try{const b=await createImageBitmap(f),z=Math.min(1,1280/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*z);c.height=Math.round(b.height*z);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);b.close();
+    const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.72));return o&&o.size<f.size?new File([o],f.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):f}catch(e){return f}}
 const redrawNt=()=>{const c=$('#ntCard');if(c)c.outerHTML=notifCard()};
 const notifCard=()=>`<div class="card" id="ntCard"><h3>通知</h3><p class="mute" style="margin-top:0">新しいメッセージを、画面の端の通知と音でお知らせします。${P.notif&&ownSub?.e?'<br><b>オンになっています。アプリを閉じていても届きます。</b>パソコンでは、ブラウザが裏で動いている間だけ届きます。':P.notif&&canPush()&&pushErr?'<br><b style="color:var(--acc)">いまは、アプリを開いている間だけ届きます。</b>ブラウザの通知サービスに登録できませんでした。EdgeかChromeで開くと直ることが多いです。Braveは、設定で「プッシュ メッセージに Google サービスを使用する」をオンにしてください。（'+esc(pushErr)+'）':isIOS&&!canNotif()?'<br><b>iPhone・iPadでは：</b>Safariの共有ボタンから「ホーム画面に追加」して、できたアイコンから開くとオンにできます。':''}${P.notif&&canNotif()&&Notification.permission!=='granted'?'<br><b style="color:var(--acc)">ブラウザで通知がブロックされています。アドレスバー左のアイコンから通知を「許可」にしてね。</b>':''}</p><div class="row"><button data-act="notif">${P.notif?'通知をオフにする':'通知をオンにする'}</button>${P.notif?'<button data-act="testNotif">テスト通知</button>':''}</div></div>`;
 function homeHTML(){
@@ -827,7 +841,7 @@ const fsize=n=>n<1024?n+'B':n<1048576?(n/1024).toFixed(0)+'KB':(n/1048576).toFix
 const fidOk=f=>typeof f==='string'&&/^[a-z0-9]{6,40}$/.test(f);
 function haveFile(fid,blob){if(!F.urls[fid])F.urls[fid]=URL.createObjectURL(blob);delete F.prog[fid];renderChatList()}
 function checkFile(m){if(F.urls[m.fid]||F.checked.has(m.fid))return;F.checked.add(m.fid);
-  idb.get(m.fid).then(b=>{if(b)haveFile(m.fid,b);else{const x=X;if((IMG.test(m.type||'')&&(+m.size||0)<8e6)||(+m.voice&&(+m.size||0)<2e6))askFile(m,true);if(+m.voice&&x.dm&&m.by!==me)voiceGet(x,m)}}).catch(()=>{})}
+  idb.get(m.fid).then(b=>{if(b)haveFile(m.fid,b);else{const x=X;if((IMG.test(m.type||'')&&!LITE&&(+m.size||0)<8e6)||(+m.voice&&(+m.size||0)<2e6))askFile(m,true);if(+m.voice&&x.dm&&m.by!==me)voiceGet(x,m)}}).catch(()=>{})}
 function askFile(m,auto){if(!fidOk(m.fid)||F.urls[m.fid])return;const x=X,rs=x.dm?routes(x.uid):null;
   if(x.dm?!rs.length:!x.online.size){F.checked.delete(m.fid);if(!auto)toast('持っている人がオンラインのときに受け取れます');return}
   if(auto&&F.asked.has(m.fid))return;F.asked.add(m.fid);F.prog[m.fid]=F.prog[m.fid]||0;
@@ -844,7 +858,7 @@ function setupFiles(s){const A=s.A;
 function updProg(f){const e=document.querySelector(`[data-prog="${f}"]`);if(e)e.textContent=F.prog[f]+'%';else renderChatList()}
 async function sendFiles(list,o={}){
   if(!me){toast('接続の準備中…');return}const x=o.x||X,ch=o.ch||V.ch;if(x.dm&&P.block.includes(x.uid)){toast('ブロック中の相手には送れません');return}
-  for(const file of list){
+  for(let file of list){if(LITE)file=await shrink(file);
     if(file.size>FLIM){toast(`「${file.name}」は大きすぎます（100MBまで）`);continue}
     const fid=nid();try{await idb.put(fid,file)}catch(e){toast('ファイルを保存できませんでした');continue}
     F.urls[fid]=URL.createObjectURL(file);
@@ -1140,7 +1154,7 @@ setInterval(()=>{
   if(tone&&tone.state!=='running'){if(++toneBad>=2){toneBad=0;newTone()}}else toneBad=0;
   syncBoost();if(!C.local)return;wake();
   if(b)b.hidden=![...document.querySelectorAll('#aud audio')].some(a=>a.paused&&a.srcObject);
-  trueTracks();
+  trueTracks();tuneVideo();
   /* ask again for a stream that never came */
   for(const p of callPeers()){const st=C.remotes[p],ok=st&&st.getAudioTracks().some(t=>t.readyState==='live');if(ok){delete C.wait[p];continue}
     const w=C.wait[p]=C.wait[p]||Date.now(),n=Date.now()-w;if(n>5000&&Date.now()-(C.re['ask'+p]||0)>8000){C.re['ask'+p]=Date.now();sayCv(C.srv,p,true)}}
@@ -1243,7 +1257,7 @@ async function joinCall(video,s=X,vc=V.vc){
 }
 /* a phone can keep the sound of an earlier call half alive, so every new call starts with fresh parts */
 const TOUCH=isIOS||matchMedia('(pointer:coarse)').matches;
-const camAsk=f=>({width:{ideal:640},height:{ideal:360},...(TOUCH?{facingMode:f}:{})});
+const camAsk=f=>({width:{ideal:LITE?320:640},height:{ideal:LITE?180:360},frameRate:{ideal:LITE?15:30},...(TOUCH?{facingMode:f}:{})});
 /* front <-> back camera. Phones open one camera at a time, so the old one is closed first and reopened if the other fails */
 async function flipCam(){
   const old=C.camTrack,l=C.local;if(!old||!l||C.flip)return;C.flip=true;const from=C.face,to=from==='user'?'environment':'user',on=old.enabled;
@@ -1265,7 +1279,7 @@ function leaveCall(){
 async function toggleScreen(){
   const t=callPeers,room=C.srv.room;
   if(C.screen){const st=C.screen.getVideoTracks()[0];C.screen.getTracks().forEach(x=>x.stop());C.screen=null;C.local.removeTrack(st);C.local.addTrack(C.camTrack);await room.replaceTrack(st,C.camTrack,{target:t()}).catch(()=>{});(inCallView()&&renderMain());return}
-  try{C.screen=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false})}catch(e){return}
+  try{C.screen=await navigator.mediaDevices.getDisplayMedia({video:LITE?scrAsk():true,audio:false})}catch(e){return}
   const st=C.screen.getVideoTracks()[0];C.local.removeTrack(C.camTrack);C.local.addTrack(st);await room.replaceTrack(C.camTrack,st,{target:t()}).catch(()=>{});
   st.onended=()=>{if(C.screen)toggleScreen()};(inCallView()&&renderMain());
 }
@@ -1678,10 +1692,10 @@ function eqOf(id){if(id===me)return cleanEq(P.g?.eq);let b=null;for(const c of l
 const frCls=id=>eqOf(id).f+icCls(id);
 function equip(slot,k){const g=G();g.eq[slot]=g.eq[slot]===k?'':k;g.equ=Date.now();saveP();for(const s of links())s.prof?.set(p=>({...p,eq:cleanEq(g.eq)})).catch(()=>{});applyTheme();renderSide();renderMain()}
 function applyTheme(){const g=P.g,t=g?.eq?.t,s=season(),r=document.documentElement;const v=t&&TH[t]?t:t==='plain'?'':s?s.id:'';if(r.dataset.season!==v)r.dataset.season=v;
-  const w=$('#deco'),shape=TH[v]?(v==='th_sea'?'bubble':v==='th_star'?'star':v==='th_candy'?'heart':v==='th_forest'?'leaf':v==='th_sunset'?'spark':''):v?s.p:'';const on=shape&&g?.deco!==false;if(w.dataset.k!==(on?shape:'')){w.dataset.k=on?shape:'';w.innerHTML=on?Array.from({length:14},(_,i)=>`<i style="left:${(i*7.3+hash('x'+i)%5)%100}%;animation-duration:${11+hash('d'+i)%12}s;animation-delay:-${hash('e'+i)%22}s;width:${12+hash('w'+i)%12}px">${SH[shape]}</i>`).join(''):''}}
+  const w=$('#deco'),shape=TH[v]?(v==='th_sea'?'bubble':v==='th_star'?'star':v==='th_candy'?'heart':v==='th_forest'?'leaf':v==='th_sunset'?'spark':''):v?s.p:'';const on=shape&&g?.deco!==false&&!LITE;if(w.dataset.k!==(on?shape:'')){w.dataset.k=on?shape:'';w.innerHTML=on?Array.from({length:14},(_,i)=>`<i style="left:${(i*7.3+hash('x'+i)%5)%100}%;animation-duration:${11+hash('d'+i)%12}s;animation-delay:-${hash('e'+i)%22}s;width:${12+hash('w'+i)%12}px">${SH[shape]}</i>`).join(''):''}}
 const sv=(b,p)=>`<svg viewBox="0 0 24 24"><path fill="${b}" d="${p}"/></svg>`;
 const SH={snow:sv('#fff','M12 5a7 7 0 1 0 0 14a7 7 0 0 0 0-14z'),petal:sv('#ffb3cc','M12 2q9 8 4 17l-4-3l-4 3q-5-9 4-17z'),plum:sv('#ffd700','M12 3a4 4 0 0 1 4 4a4 4 0 1 1 1 8a4 4 0 1 1-10 0a4 4 0 1 1 1-8a4 4 0 0 1 4-4z'),heart:sv('#ff7a95','M12 21Q0 12 4 6q4-5 8 1q4-6 8-1q4 6-8 15z'),star:sv('#ffe680','M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z'),drop:sv('#9fd0ff','M12 2q9 12 0 19q-9-7 0-19z'),spark:sv('#ffd23f','M12 1l2 9 9 2-9 2-2 9-2-9-9-2 9-2z'),bat:sv('#b58be0','M12 9l2-3 1 4q5-4 8 0q-4 0-4 4q-3-1-5 1l-2 3-2-3q-2-2-5-1q0-4-4-4q3-4 8 0l1-4z'),leaf:sv('#f08a3c','M20 3Q4 3 4 15l-2 6 5-3Q19 19 20 3z'),bubble:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#9fe8ff" stroke-width="2"/></svg>'};
-function playFx(k){if(!FX[k]||document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const l=document.createElement('div');l.className='fxl';const col=['#ff4f6d','#ffc93c','#5be37d','#5b7cff','#ff8fab','#fff'];let h='';
+function playFx(k){if(!FX[k]||LITE||document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const l=document.createElement('div');l.className='fxl';const col=['#ff4f6d','#ffc93c','#5be37d','#5b7cff','#ff8fab','#fff'];let h='';
   if(k==='fx_fire')for(let b=0;b<5;b++){const x=15+Math.random()*70,y=15+Math.random()*40,c=col[b%5];for(let i=0;i<18;i++){const a=i/18*6.283,d=90+Math.random()*50;h+=`<i class="p" style="left:${x}%;top:${y}%;background:${i%3?c:'#fff'};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;animation-delay:${b*.4}s"></i>`}}
   else if(k==='fx_star')for(let i=0;i<16;i++)h+=`<i class="mt" style="top:${Math.random()*55}%;left:${35+Math.random()*75}%;animation-delay:${Math.random()*2.2}s"></i>`;
   else if(k==='fx_ball')for(let i=0;i<20;i++)h+=`<i class="up" style="left:${Math.random()*96}%;width:${38+Math.random()*26}px;animation-delay:${Math.random()*1.4}s"><svg viewBox="0 0 40 70"><path d="M20 46q-6 12 0 22" fill="none" stroke="#8888" stroke-width="2"/><ellipse cx="20" cy="22" rx="18" ry="22" fill="${col[i%5]}"/><ellipse cx="13" cy="14" rx="4" ry="7" fill="#fff8"/></svg></i>`;
@@ -2072,7 +2086,7 @@ function memHTML(){const o=V.mo||0,m=memory(o),t=m.ym.replace(/^(\d+)-0?(\d+)$/,
 
 /* ---------- version ---------- */
 {const e=document.createElement('style');e.textContent=Object.keys(PT).map(k=>`.bdi.${k}{background-image:url("data:image/svg+xml,${encodeURIComponent(buddy(k))}")}`).join('\n')+seaCss();document.head.append(e)}
-icSheet();const APP_VER='2026.12.23-1';let newVer=null,verMsg='';
+icSheet();const APP_VER='2026.12.23-2';let newVer=null,verMsg='';
 async function checkVer(say){
   if(location.protocol==='file:'){verMsg='ファイルで開いているので、自動では確認できません';redrawVer();return}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();newVer=typeof d.v==='string'&&d.v>APP_VER?{v:d.v.slice(0,20),notes:(Array.isArray(d.notes)?d.notes:[]).filter(n=>typeof n==='string').slice(0,12)}:null;verMsg=newVer?'':'最新です（'+fmt(Date.now()).split(' ')[1]+' に確認）';if(say&&!newVer)toast('最新の版です');if(newVer&&!say&&!$('#upd'))showUpd()}
@@ -2094,7 +2108,7 @@ setInterval(()=>{rollDay();if(P.name)applyTheme()},60e3);
 function setName(v){const n=v.trim().slice(0,24);if(!n){toast('名前を入れてね');return false}P.name=n;P.nu=Date.now();saveP();for(const s of links()){if(me)s.D.people[me]={name:n,seen:Date.now()};save(s);s.prof?.set(p=>({...p,name:n})).catch(()=>{})}toast('名前を変えました');renderSide();if(X.home)renderMain();return true}
 function showAcct(){const a=$('#acct');a.innerHTML=`<div class="acbox"><div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><span class="ava ${frCls(me)}" style="width:52px;height:52px;font-size:24px;background:${colorOf(me||P.me||'')}">${esc([...P.name][0]||'?')}</span><span style="flex:1"><b style="font-size:20px;overflow-wrap:anywhere">${esc(P.name)}</b><br><span class="mute">番号 ${P.num?numFmt(P.num):'準備中…'}</span></span><button type="button" data-act="acctX">閉じる</button></div>
   <form class="card" id="acctForm"><h3>名前</h3><div class="row"><input id="acName" value="${esc(P.name)}" maxlength="24" autocomplete="off" aria-label="名前" style="flex:1 1 160px"><button class="go">保存</button><button type="button" data-act="copyNum" ${P.num?'':'disabled'}>番号をコピー</button></div><p class="mute" style="margin-bottom:0">どのたまり場でもDMでも、この名前で表示されます。番号は変わりません。</p></form>
-  ${icCard()}${notifCard()}${bkCard()}${verCard()}
+  ${icCard()}${notifCard()}${liteCard()}${bkCard()}${verCard()}
   <div class="card"><h3>デザイン</h3><p class="mute" style="margin-top:0">季節デザインの切り替えや着せかえは「持ち物」にあります。</p><button type="button" data-act="toMine">持ち物・着せかえを開く</button></div>
   <div class="card"><h3>ログアウト</h3><p class="mute" style="margin-top:0">この機種からだけログアウトします。友達やDM、ptは保存され、番号とあいことばでまた入れます。ほかの機種はログインしたままです。</p><button type="button" data-act="logout" style="background:#d62839;color:#fff">ログアウト</button></div></div>`;a.hidden=false;document.body.classList.remove('menu')}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#acct').hidden=true});
@@ -2263,6 +2277,7 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('toggle',e=>{if(e.target.id==='dvb')V.dv=e.target.open},true);
 $('#pop').addEventListener('click',e=>{if(e.target.id==='pop')popX()});
+document.addEventListener('change',e=>{if(e.target.id==='liteChk')setLite(e.target.checked)});
 document.addEventListener('change',e=>{if(e.target.id==='bdChk'){G().bd=e.target.checked;G().equ=Date.now();saveP()}});
 document.addEventListener('change',e=>{if(e.target.id==='decoChk'){G().deco=e.target.checked;G().equ=Date.now();saveP();applyTheme()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pop').hidden)popX();else if(e.key==='Escape'&&V.edit){e.preventDefault();endEdit()}
