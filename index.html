@@ -121,7 +121,7 @@ details summary{cursor:pointer;font-weight:700;padding:8px 0}
 .bar.mine{outline:2px solid var(--acc)}
 .vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px;margin-bottom:12px}
 .tile{position:relative;background:#120c15;border-radius:14px;overflow:hidden;aspect-ratio:16/10}
-.tile video{width:100%;height:100%;object-fit:cover;display:block}.tile.me video{transform:scaleX(-1)}.tile.screen video{object-fit:contain;transform:none}
+.tile video{width:100%;height:100%;object-fit:cover;display:block}.tile.me video{transform:scaleX(-1)}.tile.back video{transform:none}.tile.screen video{object-fit:contain;transform:none}
 .tile{border:3px solid transparent}.tile.talk{border-color:var(--ok)}.tile b{display:none;position:absolute;inset:0;margin:auto;width:72px;height:72px;border-radius:50%;place-items:center;font:30px "DotGothic16",monospace;color:#fff}.tile.novid b{display:grid}.tile.novid video{opacity:0}
 .tile span{position:absolute;left:8px;bottom:8px;background:#000a;color:#fff;font-size:13px;padding:2px 10px;border-radius:99px}
 .callbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;background:var(--band);padding:12px;border-radius:14px}
@@ -244,7 +244,7 @@ const links=()=>[...S.values(),...FR.values()];
 let X=null,D=null,prof=null,A={},me=null,online=new Set();
 function setX(x){if(X&&X!==x){X.last={view:V.view,ch:V.view==='call'?V.vc:V.ch};clearTimeout(typT);typing(false)}X=x;D=x.D;prof=x.prof;A=x.A;online=x.online}
 const V={view:'chat',ch:'general',vc:'voice',openRx:null,stick:true};
-const C={srv:null,vc:null,local:null,remotes:{},screen:null,camTrack:null,sent:new Set(),wait:{},re:{},pk:{},hold:{},boost:false};
+const C={srv:null,vc:null,local:null,remotes:{},screen:null,camTrack:null,sent:new Set(),wait:{},re:{},pk:{},hold:{},boost:false,face:'user'};
 
 if(!P.dev)P.dev=rnd(12);
 const saveP=()=>{if(bye)return;bkDirty=true;lsSet('tamariba:profile',P);devProf()};
@@ -809,7 +809,7 @@ function renderMain(){
     else{const mic=C.local.getAudioTracks()[0],cam=C.local.getVideoTracks()[0];
       h=`<div class="vids" id="vids"></div><div class="callbar">
       <button data-act="mic" class="${mic&&!mic.enabled?'off':''}">${mic&&!mic.enabled?'マイクOFF':'マイクON'}</button>
-      ${cam?`<button data-act="cam" class="${!cam.enabled?'off':''}">${cam.enabled?'カメラON':'カメラOFF'}</button>`:''}
+      ${cam?`<button data-act="cam" class="${!cam.enabled?'off':''}">${cam.enabled?'カメラON':'カメラOFF'}</button>${TOUCH?`<button data-act="flip">${C.face==='user'?'外カメにする':'インカメにする'}</button>`:''}`:''}
       ${cam&&navigator.mediaDevices?.getDisplayMedia?`<button data-act="screen">${C.screen?'画面共有をやめる':'ゲーム画面を共有'}</button>`:''}
       <button data-act="pip" style="background:var(--sun);color:var(--band)">${pipWin?'小窓を表示中':'ゲーム中は小窓で表示'}</button><button data-act="rejoin">つなぎ直す</button><button data-act="gather">みんなを呼ぶ</button><button class="end" data-act="leaveCall">退出</button></div><div class="card" id="devs" style="margin-top:12px"></div>`}
     m.innerHTML=head('♪ '+vn,`<button class="x" data-act="delCh" data-id="${esc(V.vc)}">チャンネル削除</button>`)+`<div class="body" style="max-width:1200px">${h}</div>`;if(here)renderVids();renderDevs();return;
@@ -851,7 +851,7 @@ function fillTiles(w,doc,pip){
     if(!t){t=doc.createElement('div');t.className='tile'+(u==='me'?' me':'');t.dataset.u=u;const vd=doc.createElement('video');vd.autoplay=true;vd.playsInline=true;vd.muted=true;const b=doc.createElement('b');const sp=doc.createElement('span');t.append(vd,b,sp);w.append(t)}
     const hasV=!!(s&&s.getVideoTracks().some(x=>x.readyState==='live'&&x.enabled!==false));
     t.classList.toggle('novid',!hasV);t.classList.toggle('screen',u==='me'&&!!C.screen);t.classList.toggle('talk',!!C.talk[u]);
-    const vd=t.querySelector('video');const vs=s&&(u==='me'?s:part(s,'v'));if(vs&&vd.srcObject!==vs){vd.srcObject=vs;vd.play().catch(()=>{})}
+    const vd=t.querySelector('video');const vs=s&&part(s,'v');if(u==='me')t.classList.toggle('back',C.face!=='user');if(vs&&vd.srcObject!==vs){vd.srcObject=vs;vd.play().catch(()=>{})}
     const nm=callName(u);t.querySelector('b').textContent=nm[0]||'?';t.querySelector('b').style.background=colorOf(whoOf(u));
     t.querySelector('span').textContent=nm+callTag(u)+(s?'':C.srv?.room.getPeers()[u]?.direct===false&&Date.now()-(C.wait[u]||Date.now())>12e3?'・回線の相性でつながりません':'・接続中…');}
 }
@@ -970,7 +970,7 @@ let pipWin=null,pipMode='face';
 const PIP_CSS=`[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:#120c15;color:#fff4ea;font:13px/1.4 "Zen Maru Gothic",system-ui,sans-serif;display:flex;flex-direction:column;height:100vh;overflow:hidden}
 #pv{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:4px;padding:4px;overflow:auto;align-content:start}
 .tile{position:relative;background:#2a1730;border-radius:10px;overflow:hidden;aspect-ratio:4/3;border:3px solid transparent}
-.tile.talk{border-color:#5be37d}.tile video{width:100%;height:100%;object-fit:cover;display:block}.tile.me video{transform:scaleX(-1)}.tile.screen video{object-fit:contain;transform:none}
+.tile.talk{border-color:#5be37d}.tile video{width:100%;height:100%;object-fit:cover;display:block}.tile.me video{transform:scaleX(-1)}.tile.back video{transform:none}.tile.screen video{object-fit:contain;transform:none}
 .tile b{display:none;position:absolute;inset:0;margin:auto;width:44px;height:44px;border-radius:50%;place-items:center;font-size:20px;color:#fff}.tile.novid b{display:grid}.tile.novid video{opacity:0}
 .tile span{position:absolute;left:4px;bottom:4px;background:#000a;padding:0 8px;border-radius:99px;font-size:11px;max-width:calc(100% - 8px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #pl{flex:1;overflow:auto;padding:6px}.pi{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;border:2px solid transparent}.pi.talk{border-color:#5be37d;background:#1e3a26}
@@ -1008,7 +1008,7 @@ async function joinCall(video,s=X,vc=V.vc){
   if(C.joining)return;C.joining=true;try{
   $('#ring').hidden=true;C.cvid=!!video;
   try{tone=tone||new AudioContext();tone.resume()}catch(e){}if(C.test){C.test.getTracks().forEach(t=>t.stop());C.test=null}
-  try{C.local=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:video?{width:{ideal:640},height:{ideal:360}}:false,...(P.mic?{audio:{deviceId:{ideal:P.mic},echoCancellation:true,noiseSuppression:true,autoGainControl:true}}:{})})}
+  try{C.local=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:video?camAsk({ideal:C.face}):false,...(P.mic?{audio:{deviceId:{ideal:P.mic},echoCancellation:true,noiseSuppression:true,autoGainControl:true}}:{})})}
   catch(e){if(video){try{C.local=await navigator.mediaDevices.getUserMedia({audio:true});toast('カメラが使えないので声だけで入りました')}catch(e2){}}if(!C.local){toast('マイクを使えませんでした（ブラウザの許可を確認してね）');return}}
   C.srv=s;C.vc=vc;C.sent=new Set();C.remotes={};C.wait={};C.re={};C.pk={};C.hold={};if(TOUCH)newTone();sayCv(s);const mt=C.local.getAudioTracks()[0];if(mt)mt.onended=()=>{if(C.local&&C.local.getAudioTracks()[0]===mt){toast('マイクが止まったので、つなぎ直します');rejoin()}};C.camTrack=C.local.getVideoTracks()[0]||null;
   await s.prof.set(p=>({...p,inCall:vc})).catch(()=>{});
@@ -1017,6 +1017,18 @@ async function joinCall(video,s=X,vc=V.vc){
 }
 /* a phone can keep the sound of an earlier call half alive, so every new call starts with fresh parts */
 const TOUCH=isIOS||matchMedia('(pointer:coarse)').matches;
+const camAsk=f=>({width:{ideal:640},height:{ideal:360},...(TOUCH?{facingMode:f}:{})});
+/* front <-> back camera. Phones open one camera at a time, so the old one is closed first and reopened if the other fails */
+async function flipCam(){
+  const old=C.camTrack,l=C.local;if(!old||!l||C.flip)return;C.flip=true;const from=C.face,to=from==='user'?'environment':'user',on=old.enabled;
+  const get=async f=>(await navigator.mediaDevices.getUserMedia({video:camAsk(f)})).getVideoTracks()[0];
+  try{old.stop();let nt=null;
+    try{nt=await get({exact:to});C.face=to}catch(e){try{nt=await get({ideal:from});toast('もう片方のカメラを使えませんでした')}catch(e2){toast('カメラを使えませんでした。「つなぎ直す」を押してください')}}
+    if(!nt)return;if(C.local!==l){nt.stop();return}
+    nt.enabled=on;C.camTrack=nt;
+    if(!C.screen){l.removeTrack(old);l.addTrack(nt);const target=callPeers();if(target.length)await C.srv.room.replaceTrack(old,nt,{target}).catch(()=>{})}
+  }finally{C.flip=false;if(inCallView())renderMain();renderPip()}
+}
 async function rejoin(){const s=C.srv,vc=C.vc,v=C.cvid;if(!s||C.joining)return;leaveCall();await new Promise(r=>setTimeout(r,500));await joinCall(v,s,vc)}
 function leaveCall(){
   if(!C.local)return;const s=C.srv,t=[...C.sent];try{if(t.length)s.room.removeStream(C.local,{target:t})}catch(e){}
@@ -1597,7 +1609,7 @@ function pickGame(){const el=$('#play');el.hidden=false;el.innerHTML=`<div class
 const gameMsg=m=>`<span class="gmc"><b>${esc(GM[m.game]?.n||'ミニゲーム')}</b><span>${esc(str(m.text,100))}</span>${M?.id===m.gid?'<button class="go" data-act="gOpen">ゲームを開く</button>':m.by===me?'<span class="mute">終わりました</span>':Date.now()-m.at<36e5?`<button class="go" data-act="gJoin" data-id="${esc(m.id)}">参加する</button>`:'<span class="mute">終わりました</span>'}</span>`;
 
 /* ---------- version ---------- */
-const APP_VER='2026.12.22-9c';let newVer=null,verMsg='';
+const APP_VER='2026.12.22-9d';let newVer=null,verMsg='';
 async function checkVer(say){
   if(location.protocol==='file:'){verMsg='ファイルで開いているので、自動では確認できません';redrawVer();return}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();newVer=typeof d.v==='string'&&d.v>APP_VER?{v:d.v.slice(0,20),notes:(Array.isArray(d.notes)?d.notes:[]).filter(n=>typeof n==='string').slice(0,12)}:null;verMsg=newVer?'':'最新です（'+fmt(Date.now()).split(' ')[1]+' に確認）';if(say&&!newVer)toast('最新の版です');if(newVer&&!say&&!$('#upd'))showUpd()}
@@ -1654,6 +1666,7 @@ document.addEventListener('click',async e=>{
   else if(a==='soloX')$('#play').hidden=true,$('#play').innerHTML='',$('#play').k=null,X===FUN&&renderMain()
   else if(a==='raid')raidPlay(id)
   else if(a==='rejoin')rejoin()
+  else if(a==='flip'){b.disabled=true;flipCam()}
   else if(a==='boost'){C.boost=!C.boost;if(C.boost&&tone?.state!=='running')newTone();setTimeout(syncBoost,150);renderDevs();toast(C.boost?'別の方法で鳴らします':'普通の鳴らし方に戻しました')}
   else if(a==='gFix')act({k:'fix',i:+b.dataset.n,v:+b.dataset.v})
   else if(a==='gWhere')where(id)
