@@ -909,6 +909,7 @@ setInterval(()=>{
   if(tone&&tone.state!=='running'){if(++toneBad>=2){toneBad=0;newTone()}}else toneBad=0;
   syncBoost();if(!C.local)return;wake();
   if(b)b.hidden=![...document.querySelectorAll('#aud audio')].some(a=>a.paused&&a.srcObject);
+  trueTracks();
   /* ask again for a stream that never came */
   for(const p of callPeers()){const st=C.remotes[p],ok=st&&st.getAudioTracks().some(t=>t.readyState==='live');if(ok){delete C.wait[p];continue}
     const w=C.wait[p]=C.wait[p]||Date.now(),n=Date.now()-w;if(n>5000&&Date.now()-(C.re['ask'+p]||0)>8000){C.re['ask'+p]=Date.now();sayCv(C.srv,p,true)}}
@@ -916,17 +917,28 @@ setInterval(()=>{
 },1500);
 /* plain words about each connection, so that a problem can be described */
 const rx={};
+/* Go by what the connection is receiving right now, not by what was announced: after someone rejoins, an old stream
+   can look alive although nothing flows through it any more. */
+function trueTracks(){let ch=false;const ps=C.srv.room.getPeers();
+  for(const p of callPeers()){const pc=ps[p]?.connection;if(!pc?.getTransceivers)continue;const got={};
+    for(const t of pc.getTransceivers())if(/recv/.test(t.currentDirection||'')&&!t.stopped&&t.receiver.track?.readyState==='live')got[t.receiver.track.kind]=t.receiver.track;
+    const want=[got.audio,got.video].filter(Boolean);if(!got.audio)continue;const cur=C.remotes[p]?.getTracks()||[];
+    if(cur.length!==want.length||want.some(t=>!cur.includes(t))){C.remotes[p]=new MediaStream(want);delete C.wait[p];ch=true}}
+  if(ch)callChanged()}
+const dg={};
 const bars=v=>'▮'.repeat(Math.max(1,Math.min(6,Math.ceil(v/8)))).padEnd(6,'▯');
 async function callReport(){
-  const box=$('#callSt');if(!box||!C.local)return;const tr=C.local.getAudioTracks()[0],peers=C.srv.room.getPeers(),L=[];
+  const box=$('#callSt');if(!box||!C.local)return;const tr=C.local.getAudioTracks()[0],peers=C.srv.room.getPeers(),L=[],extra=[];
   L.push('あなたのマイク：'+(!tr?'見つかりません':tr.readyState!=='live'?'切れています。入り直してください':!tr.enabled?'ミュート中':tr.muted?'スマホかパソコンが止めています。ほかの通話アプリやゲームのボイスチャットを閉じてみてください':C.pk.me>3?'声を拾っています '+bars(C.pk.me):'動いていますが、無音です。何か話しても変わらなければ、上でマイクを選び直してください'));
   for(const p of callPeers()){const i=peers[p]||{},pc=i.connection;let t='';
     if(!pc)t='回線の相性で、直接つながれていません（どちらかがWi-Fiとモバイル回線を切り替えると、つながることがあります）';
-    else{let n=0;try{(await pc.getStats()).forEach(r=>{if(r.type==='inbound-rtp'&&r.kind==='audio')n+=r.packetsReceived||0})}catch(e){}
+    else{let n=0,f=0,vp=0,cod='';const st=C.remotes[p],ids=(st?.getTracks()||[]).map(t=>t.id);try{const q=await pc.getStats();q.forEach(r=>{if(r.type!=='inbound-rtp'||(r.trackIdentifier&&!ids.includes(r.trackIdentifier)))return;if(r.kind==='audio')n+=r.packetsReceived||0;else{f+=r.framesDecoded||0;vp+=r.packetsReceived||0;cod=(q.get(r.codecId)?.mimeType||'').replace('video/','')}})}catch(e){}
+      const vt=st?.getVideoTracks()[0],el=[...document.querySelectorAll('#vids .tile')].find(e=>e.dataset.u===p)?.querySelector('video'),au=[...document.querySelectorAll('#aud audio')].find(e=>e.dataset.u===p),was=dg[p]||{};
+      dg[p]={n,f,vp,t:au?.currentTime||0};extra.push(`診断 音${n-(was.n||0)}/${Math.round(C.pk[p]||0)}/${au?(au.paused?'停':'再')+(au.currentTime>(was.t||0)?'進':'止'):'無'} 映${vp-(was.vp||0)}/${f-(was.f||0)}/${cod}/${vt?(vt.muted?'消':'生'):'無'}/${el?el.videoWidth+'x'+el.videoHeight+(el.paused?'停':'再'):'無'} ${pc.iceConnectionState}`);
       const o=rx[p];rx[p]=n;t=!C.remotes[p]?'声と映像を待っています…':o!==undefined&&n>o?([...document.querySelectorAll('#aud audio')].some(a=>a.dataset.u===p&&a.paused)?'声は届いています。画面をタップすると聞こえます':C.pk[p]>3?'声が届いています '+bars(C.pk[p])+'　聞こえないときは音量を上げるか、下の「別の方法で鳴らす」を押してください':'つながっていますが、無音です（相手が話しても変わらなければ、相手のマイクが止まっています）'):'つながっていますが、声が届いていません（接続：'+pc.iceConnectionState+'）'}
     L.push(callName(p)+callTag(p)+'：'+t)}
   if(callPeers().length===0)L.push('この通話には、まだほかの人がいません');
-  const h=L.map(l=>`<div>${esc(l)}</div>`).join('');if(box.innerHTML!==h)box.innerHTML=h;
+  L.push(...extra);const h=L.map(l=>`<div>${esc(l)}</div>`).join('');if(box.innerHTML!==h)box.innerHTML=h;
 }
 /* speaking detection */
 C.talk={};C.an={};
@@ -1578,7 +1590,7 @@ function pickGame(){const el=$('#play');el.hidden=false;el.innerHTML=`<div class
 const gameMsg=m=>`<span class="gmc"><b>${esc(GM[m.game]?.n||'ミニゲーム')}</b><span>${esc(str(m.text,100))}</span>${M?.id===m.gid?'<button class="go" data-act="gOpen">ゲームを開く</button>':m.by===me?'<span class="mute">終わりました</span>':Date.now()-m.at<36e5?`<button class="go" data-act="gJoin" data-id="${esc(m.id)}">参加する</button>`:'<span class="mute">終わりました</span>'}</span>`;
 
 /* ---------- version ---------- */
-const APP_VER='2026.12.22-8';let newVer=null,verMsg='';
+const APP_VER='2026.12.22-9';let newVer=null,verMsg='';
 async function checkVer(say){
   if(location.protocol==='file:'){verMsg='ファイルで開いているので、自動では確認できません';redrawVer();return}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();newVer=typeof d.v==='string'&&d.v>APP_VER?{v:d.v.slice(0,20),notes:(Array.isArray(d.notes)?d.notes:[]).filter(n=>typeof n==='string').slice(0,12)}:null;verMsg=newVer?'':'最新です（'+fmt(Date.now()).split(' ')[1]+' に確認）';if(say&&!newVer)toast('最新の版です');if(newVer&&!say&&!$('#upd'))showUpd()}
