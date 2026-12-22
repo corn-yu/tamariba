@@ -189,6 +189,7 @@ body.shake .app{animation:shake .5s 2}
 .rdb{display:flex;flex-wrap:wrap;gap:16px;align-items:center}.rda{width:150px}.rda svg{display:block;width:100%;animation:bob 2.4s ease-in-out infinite}.rda.big1{width:230px;margin:6px auto}.rda.dead svg{filter:grayscale(1);transform:rotate(88deg);animation:none;opacity:.6}.rda.hit svg{animation:gsh .1s 5}.meter.hp{height:18px}.meter.hp i{background:#e03131}@keyframes bob{50%{transform:translateY(-7px) rotate(2deg)}}
 .gg{position:relative;height:40px;border-radius:12px;background:linear-gradient(90deg,#4a5fa8,#f5c518 38%,#e03131 48% 52%,#f5c518 62%,#4a5fa8);overflow:hidden}.gg i{position:absolute;top:0;bottom:0;width:8px;margin-left:-4px;background:#fff;box-shadow:0 0 0 2px #2a1730}
 #setup .fl{display:block;font-size:14px;font-weight:700;margin-bottom:12px}#setup .fl input{margin-top:4px;font-weight:500}.wide{width:100%;min-height:52px;font-size:17px}#setup .mute{color:#d3e0d8}#setup .lk{background:transparent;color:#ffc93c;width:100%}#setup details{margin-top:14px;font-size:14px}#setup summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:700}#setup details .wide{margin-top:8px;min-height:46px}
+#sndBtn{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:70;background:var(--sun);color:#2a1730;font-weight:700;min-height:52px;padding:0 26px;box-shadow:0 4px 18px #0006}
 </style>
 </head>
 <body>
@@ -200,6 +201,7 @@ body.shake .app{animation:shake .5s 2}
 <div id="toast" hidden role="status"></div>
 <div id="ring" hidden role="alert"></div>
 <div id="aud" hidden></div>
+<button id="sndBtn" type="button" hidden>タップして音を出す</button>
 <div id="play" hidden role="dialog" aria-modal="true" aria-label="ミニゲーム"></div>
 <div id="deco" aria-hidden="true"></div>
 <div id="acct" hidden role="dialog" aria-modal="true" aria-label="アカウント"></div>
@@ -242,7 +244,7 @@ const links=()=>[...S.values(),...FR.values()];
 let X=null,D=null,prof=null,A={},me=null,online=new Set();
 function setX(x){if(X&&X!==x){X.last={view:V.view,ch:V.view==='call'?V.vc:V.ch};clearTimeout(typT);typing(false)}X=x;D=x.D;prof=x.prof;A=x.A;online=x.online}
 const V={view:'chat',ch:'general',vc:'voice',openRx:null,stick:true};
-const C={srv:null,vc:null,local:null,remotes:{},screen:null,camTrack:null,sent:new Set()};
+const C={srv:null,vc:null,local:null,remotes:{},screen:null,camTrack:null,sent:new Set(),wait:{},re:{}};
 
 if(!P.dev)P.dev=rnd(12);
 const saveP=()=>{if(bye)return;bkDirty=true;lsSet('tamariba:profile',P);devProf()};
@@ -380,7 +382,7 @@ function friendMoved(s,uid){
   P.dms=[...new Set(P.dms.map(u=>u===old?uid:u))];for(const o of[P.tk,direct])if(o[old]){o[uid]=o[uid]||o[old];delete o[old]}delete P.reqs[uid];delete f.box;saveP();saveSubs();pushState();setTimeout(postBox,500);return true;
 }
 function setNet(s,t){s.net=t;if(X===s){const e=$('#netTxt');if(e)e.textContent=t}}
-function makeSrv(info){const s={info,D:loadD('tamariba:'+info.code),room:null,prof:null,A:{},online:new Set(),net:'つないでいます…',last:{view:'chat',ch:'general'},drafts:{}};S.set(info.code,s);return s}
+function makeSrv(info){const s={info,D:loadD('tamariba:'+info.code),room:null,prof:null,A:{},online:new Set(),cv:new Map(),net:'つないでいます…',last:{view:'chat',ch:'general'},drafts:{}};S.set(info.code,s);return s}
 async function connect(s){
   const T=window.Trystero;if(!T){setNet(s,'部品の読み込みに失敗しました');return}
   await getId();if(!links().includes(s))return;
@@ -392,10 +394,15 @@ async function connect(s){
   room.onError(e=>{if(e&&e.code==='relay-failed'&&!s.online.size)setNet(s,'接続サーバーに届きません（ネットを確認）')});
   prof=s.prof=room.makeUserState('prof',{name:P.name,inCall:false,typing:null,v:APP_VER,eq:cleanEq(P.g?.eq)},{maxBytes:1000});
   if(X===s)setX(s);
-  for(const k of['sync','put','poke','gather','file','freq','dm','psub','game'])A[k]=room.makeAction(k);
+  for(const k of['sync','put','poke','gather','file','freq','dm','psub','game','cv'])A[k]=room.makeAction(k);
   setupFiles(s);
   A.dm.onMessage((d,c)=>onDM(d,c.userId));
   A.game.onMessage((d,c)=>onGame(d,c.userId));
+  A.cv.onMessage((d,c)=>{if(!d||typeof d!=='object')return;const vc=idOk(d.vc)?d.vc:null,old=s.cv.get(c.peerId);s.cv.set(c.peerId,vc);
+    if(C.srv===s){if(old!==vc&&vc!==C.vc)delete C.remotes[c.peerId];if(d.need&&vc===C.vc&&C.local)resend(c.peerId);callChanged()}
+    if(old!==vc){if(X===s){renderSide();if(V.view==='call'&&!inCallView())renderMain()}renderRail()}});
+  room.onPeerJoin(c=>sayCv(s,c.peerId),{replay:true});
+  room.onPeerLeave(c=>{s.cv.delete(c.peerId);if(C.srv===s){delete C.remotes[c.peerId];callChanged()}});
   A.psub.onMessage((d,c)=>{takeDirect(d,c.userId);setNt(c.userId,d&&d.off?'off':'on')});
   if(!s.pair){A.sync.onMessage(d=>mergeAll(s,d));
   A.put.onMessage((d,c)=>{
@@ -408,16 +415,16 @@ async function connect(s){
   A.poke.onMessage((d,c)=>{if(d&&d.to===me&&!P.block.includes(c.userId)){toast(nameOf(c.userId,s)+' につつかれた！');beep(880,3);document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');setTimeout(()=>document.body.classList.remove('shake'),1100)}});
   if(!s.pair)A.gather.onMessage((d,c)=>{const vc=idOk(d&&d.vc)?d.vc:'voice';if(C.srv===s&&C.vc===vc)return;beep(523,3);const r=$('#ring');r.innerHTML=`<b style="flex:1">${esc(nameOf(c.userId,s))} が「${esc(s.info.title)}」の ${esc(vcName(s,vc))} に集合をかけています！</b><button class="go" data-act="joinCall" data-srv="${esc(s.info.code)}" data-vc="${esc(vc)}">通話に入る</button><button data-act="closeRing">あとで</button>`;r.hidden=false;clearTimeout(r.t);r.t=setTimeout(()=>r.hidden=true,40000)});
   room.onUserJoin(c=>{if(c.userId===me||c.userId===P.me){if(!s.pair)A.sync.send(payload(s),{target:c.peerId}).catch(()=>{});return}if(s.pair&&c.userId!==s.pair&&!friendMoved(s,c.userId))return;s.online.add(c.userId);setNet(s,'オンライン');if(!s.pair)A.sync.send(payload(s),{target:c.peerId}).catch(()=>{});dmSyncTo(s,c.userId,c.peerId);sendSub(s,c.userId,c.peerId);redrawVer();if(C.srv===s)syncStreams();refresh(s)},{replay:true});
-  room.onUserLeave(c=>{if(c.userId===me)return;if(!room.getUsers()[c.userId])s.online.delete(c.userId);if(C.srv===s){delete C.remotes[c.userId];callChanged()}refresh(s)});
+  room.onUserLeave(c=>{if(c.userId===me)return;if(!room.getUsers()[c.userId])s.online.delete(c.userId);if(C.srv===s)callChanged();refresh(s)});
   prof.onChange((v,c)=>{
     if(c&&(c.self||c.userId===me)&&C.srv===s&&C.local&&vcOf(v)!==C.vc)setTimeout(()=>{if(C.srv===s&&C.local)prof.set(p=>({...p,inCall:C.vc})).catch(()=>{})},300);
     if(!c||c.self||c.userId===me)return;const uid=c.userId;
     if(v&&typeof v.name==='string'){const p={name:str(v.name,24)||'名無し',seen:Date.now(),eq:cleanEq(v.eq)};s.D.people[uid]=p;save(s);const x=DM.get(uid);if(x&&x.D.people[uid]?.name!==p.name){x.D.people[uid]=p;save(x)}}
-    if(C.srv===s){if(c.removed||vcOf(v)!==C.vc)delete C.remotes[uid];callChanged()}
+    if(C.srv===s)callChanged();
     else if(X===s&&V.view==='call')renderMain();
     if(X===s||X?.dm)renderSide();renderRail();renderTyping();redrawVer();{const q=cleanSc(v?.sc);if(q&&JSON.stringify(P.fs?.[uid])!==JSON.stringify(q)){(P.fs=P.fs||{})[uid]=q;saveP()}}if(v&&typeof v.nt==='string'){setNt(uid,v.nt);dmStatus()}
   },{replay:true});
-  room.onPeerStream((st,c)=>{if(C.srv!==s)return;C.remotes[c.userId]=st;callChanged()},{replay:true});
+  room.onPeerStream((st,c)=>{if(C.srv!==s)return;const take=()=>{if(C.srv!==s)return;const t=st.getTracks().filter(t=>t.readyState==='live');if(!t.length)return;C.remotes[c.peerId]=new MediaStream(t);delete C.wait[c.peerId];callChanged()};st.onaddtrack=()=>setTimeout(take,50);take()},{replay:true});
   try{const self=await room.getSelf();me=self.userId;s.D.people[me]={name:P.name,seen:Date.now(),eq:cleanEq(P.g?.eq)};save(s)}catch(e){setNet(s,'本人確認に失敗しました');return}
   if(!links().includes(s))return;
   prof.set(p=>({...p,name:P.name,v:APP_VER,nt:myNt(),sc:P.g?.best||null,eq:cleanEq(P.g?.eq)})).catch(()=>{});
@@ -425,8 +432,15 @@ async function connect(s){
 }
 const peersOf=(s,uid)=>(s?.room?.getUsers()?.[uid]?.peerIds)||[];
 const vcOf=p=>p&&p.inCall?(p.inCall===true?'voice':String(p.inCall)):null;
-const inCallUsers=(s=C.srv,vc=C.vc)=>{if(!s?.prof)return[];const all=s.prof.getAll();return Object.keys(all).filter(u=>u!==me&&vcOf(all[u])&&(vc==='*'||vcOf(all[u])===vc)&&s.online.has(u))};
-const callPeers=()=>inCallUsers().flatMap(u=>peersOf(C.srv,u));
+/* [device, person] for everyone in a voice channel; versions before 2026.12.22-7 only say it once per person */
+const callDevs=(s=C.srv,vc=C.vc)=>{if(!s?.room)return[];const all=s.prof?.getAll()||{};return Object.entries(s.room.getPeers()).map(([p,i])=>[p,i.userId,s.cv.has(p)?s.cv.get(p):i.userId===me?null:vcOf(all[i.userId])]).filter(e=>e[1]&&e[2]&&(vc==='*'||e[2]===vc))};
+const inCallUsers=(s=C.srv,vc=C.vc)=>[...new Set(callDevs(s,vc).map(e=>e[1]))];
+const callPeers=()=>callDevs().map(e=>e[0]);
+const sayCv=(s,target,need)=>s.A.cv?.send({vc:C.srv===s&&C.local?C.vc:null,...(need?{need:1}:{})},target?{target}:undefined).catch(()=>{});
+const whoOf=k=>k==='me'?me:C.srv?.room.getPeers()[k]?.userId||'';
+const callName=k=>k==='me'?P.name||'あなた':nameOf(whoOf(k),C.srv);
+const callTag=k=>k==='me'?'（あなた）':whoOf(k)===me?'（自分の別の機種）':'';
+function resend(p){if(Date.now()-(C.re[p]||0)<4000)return;C.re[p]=Date.now();const s=C.srv,l=C.local;try{s.room.removeStream(l,{target:[p]})}catch(e){}setTimeout(()=>{if(C.srv===s&&C.local===l&&callPeers().includes(p)){C.sent.add(p);s.room.addStream(l,{target:[p]}).catch(()=>{})}},400)}
 const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const canNotif=()=>'Notification' in window&&window.isSecureContext;
 function msgPreview(m){return m.kind==='file'?'ファイル「'+str(m.name,40)+'」':m.kind==='dice'?'サイコロをふった':m.kind==='stamp'?'スタンプ「'+str(m.text,20)+'」':str(m.text,80)}
@@ -489,7 +503,7 @@ function addFriend(uid,name,code,secret,at){
   if(f){FR.get(uid)?.room?.leave().catch(()=>{});FR.delete(uid);f.code=code;f.secret=secret}else P.friends.push({uid,name,code,secret,at:at||Date.now()});
   saveP();setTimeout(postBox,500);const x=getDM(uid,true);x.D.people[uid]={name,seen:Date.now()};save(x);makePair({uid,code,secret});redrawHome();
 }
-function makePair(f){const s={info:{code:f.code,secret:f.secret,title:''},pair:f.uid,D:blank(),room:null,prof:null,A:{},online:new Set(),net:'',last:{},drafts:{}};FR.set(f.uid,s);connect(s)}
+function makePair(f){const s={info:{code:f.code,secret:f.secret,title:''},pair:f.uid,D:blank(),room:null,prof:null,A:{},online:new Set(),cv:new Map(),net:'',last:{},drafts:{}};FR.set(f.uid,s);connect(s)}
 function visit(num){
   const o=P.out[num];if(!o||visits[num]||!IDN)return;let r;try{r=joinP2P('f'+num,'lobby-'+num)}catch(e){return}
   visits[num]=r;const fr=r.makeAction('fr');
@@ -695,7 +709,7 @@ function renderSide(){
   <div class="sec"><span>テキストチャンネル</span><button data-act="addCh" aria-label="テキストチャンネルを追加">＋</button></div>
   ${chans().map(c=>`<div class="chr"><button class="nav ${V.view==='chat'&&V.ch===c.id?'on':''}" data-go="chat" data-ch="${esc(c.id)}"><span class="h">#</span>${esc(c.name)}${badge(unread(c.id))}</button><button class="del" data-act="delCh" data-id="${esc(c.id)}" aria-label="${esc(c.name)}を削除" title="削除">×</button></div>`).join('')}
   <div class="sec"><span>音声チャンネル</span><button data-act="addCh" data-v="1" aria-label="音声チャンネルを追加">＋</button></div>
-  ${vchans().map(c=>{const u=[...(C.srv===X&&C.vc===c.id&&me?[me]:[]),...inCallUsers(X,c.id)];return `<div class="chr"><button class="nav ${V.view==='call'&&V.vc===c.id?'on':''}" data-go="call" data-ch="${esc(c.id)}"><span class="h">♪</span>${esc(c.name)}${u.length?`<span class="badge" style="background:#2e9d52">${u.length}</span>`:''}</button><button class="del" data-act="delCh" data-id="${esc(c.id)}" aria-label="${esc(c.name)}を削除" title="削除">×</button></div>${u.map(i=>`<div class="incall">● ${esc(nameOf(i))}</div>`).join('')}`}).join('')||'<p style="font-size:13px;color:#c9b3c6;margin:0;padding:0 10px">＋から追加できます</p>'}
+  ${vchans().map(c=>{const u=[...new Set([...(C.srv===X&&C.vc===c.id&&me?[me]:[]),...inCallUsers(X,c.id)])];return `<div class="chr"><button class="nav ${V.view==='call'&&V.vc===c.id?'on':''}" data-go="call" data-ch="${esc(c.id)}"><span class="h">♪</span>${esc(c.name)}${u.length?`<span class="badge" style="background:#2e9d52">${u.length}</span>`:''}</button><button class="del" data-act="delCh" data-id="${esc(c.id)}" aria-label="${esc(c.name)}を削除" title="削除">×</button></div>${u.map(i=>`<div class="incall">● ${esc(nameOf(i))}</div>`).join('')}`}).join('')||'<p style="font-size:13px;color:#c9b3c6;margin:0;padding:0 10px">＋から追加できます</p>'}
   <div class="sec"><span>みんなで</span></div>
   <button class="nav ${V.view==='plans'?'on':''}" data-go="plans"><span class="h">◷</span>遊ぶ約束${up?`<span class="badge" style="background:var(--sun);color:var(--band)">${up}</span>`:''}</button>
   <button class="nav ${V.view==='play'?'on':''}" data-go="play"><span class="h">⚂</span>あそぶ（サイコロ・ガチャ・投票）</button>
@@ -797,7 +811,7 @@ function renderMain(){
       <button data-act="mic" class="${mic&&!mic.enabled?'off':''}">${mic&&!mic.enabled?'マイクOFF':'マイクON'}</button>
       ${cam?`<button data-act="cam" class="${!cam.enabled?'off':''}">${cam.enabled?'カメラON':'カメラOFF'}</button>`:''}
       ${cam&&navigator.mediaDevices?.getDisplayMedia?`<button data-act="screen">${C.screen?'画面共有をやめる':'ゲーム画面を共有'}</button>`:''}
-      <button data-act="pip" style="background:var(--sun);color:var(--band)">${pipWin?'小窓を表示中':'ゲーム中は小窓で表示'}</button><button data-act="gather">みんなを呼ぶ</button><button class="end" data-act="leaveCall">退出</button></div><div class="card" id="devs" style="margin-top:12px"></div>`}
+      <button data-act="pip" style="background:var(--sun);color:var(--band)">${pipWin?'小窓を表示中':'ゲーム中は小窓で表示'}</button><button data-act="rejoin">つなぎ直す</button><button data-act="gather">みんなを呼ぶ</button><button class="end" data-act="leaveCall">退出</button></div><div class="card" id="devs" style="margin-top:12px"></div>`}
     m.innerHTML=head('♪ '+vn,`<button class="x" data-act="delCh" data-id="${esc(V.vc)}">チャンネル削除</button>`)+`<div class="body" style="max-width:1200px">${h}</div>`;if(here)renderVids();renderDevs();return;
   }
   if(v==='rank'){
@@ -827,7 +841,7 @@ function open(x,view,ch){if(!x)return;setX(x);if(!x.dm){P.last=x.info.code;saveP
 const HOME={dm:true,home:true,uid:'',D:blank(),A:{},prof:null,online:new Set(),last:{view:'home',ch:'dm'},drafts:{},typ:0};
 
 /* ---------- call ---------- */
-function callList(){return[['me',C.local],...inCallUsers().map(u=>[u,C.remotes[u]||null])]}
+function callList(){return[['me',C.local],...callPeers().map(p=>[p,C.remotes[p]||null])]}
 function fillTiles(w,doc,pip){
   const want=callList();const keep=new Set(want.map(x=>x[0]));
   [...w.children].forEach(t=>{if(!keep.has(t.dataset.u))t.remove()});
@@ -836,8 +850,8 @@ function fillTiles(w,doc,pip){
     const hasV=!!(s&&s.getVideoTracks().some(x=>x.readyState==='live'&&x.enabled!==false));
     t.classList.toggle('novid',!hasV);t.classList.toggle('screen',u==='me'&&!!C.screen);t.classList.toggle('talk',!!C.talk[u]);
     const vd=t.querySelector('video');if(s&&vd.srcObject!==s){vd.srcObject=s;vd.play().catch(()=>{})}
-    const nm=u==='me'?(P.name||'あなた'):nameOf(u,C.srv);t.querySelector('b').textContent=nm[0]||'?';t.querySelector('b').style.background=colorOf(u==='me'?me:u);
-    t.querySelector('span').textContent=(u==='me'?nm+'（あなた）':nm)+(s?'':'・接続中…');}
+    const nm=callName(u);t.querySelector('b').textContent=nm[0]||'?';t.querySelector('b').style.background=colorOf(whoOf(u));
+    t.querySelector('span').textContent=nm+callTag(u)+(s?'':C.srv?.room.getPeers()[u]?.direct===false&&Date.now()-(C.wait[u]||Date.now())>12e3?'・回線の相性でつながりません':'・接続中…');}
 }
 function renderVids(){const w=$('#vids');if(w&&C.local)fillTiles(w,document,false);renderPip()}
 /* voices play from elements outside the page area, so they keep going while you chat or switch hangouts */
@@ -860,10 +874,11 @@ async function renderDevs(){
   const outs=ds.filter(d=>d.kind==='audiooutput'),ins=ds.filter(d=>d.kind==='audioinput');const curMic=C.local?.getAudioTracks()[0]?.getSettings?.().deviceId||P.mic;
   const named=ds.some(d=>d.label);
   box.innerHTML=`<h3>音の設定</h3>
-  <div class="grid2"><label>スピーカー・ヘッドホン（聞こえる方）<select id="sinkSel" ${canSink&&outs.length?'':'disabled'}>${canSink&&outs.length?outs.map(d=>`<option value="${esc(d.deviceId)}" ${d.deviceId===(P.sink||'default')?'selected':''}>${esc(d.label||'スピーカー')}</option>`).join(''):'<option>パソコンの設定に従う</option>'}</select></label>
+  <div class="grid2"><label>スピーカー・ヘッドホン（聞こえる方）<select id="sinkSel" ${canSink&&outs.length?'':'disabled'}>${canSink&&outs.length?outs.map(d=>`<option value="${esc(d.deviceId)}" ${d.deviceId===(P.sink||'default')?'selected':''}>${esc(d.label||'スピーカー')}</option>`).join(''):'<option>本体の設定に従う</option>'}</select></label>
   <label>マイク（話す方）<select id="micSel" ${ins.length?'':'disabled'}>${ins.map(d=>`<option value="${esc(d.deviceId)}" ${d.deviceId===curMic?'selected':''}>${esc(d.label||'マイク')}</option>`).join('')||'<option>マイクが見つかりません</option>'}</select></label></div>
   <div style="margin-top:10px"><b style="font-size:14px">マイクの反応</b><div class="meter" style="height:16px"><i id="micLvl" style="width:0%;background:var(--ok);transition:width .1s"></i></div><div class="mute" id="micSt">${C.local?'':'通話に入る前に試せます'}</div>${C.local?'':`<button data-act="micTest" style="margin-top:6px">${C.test?'マイクテストをやめる':'マイクをテストする'}</button>`}</div>
-  <div class="row" style="margin-top:8px"><button data-act="testSound">テスト音を鳴らす</button><span class="mute">${!canSink?'このブラウザでは出力先を選べません。パソコンの音の設定で出力先を変えてね（ChromeかEdgeなら選べます）。':!named?'通話に一度入ると、機器の名前が表示されます。':'テスト音が聞こえる機器を選んでください。'}</span></div>`;
+  ${C.local?'<div style="margin-top:12px"><b style="font-size:14px">いまの状態</b><div id="callSt" class="mute">調べています…</div></div>':''}
+  <div class="row" style="margin-top:8px"><button data-act="testSound">テスト音を鳴らす</button><span class="mute">${!canSink?'このブラウザでは出力先を選べません。スマホかパソコン本体の設定に従います。':!named?'通話に一度入ると、機器の名前が表示されます。':'テスト音が聞こえる機器を選んでください。'}</span></div>`;
 }
 async function switchMic(id){
   P.mic=id;saveP();if(C.test&&!C.local){C.test.getTracks().forEach(t=>t.stop());try{C.test=await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:id},echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){C.test=null;toast('そのマイクを使えませんでした')}delete C.an.test;return}if(!C.local)return;
@@ -876,16 +891,46 @@ document.addEventListener('change',e=>{
   else if(e.target.id==='micSel'){switchMic(e.target.value);e.target.blur()}
 });
 try{navigator.mediaDevices.addEventListener('devicechange',()=>{if(V.view==='call')renderDevs()})}catch(e){}
+/* Phones stop sound on their own: the audio engine pauses when the microphone starts, and playback may wait for a tap */
+function newTone(){try{tone?.close().catch(()=>{})}catch(e){}try{tone=new AudioContext();tone.resume().catch(()=>{})}catch(e){}C.an={}}
+function wake(){try{if(tone&&tone.state!=='running'&&tone.state!=='closed')tone.resume().catch(()=>{})}catch(e){}if(!C.local)return;for(const a of document.querySelectorAll('#aud audio,#vids video'))if(a.paused&&a.srcObject)a.play().catch(()=>{})}
+for(const e of['pointerup','touchend','click','keydown'])document.addEventListener(e,wake,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(wake,200)});
+let toneBad=0;
+setInterval(()=>{
+  const b=$('#sndBtn');if(!C.local){if(b)b.hidden=true;if(!C.test)return}
+  /* an engine that will not restart is replaced; allowed without a tap while the microphone is on */
+  if(tone&&tone.state!=='running'){if(++toneBad>=2){toneBad=0;newTone()}}else toneBad=0;
+  if(!C.local)return;wake();
+  if(b)b.hidden=![...document.querySelectorAll('#aud audio')].some(a=>a.paused&&a.srcObject);
+  /* ask again for a stream that never came */
+  for(const p of callPeers()){const st=C.remotes[p],ok=st&&st.getAudioTracks().some(t=>t.readyState==='live');if(ok){delete C.wait[p];continue}
+    const w=C.wait[p]=C.wait[p]||Date.now(),n=Date.now()-w;if(n>5000&&Date.now()-(C.re['ask'+p]||0)>8000){C.re['ask'+p]=Date.now();sayCv(C.srv,p,true)}}
+  if(inCallView()){renderVids();callReport()}
+},1500);
+/* plain words about each connection, so that a problem can be described */
+const rx={};
+async function callReport(){
+  const box=$('#callSt');if(!box||!C.local)return;const tr=C.local.getAudioTracks()[0],peers=C.srv.room.getPeers(),L=[];
+  L.push('あなたのマイク：'+(!tr?'見つかりません':tr.readyState!=='live'?'切れています。入り直してください':!tr.enabled?'ミュート中':tr.muted?'スマホかパソコンが止めています。ほかの通話アプリやゲームのボイスチャットを閉じてみてください':'動いています'));
+  for(const p of callPeers()){const i=peers[p]||{},pc=i.connection;let t='';
+    if(!pc)t='回線の相性で、直接つながれていません（どちらかがWi-Fiとモバイル回線を切り替えると、つながることがあります）';
+    else{let n=0;try{(await pc.getStats()).forEach(r=>{if(r.type==='inbound-rtp'&&r.kind==='audio')n+=r.packetsReceived||0})}catch(e){}
+      const o=rx[p];rx[p]=n;t=!C.remotes[p]?'声と映像を待っています…':o!==undefined&&n>o?([...document.querySelectorAll('#aud audio')].some(a=>a.dataset.u===p&&a.paused)?'声は届いています。画面をタップすると聞こえます':'声が届いています'):'つながっていますが、声が届いていません（接続：'+pc.iceConnectionState+'）'}
+    L.push(callName(p)+callTag(p)+'：'+t)}
+  if(callPeers().length===0)L.push('この通話には、まだほかの人がいません');
+  const h=L.map(l=>`<div>${esc(l)}</div>`).join('');if(box.innerHTML!==h)box.innerHTML=h;
+}
 /* speaking detection */
 C.talk={};C.an={};
 function lvlOf(key,s){let a=C.an[key];
   if(!a||a.s!==s||a.tid!==s.getAudioTracks()[0]?.id){try{const src=tone.createMediaStreamSource(s),an=tone.createAnalyser();an.fftSize=512;src.connect(an);a=C.an[key]={s,an,tid:s.getAudioTracks()[0]?.id,buf:new Uint8Array(512)}}catch(e){return 0}}
   a.an.getByteTimeDomainData(a.buf);let m=0;for(const v of a.buf)m=Math.max(m,Math.abs(v-128));return m}
-function micStatus(tr){if(!tr)return'マイクが見つかりません';if(tr.readyState==='ended')return'マイクが切断されました。マイクを選び直してね';if(!tr.enabled)return'ミュート中です（「マイクOFF」を押すとONになります）';if(tr.muted)return'パソコン側でマイクが止まっています。ほかのアプリがマイクを使っていないか、OSのマイク設定を確認してね';if(tone&&tone.state!=='running')return'画面をどこかクリックすると反応し始めます';return'声を出すとバーが動けばOK。動かないときは上でマイクを選び直してね'}
+function micStatus(tr){if(!tr)return'マイクが見つかりません';if(tr.readyState==='ended')return'マイクが切断されました。マイクを選び直してね';if(!tr.enabled)return'ミュート中です（「マイクOFF」を押すとONになります）';if(tr.muted)return'スマホかパソコンの側でマイクが止まっています。ほかの通話アプリやボイスチャットを閉じて、マイクの設定を確認してください';if(tone&&tone.state!=='running')return'画面をタップすると反応し始めます';return'声を出すとバーが動けばOK。動かないときは上でマイクを選び直してね'}
 setInterval(()=>{
   const src=C.local||C.test;const bar=$('#micLvl');
   if(!src){C.talk={};if(bar)bar.style.width='0%';return}
-  try{tone=tone||new AudioContext();if(tone.state==='suspended')tone.resume().catch(()=>{})}catch(e){return}
+  try{tone=tone||new AudioContext();if(tone.state!=='running')tone.resume().catch(()=>{})}catch(e){return}
   if(bar){const tr=src.getAudioTracks()[0];const lv=tr&&tr.enabled?lvlOf(C.local?'me':'test',src):0;bar.style.width=Math.min(100,lv*2.2)+'%';const st=$('#micSt');if(st)st.textContent=micStatus(tr)}
   if(!C.local)return;
   let ch=false;
@@ -906,7 +951,7 @@ const PIP_CSS=`[hidden]{display:none!important}*{box-sizing:border-box}body{marg
 .pi i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;color:#fff;flex:none}
 .pb{display:flex;gap:4px;padding:4px;background:#2a1730}.pb button{flex:1;border:0;border-radius:8px;min-height:32px;background:#3d2546;color:#fff4ea;font:inherit;font-weight:700;cursor:pointer}.pb button.off{background:#6a6370}.pb .end{background:#ff4f6d}`;
 function renderPipList(){if(!pipWin||pipMode!=='list')return;const l=pipWin.document.getElementById('pl');if(!l)return;
-  l.innerHTML=callList().map(([u])=>{const n=u==='me'?(P.name||'あなた'):nameOf(u,C.srv);return `<div class="pi ${C.talk[u]?'talk':''}"><i style="background:${colorOf(u==='me'?me:u)}">${esc(n[0]||'?')}</i>${esc(n)}${u==='me'?'（あなた）':''}</div>`}).join('')}
+  l.innerHTML=callList().map(([u])=>{const n=callName(u);return `<div class="pi ${C.talk[u]?'talk':''}"><i style="background:${colorOf(whoOf(u))}">${esc(n[0]||'?')}</i>${esc(n)}${callTag(u)}</div>`}).join('')}
 function renderPip(){
   if(!pipWin)return;const d=pipWin.document;const mic=C.local?.getAudioTracks()[0];
   if(!d.getElementById('pbar')){d.body.innerHTML='<div id="pv"></div><div id="pl" hidden></div><div class="pb" id="pbar"></div>'}
@@ -934,19 +979,24 @@ async function openPip(){
 }
 async function joinCall(video,s=X,vc=V.vc){
   if(!me||!s?.prof){toast('接続の準備中…');return}if(C.srv===s&&C.vc===vc)return open(s,'call',vc);if(C.local)leaveCall();
-  $('#ring').hidden=true;
+  if(C.joining)return;C.joining=true;try{
+  $('#ring').hidden=true;C.cvid=!!video;
   try{tone=tone||new AudioContext();tone.resume()}catch(e){}if(C.test){C.test.getTracks().forEach(t=>t.stop());C.test=null}
   try{C.local=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:video?{width:{ideal:640},height:{ideal:360}}:false,...(P.mic?{audio:{deviceId:{ideal:P.mic},echoCancellation:true,noiseSuppression:true,autoGainControl:true}}:{})})}
   catch(e){if(video){try{C.local=await navigator.mediaDevices.getUserMedia({audio:true});toast('カメラが使えないので声だけで入りました')}catch(e2){}}if(!C.local){toast('マイクを使えませんでした（ブラウザの許可を確認してね）');return}}
-  C.srv=s;C.vc=vc;C.sent=new Set();C.remotes={};C.camTrack=C.local.getVideoTracks()[0]||null;
+  C.srv=s;C.vc=vc;C.sent=new Set();C.remotes={};C.wait={};C.re={};if(TOUCH)newTone();sayCv(s);const mt=C.local.getAudioTracks()[0];if(mt)mt.onended=()=>{if(C.local&&C.local.getAudioTracks()[0]===mt){toast('マイクが止まったので、つなぎ直します');rejoin()}};C.camTrack=C.local.getVideoTracks()[0]||null;
   await s.prof.set(p=>({...p,inCall:vc})).catch(()=>{});
   callChanged();applySink();track('call');beep(523,2);open(s,'call',vc);
+  }finally{C.joining=false}
 }
+/* a phone can keep the sound of an earlier call half alive, so every new call starts with fresh parts */
+const TOUCH=isIOS||matchMedia('(pointer:coarse)').matches;
+async function rejoin(){const s=C.srv,vc=C.vc,v=C.cvid;if(!s||C.joining)return;leaveCall();await new Promise(r=>setTimeout(r,500));await joinCall(v,s,vc)}
 function leaveCall(){
   if(!C.local)return;const s=C.srv,t=[...C.sent];try{if(t.length)s.room.removeStream(C.local,{target:t})}catch(e){}
   if(C.screen){C.screen.getTracks().forEach(x=>x.stop());C.screen=null;C.camTrack?.stop()}
-  C.local.getTracks().forEach(x=>x.stop());C.local=null;C.srv=null;C.vc=null;C.camTrack=null;C.remotes={};C.sent=new Set();C.an={};C.talk={};syncAudio();if(pipWin){try{pipWin.close()}catch(e){}pipWin=null}
-  s.prof.set(p=>({...p,inCall:false})).catch(()=>{});renderSide();if(V.view==='call')renderMain();
+  C.local.getTracks().forEach(x=>x.stop());C.local=null;C.srv=null;C.vc=null;C.camTrack=null;C.remotes={};C.sent=new Set();C.an={};C.talk={};syncAudio();if(TOUCH&&tone){const t=tone;tone=null;setTimeout(()=>t.close().catch(()=>{}),50)}if(pipWin){try{pipWin.close()}catch(e){}pipWin=null}
+  sayCv(s);s.prof.set(p=>({...p,inCall:false})).catch(()=>{});renderSide();if(V.view==='call')renderMain();
 }
 async function toggleScreen(){
   const t=callPeers,room=C.srv.room;
@@ -1521,7 +1571,7 @@ function pickGame(){const el=$('#play');el.hidden=false;el.innerHTML=`<div class
 const gameMsg=m=>`<span class="gmc"><b>${esc(GM[m.game]?.n||'ミニゲーム')}</b><span>${esc(str(m.text,100))}</span>${M?.id===m.gid?'<button class="go" data-act="gOpen">ゲームを開く</button>':m.by===me?'<span class="mute">終わりました</span>':Date.now()-m.at<36e5?`<button class="go" data-act="gJoin" data-id="${esc(m.id)}">参加する</button>`:'<span class="mute">終わりました</span>'}</span>`;
 
 /* ---------- version ---------- */
-const APP_VER='2026.12.22-6';let newVer=null,verMsg='';
+const APP_VER='2026.12.22-7';let newVer=null,verMsg='';
 async function checkVer(say){
   if(location.protocol==='file:'){verMsg='ファイルで開いているので、自動では確認できません';redrawVer();return}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();newVer=typeof d.v==='string'&&d.v>APP_VER?{v:d.v.slice(0,20),notes:(Array.isArray(d.notes)?d.notes:[]).filter(n=>typeof n==='string').slice(0,12)}:null;verMsg=newVer?'':'最新です（'+fmt(Date.now()).split(' ')[1]+' に確認）';if(say&&!newVer)toast('最新の版です');if(newVer&&!say&&!$('#upd'))showUpd()}
@@ -1576,6 +1626,7 @@ document.addEventListener('click',async e=>{
   else if(a==='solo')solo(id)
   else if(a==='soloX')$('#play').hidden=true,$('#play').innerHTML='',$('#play').k=null,X===FUN&&renderMain()
   else if(a==='raid')raidPlay(id)
+  else if(a==='rejoin')rejoin()
   else if(a==='gFix')act({k:'fix',i:+b.dataset.n,v:+b.dataset.v})
   else if(a==='gWhere')where(id)
   else if(a==='gPicker')pickGame()
