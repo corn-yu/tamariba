@@ -12,8 +12,7 @@ function msgHTML(m, prev) {
   } else if (m.kind === 'file') body = fileHTML(m);
   else if (m.kind === 'letter') body = letHTML(m);
   else if (m.kind === 'game') body = gameMsg(m);
-  else if (m.kind === 'stamp' && ST[m.sid])
-    body = `<span class="sti">${art(m.sid)}</span>`;
+  else if (m.kind === 'stamp' && ST[m.sid]) body = `<span class="sti">${art(m.sid)}</span>`;
   else
     body = `<span class="bub ${m.big === 1 && m.kind === 'text' ? 'bigm ' : ''}${m.kind === 'stamp' ? 'stamp' : m.kind === 'pick' || m.kind === 'fx' ? 'pick' : eqOf(m.by).b}">${isTx(m.tx) ? moveText(m) : richText(m)}</span>`;
   const agg = {};

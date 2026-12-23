@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.24-3' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -7546,8 +7546,7 @@ function msgHTML(m, prev) {
   } else if (m.kind === 'file') body = fileHTML(m);
   else if (m.kind === 'letter') body = letHTML(m);
   else if (m.kind === 'game') body = gameMsg(m);
-  else if (m.kind === 'stamp' && ST[m.sid])
-    body = `<span class="sti">${art(m.sid)}</span>`;
+  else if (m.kind === 'stamp' && ST[m.sid]) body = `<span class="sti">${art(m.sid)}</span>`;
   else
     body = `<span class="bub ${m.big === 1 && m.kind === 'text' ? 'bigm ' : ''}${m.kind === 'stamp' ? 'stamp' : m.kind === 'pick' || m.kind === 'fx' ? 'pick' : eqOf(m.by).b}">${isTx(m.tx) ? moveText(m) : richText(m)}</span>`;
   const agg = {};
@@ -9724,7 +9723,6 @@ function mergeG(a, b) {
   o.items = maxMap(a.items, b.items);
   for (const k in FX) if ((b.fxu || 0) > (a.fxu || 0)) o.items[k] = b.items?.[k] || 0;
   mergeBag(o, a, b);
-  if ((b.abu || 0) > (a.abu || 0)) ((o.ab = b.ab), (o.abu = b.abu));
   o.fxu = Math.max(a.fxu || 0, b.fxu || 0);
   o.c = maxMap(a.c, b.c);
   o.ach = maxMap(a.ach, b.ach);
@@ -11804,7 +11802,10 @@ function achTake(k) {
 function lvPop(w) {
   playFx('fx_fire');
   const c = [wonPt(w.pt)];
-  if (w.ab) c.push('<div class="pic"><b class="lvn">★</b></div><b>固有能力</b><span class="mute">「称号」で選べます</span>');
+  if (w.ab)
+    c.push(
+      `<div class="pic"><b class="lvn">★</b></div><b>固有能力「${AB[abMine().at(-1)][0]}」</b><span class="mute">${AB[abMine().at(-1)][1]}</span>`,
+    );
   if (w.tk) c.push(wonTk() + (w.tk > 1 ? `<b>×${w.tk}</b>` : ''));
   for (const k of w.it.slice(0, 8))
     c.push(wonIt(k) + (FX[k] ? '<span class="mute">2個</span>' : '<span class="mute">称号の限定アイテム</span>'));
@@ -11914,30 +11915,24 @@ const AB = {
   gold: ['いつでもゴールデン', 'メッセージのptが、いつでも2倍'],
 };
 const abMax = () => Math.min(Object.keys(AB).length, Math.floor(levelNow() / 30));
-const abOn = k => abMax() > 0 && (G().ab || []).slice(0, abMax()).includes(k);
-function abSet(k) {
-  const g = G(),
-    m = abMax();
-  if (!Object.hasOwn(AB, k) || !m) return;
-  g.ab = (g.ab || []).filter(e => Object.hasOwn(AB, e)).slice(0, m);
-  if (g.ab.includes(k)) g.ab = g.ab.filter(e => e !== k);
-  else g.ab = [...g.ab, k].slice(-m);
-  g.abu = Date.now();
-  saveP();
-  toast(g.ab.includes(k) ? `固有能力「${AB[k][0]}」を身につけた！` : '固有能力を外しました');
-  renderMain();
-}
+/* Which ones a person gets is chance, but settled by who they are, so all of their devices agree and nothing can be drawn again. */
+const abMine = () => pickN(Object.keys(AB), abMax(), 'power' + me);
+const abOn = k => !!me && abMax() > 0 && abMine().includes(k);
 function abCard() {
   const m = abMax(),
-    n = (G().ab || []).slice(0, m).length;
-  return `<div class="card abc"><h3>固有能力${m ? `（${n} / ${m}）` : ''}</h3><p class="mute" style="margin-top:0">${m ? `LEVEL.30までの称号を全部そろえた証です。${m}つまで選べて、いつでも変えられます。30レベル進むごとに、もう1つ増えます。` : `LEVEL.1〜30の称号を全部そろえると、1つ手に入ります。あと${30 - levelNow()}レベル！`}</p>${Object.entries(
-    AB,
-  )
-    .map(([k, [t, d]]) => {
-      const on = abOn(k);
-      return `<div class="gl ${m ? '' : 'off'}"><div style="flex:1 1 190px"><b>${t}</b><br><span class="mute">${d}</span></div>${m ? `<button class="${on ? '' : 'go'}" data-act="abSet" data-id="${k}">${on ? '✓ 使用中' : '身につける'}</button>` : ''}</div>`;
-    })
-    .join('')}</div>`;
+    got = m ? abMine() : [];
+  return `<div class="card abc"><h3>固有能力${m ? `（${m}）` : ''}</h3>${got
+    .map(
+      k =>
+        `<div class="gl"><div style="flex:1 1 190px"><b>★ ${AB[k][0]}</b><br><span class="mute">${AB[k][1]}</span></div></div>`,
+    )
+    .join('')}<p class="mute" style="margin:${m ? '10px' : '0'} 0 0">${
+    m === Object.keys(AB).length
+      ? '全部そろいました！'
+      : m
+        ? `あと${30 * (m + 1) - levelNow()}レベルで、もう1つランダムで手に入ります。`
+        : `LEVEL.1〜30の称号を全部そろえると、${Object.keys(AB).length}種類の中からランダムで1つ手に入ります。何が出るかはお楽しみ。あと${30 - levelNow()}レベル！`
+  }</p></div>`;
 }
 let crackAt = 0;
 function crack() {
@@ -15594,7 +15589,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.24-3';
+const APP_VER = '2026.12.24-4';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -15626,10 +15621,12 @@ function showUpd() {
   d.innerHTML = `<b style="flex:1">新しい版があります</b><button class="go" data-act="update">更新する</button><button data-act="updLater">あとで</button>`;
   document.body.append(d);
 }
-/* the page that is being served right now carries its version in a comment at the top (tools/build.mjs) */
+/* The page that is being served right now names its version first in a comment at the top (tools/build.mjs). Anything newer than this
+   app will do: while we wait for one version, the next may already have taken its place. */
 async function servedPage() {
-  const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
-  return !newVer || t.includes("APP_VER='" + newVer.v + "'");
+  const r = await fetch(location.pathname, { cache: 'reload', signal: AbortSignal.timeout?.(20e3) }),
+    v = (await r.text()).match(/APP_VER='([^']+)'/)?.[1];
+  return !newVer || (!!v && v > APP_VER);
 }
 let updWait = 0;
 async function doUpdate() {
@@ -15639,8 +15636,9 @@ async function doUpdate() {
   const label = t => document.querySelectorAll('[data-act=update]').forEach(b => (b.textContent = t));
   try {
     // it can take a few minutes until a new version is handed out everywhere: wait for it and go on without another tap
-    for (updWait = 1; updWait <= 40; updWait++) {
-      if (await servedPage()) {
+    for (updWait = 1; updWait <= 80; updWait++) {
+      // one failed look is no reason to give up
+      if (await servedPage().catch(() => (updWait > 3 ? false : Promise.reject()))) {
         location.reload();
         return;
       }
@@ -16262,7 +16260,6 @@ document.addEventListener('click', async e => {
     }
   } else if (a === 'screen') toggleScreen();
   else if (a === 'pip') openPip();
-  else if (a === 'abSet') abSet(id);
   else if (a === 'crack') crack();
   else if (a === 'bigTx') {
     V.big = !V.big;

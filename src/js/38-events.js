@@ -481,7 +481,6 @@ document.addEventListener('click', async e => {
     }
   } else if (a === 'screen') toggleScreen();
   else if (a === 'pip') openPip();
-  else if (a === 'abSet') abSet(id);
   else if (a === 'crack') crack();
   else if (a === 'bigTx') {
     V.big = !V.big;

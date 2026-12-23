@@ -14,30 +14,24 @@ const AB = {
   gold: ['いつでもゴールデン', 'メッセージのptが、いつでも2倍'],
 };
 const abMax = () => Math.min(Object.keys(AB).length, Math.floor(levelNow() / 30));
-const abOn = k => abMax() > 0 && (G().ab || []).slice(0, abMax()).includes(k);
-function abSet(k) {
-  const g = G(),
-    m = abMax();
-  if (!Object.hasOwn(AB, k) || !m) return;
-  g.ab = (g.ab || []).filter(e => Object.hasOwn(AB, e)).slice(0, m);
-  if (g.ab.includes(k)) g.ab = g.ab.filter(e => e !== k);
-  else g.ab = [...g.ab, k].slice(-m);
-  g.abu = Date.now();
-  saveP();
-  toast(g.ab.includes(k) ? `固有能力「${AB[k][0]}」を身につけた！` : '固有能力を外しました');
-  renderMain();
-}
+/* Which ones a person gets is chance, but settled by who they are, so all of their devices agree and nothing can be drawn again. */
+const abMine = () => pickN(Object.keys(AB), abMax(), 'power' + me);
+const abOn = k => !!me && abMax() > 0 && abMine().includes(k);
 function abCard() {
   const m = abMax(),
-    n = (G().ab || []).slice(0, m).length;
-  return `<div class="card abc"><h3>固有能力${m ? `（${n} / ${m}）` : ''}</h3><p class="mute" style="margin-top:0">${m ? `LEVEL.30までの称号を全部そろえた証です。${m}つまで選べて、いつでも変えられます。30レベル進むごとに、もう1つ増えます。` : `LEVEL.1〜30の称号を全部そろえると、1つ手に入ります。あと${30 - levelNow()}レベル！`}</p>${Object.entries(
-    AB,
-  )
-    .map(([k, [t, d]]) => {
-      const on = abOn(k);
-      return `<div class="gl ${m ? '' : 'off'}"><div style="flex:1 1 190px"><b>${t}</b><br><span class="mute">${d}</span></div>${m ? `<button class="${on ? '' : 'go'}" data-act="abSet" data-id="${k}">${on ? '✓ 使用中' : '身につける'}</button>` : ''}</div>`;
-    })
-    .join('')}</div>`;
+    got = m ? abMine() : [];
+  return `<div class="card abc"><h3>固有能力${m ? `（${m}）` : ''}</h3>${got
+    .map(
+      k =>
+        `<div class="gl"><div style="flex:1 1 190px"><b>★ ${AB[k][0]}</b><br><span class="mute">${AB[k][1]}</span></div></div>`,
+    )
+    .join('')}<p class="mute" style="margin:${m ? '10px' : '0'} 0 0">${
+    m === Object.keys(AB).length
+      ? '全部そろいました！'
+      : m
+        ? `あと${30 * (m + 1) - levelNow()}レベルで、もう1つランダムで手に入ります。`
+        : `LEVEL.1〜30の称号を全部そろえると、${Object.keys(AB).length}種類の中からランダムで1つ手に入ります。何が出るかはお楽しみ。あと${30 - levelNow()}レベル！`
+  }</p></div>`;
 }
 let crackAt = 0;
 function crack() {

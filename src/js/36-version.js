@@ -8,7 +8,7 @@
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.24-3';
+const APP_VER = '2026.12.24-4';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -40,10 +40,12 @@ function showUpd() {
   d.innerHTML = `<b style="flex:1">新しい版があります</b><button class="go" data-act="update">更新する</button><button data-act="updLater">あとで</button>`;
   document.body.append(d);
 }
-/* the page that is being served right now carries its version in a comment at the top (tools/build.mjs) */
+/* The page that is being served right now names its version first in a comment at the top (tools/build.mjs). Anything newer than this
+   app will do: while we wait for one version, the next may already have taken its place. */
 async function servedPage() {
-  const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
-  return !newVer || t.includes("APP_VER='" + newVer.v + "'");
+  const r = await fetch(location.pathname, { cache: 'reload', signal: AbortSignal.timeout?.(20e3) }),
+    v = (await r.text()).match(/APP_VER='([^']+)'/)?.[1];
+  return !newVer || (!!v && v > APP_VER);
 }
 let updWait = 0;
 async function doUpdate() {
@@ -53,8 +55,9 @@ async function doUpdate() {
   const label = t => document.querySelectorAll('[data-act=update]').forEach(b => (b.textContent = t));
   try {
     // it can take a few minutes until a new version is handed out everywhere: wait for it and go on without another tap
-    for (updWait = 1; updWait <= 40; updWait++) {
-      if (await servedPage()) {
+    for (updWait = 1; updWait <= 80; updWait++) {
+      // one failed look is no reason to give up
+      if (await servedPage().catch(() => (updWait > 3 ? false : Promise.reject()))) {
         location.reload();
         return;
       }

@@ -228,7 +228,10 @@ function achTake(k) {
 function lvPop(w) {
   playFx('fx_fire');
   const c = [wonPt(w.pt)];
-  if (w.ab) c.push('<div class="pic"><b class="lvn">★</b></div><b>固有能力</b><span class="mute">「称号」で選べます</span>');
+  if (w.ab)
+    c.push(
+      `<div class="pic"><b class="lvn">★</b></div><b>固有能力「${AB[abMine().at(-1)][0]}」</b><span class="mute">${AB[abMine().at(-1)][1]}</span>`,
+    );
   if (w.tk) c.push(wonTk() + (w.tk > 1 ? `<b>×${w.tk}</b>` : ''));
   for (const k of w.it.slice(0, 8))
     c.push(wonIt(k) + (FX[k] ? '<span class="mute">2個</span>' : '<span class="mute">称号の限定アイテム</span>'));

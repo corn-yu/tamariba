@@ -16,8 +16,13 @@ const version = app.match(/APP_VER = '([^']+)'/)?.[1];
 const announced = JSON.parse(read('version.json')).v;
 if (version !== announced) throw new Error(`APP_VER (${version}) and version.json (${announced}) differ`);
 
+// Apps up to 2026.12.24-3 wait for exactly the version they were told about, even when a newer one has replaced it meanwhile.
+// So the comment at the top names this version first and then the earlier ones it stands in for.
+const past = [version, ...JSON.parse(read('tools/versions.json')).filter(v => v !== version)].slice(0, 40);
+writeFileSync(new URL('tools/versions.json', root), JSON.stringify(past, null, 1) + '\n');
+
 const page = read('src/index.html')
-  .replace('{{VERSION}}', () => `APP_VER='${version}'`)
+  .replace('{{VERSION}}', () => past.map(v => `APP_VER='${v}'`).join(' '))
   .replace('/*{{STYLE}}*/', () => read('src/style.css').trimEnd())
   .replace('/*{{VENDOR}}*/', () => read('src/vendor/trystero.js').trimEnd())
   .replace('/*{{APP}}*/', () => app);
