@@ -586,15 +586,7 @@ async function openPip() {
     });
     renderPip();
     renderMain();
-  } else {
-    const v =
-      document.querySelector('#vids .tile:not(.me):not(.novid) video') || document.querySelector('#vids .tile:not(.novid) video');
-    if (!v || !v.requestPictureInPicture) {
-      toast('このブラウザは小窓表示に対応していません（PCのChromeかEdgeがおすすめ）');
-      return;
-    }
-    v.requestPictureInPicture().catch(() => toast('小窓を開けませんでした'));
-  }
+  } else smallWindow();
 }
 async function joinCall(video, s = X, vc = V.vc) {
   if (s?.dm) {
@@ -648,6 +640,7 @@ async function joinCall(video, s = X, vc = V.vc) {
     C.re = {};
     C.pk = {};
     C.hold = {};
+    MINI.on = true;
     if (TOUCH) newTone();
     sayCv(s);
     const mt = C.local.getAudioTracks()[0];
@@ -763,6 +756,8 @@ function leaveCall() {
     } catch (e) {}
     pipWin = null;
   }
+  closeFloat();
+  syncMini();
   sayCv(s);
   s.prof.set(p => ({ ...p, inCall: false })).catch(() => {});
   renderSide();

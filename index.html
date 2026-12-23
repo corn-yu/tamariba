@@ -3213,6 +3213,81 @@ aside {
   color: var(--acc);
   border: 2px solid var(--line);
 }
+
+/* small call window inside the app */
+#mini {
+  position: fixed;
+  z-index: 75;
+  width: 132px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--band);
+  box-shadow: 0 6px 22px #0007;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+#mini[hidden] {
+  display: none;
+}
+#mini .mvs {
+  display: grid;
+  gap: 3px;
+  padding: 3px;
+  max-height: 46vh;
+  overflow: hidden;
+}
+#mini .mvs.many {
+  grid-template-columns: 1fr 1fr;
+}
+#mini .tile {
+  min-height: 0;
+  aspect-ratio: 4/3;
+  border-radius: 10px;
+}
+#mini .tile.me:not(:only-child) {
+  display: none;
+}
+#mini .tile b {
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
+}
+#mini .tile span {
+  font-size: 11px;
+  left: 3px;
+  bottom: 3px;
+  padding: 0 7px;
+}
+#mini .mbar {
+  display: flex;
+  gap: 3px;
+  padding: 0 3px 3px;
+}
+#mini .mbar button {
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--b3);
+  color: #fff4ea;
+  font-size: 12px;
+}
+#mini .mbar button:first-child {
+  flex: 1;
+}
+#mini .mbar button.off {
+  background: #6a6370;
+}
+#pipv {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 2px;
+  height: 2px;
+  opacity: 0.01;
+  pointer-events: none;
+}
 </style>
 </head>
 <body>
@@ -3224,6 +3299,8 @@ aside {
 <div id="toast" hidden role="status"></div>
 <div id="ring" hidden role="alert"></div>
 <div id="aud" hidden></div>
+<div id="mini" hidden role="group" aria-label="通話の小窓"></div>
+<video id="pipv" muted playsinline aria-hidden="true"></video>
 <div id="pop" hidden role="dialog" aria-modal="true"></div>
 <button id="sndBtn" type="button" hidden>タップして音を出す</button>
 <div id="play" hidden role="dialog" aria-modal="true" aria-label="ミニゲーム"></div>
@@ -6895,7 +6972,7 @@ function renderMain() {
       here = C.srv === cs && C.vc === V.vc;
     if (!here) {
       h = `${C.local ? `<div class="card">いまは「${esc(callTitle())}」で通話中です。ここに入ると、そちらからは抜けます。</div>` : ''}<div class="lead"><h2 style="color:var(--sun)">${vn}</h2><p>${others.length ? esc(others.map(u => nameOf(u)).join('、')) + (X.dm ? ' が待っています！' : ' が通話中！') : X.dm ? '通話を始めると、相手に呼び出し音が鳴ります。' : 'いまは誰も通話していません。'}</p><div class="row"><button class="go" data-act="joinCall">通話に入る（カメラ＋マイク）</button><button data-act="joinAudio" style="background:var(--band2);color:#fff4ea">声だけで入る</button></div></div>
-      <details class="dvb" id="dvb" ${V.dv ? 'open' : ''}><summary>音の設定・マイクのテスト</summary><div class="card" id="devs"></div></details><p class="mute">パソコンのChromeかEdgeなら、通話中に「その他」→「ゲーム中は小窓で表示」で、ゲームの上に小さな通話画面を出せます。カメラありは5〜6人くらいまで、それより多いときは「声だけ」がおすすめです。</p>`;
+      <details class="dvb" id="dvb" ${V.dv ? 'open' : ''}><summary>音の設定・マイクのテスト</summary><div class="card" id="devs"></div></details><p class="mute">${TOUCH ? '通話中にチャットやミニゲームを開くと、小窓で顔が見えます。' : 'パソコンのChromeかEdgeなら、通話中に「その他」→「ゲーム中は小窓で表示」で、ゲームの上に小さな通話画面を出せます。'}カメラありは5〜6人くらいまで、それより多いときは「声だけ」がおすすめです。</p>`;
     } else {
       const mic = C.local.getAudioTracks()[0],
         cam = C.local.getVideoTracks()[0];
@@ -6914,7 +6991,7 @@ function renderMain() {
         V.cm
           ? `<div class="cmore"><div id="vols" style="flex-basis:100%">${volHTML()}</div>${cam && TOUCH ? `<button data-act="flip">${C.face === 'user' ? '外カメにする' : 'インカメにする'}</button>` : ''}
       ${cam && navigator.mediaDevices?.getDisplayMedia ? `<button data-act="screen">${C.screen ? '画面共有をやめる' : 'ゲーム画面を共有'}</button>` : ''}
-      <button data-act="pip">${pipWin ? '小窓を表示中' : 'ゲーム中は小窓で表示'}</button><button data-act="gather">${X.dm ? 'もう一度呼ぶ' : 'みんなを呼ぶ'}</button><button data-act="rejoin">つなぎ直す</button></div>`
+      <button data-act="pip">${pipWin ? '小窓を表示中' : window.documentPictureInPicture ? 'ゲーム中は小窓で表示' : '小窓で表示'}</button><button data-act="gather">${X.dm ? 'もう一度呼ぶ' : 'みんなを呼ぶ'}</button><button data-act="rejoin">つなぎ直す</button></div>`
           : ''
       }</div><details class="dvb" id="dvb" ${V.dv ? 'open' : ''}><summary>音の設定・声が聞こえないとき</summary><div class="card" id="devs"></div></details>`;
     }
@@ -7608,15 +7685,7 @@ async function openPip() {
     });
     renderPip();
     renderMain();
-  } else {
-    const v =
-      document.querySelector('#vids .tile:not(.me):not(.novid) video') || document.querySelector('#vids .tile:not(.novid) video');
-    if (!v || !v.requestPictureInPicture) {
-      toast('このブラウザは小窓表示に対応していません（PCのChromeかEdgeがおすすめ）');
-      return;
-    }
-    v.requestPictureInPicture().catch(() => toast('小窓を開けませんでした'));
-  }
+  } else smallWindow();
 }
 async function joinCall(video, s = X, vc = V.vc) {
   if (s?.dm) {
@@ -7670,6 +7739,7 @@ async function joinCall(video, s = X, vc = V.vc) {
     C.re = {};
     C.pk = {};
     C.hold = {};
+    MINI.on = true;
     if (TOUCH) newTone();
     sayCv(s);
     const mt = C.local.getAudioTracks()[0];
@@ -7785,6 +7855,8 @@ function leaveCall() {
     } catch (e) {}
     pipWin = null;
   }
+  closeFloat();
+  syncMini();
   sayCv(s);
   s.prof.set(p => ({ ...p, inCall: false })).catch(() => {});
   renderSide();
@@ -7817,6 +7889,198 @@ async function toggleScreen() {
     if (C.screen) toggleScreen();
   };
   inCallView() && renderMain();
+}
+
+/* ---------- small call window ----------
+   Three ways to keep seeing a call, best first:
+   1. computers: a real window with buttons, on top of every app (openPip in calls)
+   2. phones whose browser allows it: a floating video, on top of other apps
+   3. everywhere: a small window inside this app, shown while the call screen is not open.
+   iPhones do not give apps opened from the home screen a floating video, so those use 3. */
+const MINI = { on: true, x: null, y: 76, right: true };
+try {
+  Object.assign(MINI, JSON.parse(localStorage.getItem('tamariba:mini') || '{}'), { on: true });
+} catch (e) {}
+const homeScreen = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
+
+function syncMini() {
+  const w = $('#mini');
+  const show = !!C.local && MINI.on && !pipWin && !PV.on && !inCallView();
+  if (!show) {
+    if (!w.hidden) {
+      w.hidden = true;
+      w.innerHTML = '';
+    }
+    return;
+  }
+  if (!w.firstChild)
+    w.innerHTML =
+      '<div class="mvs"></div><div class="mbar"><button data-act="mic" aria-label="マイクの切り替え"></button><button data-act="miniOff" aria-label="小窓をしまう">×</button></div>';
+  w.hidden = false;
+  const v = w.querySelector('.mvs');
+  fillTiles(v, document, true);
+  v.classList.toggle('many', v.children.length > 3);
+  const t = C.local.getAudioTracks()[0],
+    b = w.querySelector('[data-act=mic]'),
+    off = !!t && !t.enabled;
+  if (b.textContent !== (off ? 'マイクOFF' : 'マイクON')) b.textContent = off ? 'マイクOFF' : 'マイクON';
+  b.classList.toggle('off', off);
+  if (!MINI.drag) placeMini();
+}
+function placeMini() {
+  const w = $('#mini'),
+    top = Math.max(8, Math.min(MINI.y, innerHeight - w.offsetHeight - 8));
+  w.style.top = top + 'px';
+  w.style.left = (MINI.right ? innerWidth - w.offsetWidth - 8 : 8) + 'px';
+}
+setInterval(syncMini, 400);
+addEventListener('resize', () => !$('#mini').hidden && placeMini());
+
+/* drag it anywhere; it settles at the nearer side. A tap without moving opens the call screen. */
+{
+  const w = $('#mini');
+  let p = null;
+  w.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    const r = w.getBoundingClientRect();
+    p = { id: e.pointerId, x: e.clientX, y: e.clientY, l: r.left, t: r.top, moved: false };
+    w.setPointerCapture(e.pointerId);
+  });
+  w.addEventListener('pointermove', e => {
+    if (!p || p.id !== e.pointerId) return;
+    const dx = e.clientX - p.x,
+      dy = e.clientY - p.y;
+    if (!p.moved && Math.hypot(dx, dy) < 7) return;
+    p.moved = MINI.drag = true;
+    w.style.left = p.l + dx + 'px';
+    w.style.top = p.t + dy + 'px';
+  });
+  const end = e => {
+    if (!p || p.id !== e.pointerId) return;
+    const moved = p.moved;
+    p = null;
+    MINI.drag = false;
+    if (moved) {
+      const r = w.getBoundingClientRect();
+      MINI.right = r.left + r.width / 2 > innerWidth / 2;
+      MINI.y = Math.round(r.top);
+      placeMini();
+      try {
+        localStorage.setItem('tamariba:mini', JSON.stringify({ y: MINI.y, right: MINI.right }));
+      } catch (err) {}
+    } else if (e.type === 'pointerup' && C.srv && $('#play').hidden) open(ctxOfSrv(C.srv), 'call', C.vc);
+  };
+  w.addEventListener('pointerup', end);
+  w.addEventListener('pointercancel', end);
+}
+
+/* floating video for phones: a friend's picture, or a drawn card with names when nobody shows one */
+const PV = { on: false, el: null, card: null, timer: 0 };
+const canFloat = v =>
+  !!(document.pictureInPictureEnabled && v.requestPictureInPicture) || !!v.webkitSupportsPresentationMode?.('picture-in-picture');
+const friendPicture = () => {
+  for (const [u, s] of callList())
+    if (u !== 'me' && s?.getVideoTracks().some(t => t.readyState === 'live' && !t.muted)) return part(s, 'v');
+  return null;
+};
+function drawCard() {
+  const c = (PV.card = PV.card || Object.assign(document.createElement('canvas'), { width: 360, height: 270 })),
+    g = c.getContext('2d'),
+    l = callList().slice(0, 6),
+    many = l.length > 3,
+    h = 270 / Math.max(2, many ? Math.ceil(l.length / 2) : l.length);
+  g.fillStyle = '#123524';
+  g.fillRect(0, 0, 360, 270);
+  g.textBaseline = 'middle';
+  l.forEach(([u], i) => {
+    const x = many ? (i % 2) * 180 : 0,
+      y = h * (many ? i >> 1 : i) + h / 2,
+      r = Math.min(30, h * 0.36),
+      n = callName(u);
+    g.beginPath();
+    g.arc(x + 16 + r, y, r, 0, 7);
+    g.fillStyle = colorOf(whoOf(u));
+    g.fill();
+    if (C.talk[u]) {
+      g.lineWidth = 6;
+      g.strokeStyle = '#5be37d';
+      g.stroke();
+    }
+    g.fillStyle = '#fff';
+    g.font = `700 ${r}px sans-serif`;
+    g.textAlign = 'center';
+    g.fillText([...n][0] || '?', x + 16 + r, y + 1);
+    g.textAlign = 'left';
+    g.font = `700 ${many ? 20 : 26}px sans-serif`;
+    g.fillText(n, x + 28 + r * 2, y, (many ? 180 : 360) - 40 - r * 2);
+  });
+}
+function feedFloat() {
+  const v = PV.el,
+    f = friendPicture();
+  drawCard();
+  const s = f || (PV.stream = PV.stream || PV.card.captureStream(5));
+  if (v.srcObject !== s) {
+    v.srcObject = s;
+    v.play().catch(() => {});
+  }
+}
+async function openFloat() {
+  const v = (PV.el = PV.el || $('#pipv'));
+  if (!canFloat(v)) return false;
+  try {
+    v.muted = true;
+    feedFloat();
+    for (let i = 0; i < 20 && v.readyState < 2; i++) await new Promise(r => setTimeout(r, 75));
+    await v.play().catch(() => {});
+    if (v.requestPictureInPicture && document.pictureInPictureEnabled) await v.requestPictureInPicture();
+    else {
+      v.webkitSetPresentationMode('picture-in-picture');
+      await new Promise(r => setTimeout(r, 700));
+      if (v.webkitPresentationMode !== 'picture-in-picture') return false;
+    }
+  } catch (e) {
+    return false;
+  }
+  PV.on = true;
+  clearInterval(PV.timer);
+  PV.timer = setInterval(() => (C.local ? feedFloat() : closeFloat()), 250);
+  const gone = () => {
+    if (v.webkitPresentationMode === 'picture-in-picture') return;
+    PV.on = false;
+    clearInterval(PV.timer);
+  };
+  v.onleavepictureinpicture = gone;
+  v.onwebkitpresentationmodechanged = gone;
+  return true;
+}
+function closeFloat() {
+  PV.on = false;
+  clearInterval(PV.timer);
+  const v = PV.el;
+  if (!v) return;
+  if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+  else if (v.webkitPresentationMode === 'picture-in-picture') v.webkitSetPresentationMode('inline');
+  v.srcObject = null;
+}
+/* the button on phones */
+async function smallWindow() {
+  if (await openFloat()) {
+    toast('小窓を出しました。ほかのアプリに移っても見えます');
+    return;
+  }
+  MINI.on = true;
+  open(ctxOfSrv(C.srv), 'chat');
+  syncMini();
+  if (isIOS && homeScreen)
+    pop(
+      '小窓について',
+      `<p style="margin-top:0"><b>たまり場の中では、右上の小窓で通話を見られます。</b>指で好きな場所に動かせます。タップすると通話の画面に戻ります。</p>
+      <p>ほかのアプリやゲームの上に出す小窓は、<b>ホーム画面から開いたアプリでは、iPhone側が使えなくしています。</b>Safariで開くと使えることがあります。</p>
+      <ol style="padding-inline-start:20px"><li>先に、左下の●→「ほかの機種・引き継ぎ」で、あいことばを決める</li><li>Safariでたまり場を開き、番号とあいことばでログインする</li><li>通話に入り、「その他」→「小窓で表示」を押す</li></ol>`,
+      'mini',
+    );
+  else toast('たまり場の中に小窓を出しました');
 }
 
 /* ---------- backup ----------
@@ -12109,7 +12373,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.23-9a';
+const APP_VER = '2026.12.23-9b';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -12763,7 +13027,11 @@ document.addEventListener('click', async e => {
     }
   } else if (a === 'screen') toggleScreen();
   else if (a === 'pip') openPip();
-  else if (a === 'micTest') {
+  else if (a === 'miniOff') {
+    MINI.on = false;
+    syncMini();
+    toast('小窓をしまいました。通話の「その他」→「小窓で表示」でまた出せます');
+  } else if (a === 'micTest') {
     if (C.test) {
       C.test.getTracks().forEach(t => t.stop());
       C.test = null;

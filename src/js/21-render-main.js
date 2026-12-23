@@ -312,7 +312,7 @@ function renderMain() {
       here = C.srv === cs && C.vc === V.vc;
     if (!here) {
       h = `${C.local ? `<div class="card">いまは「${esc(callTitle())}」で通話中です。ここに入ると、そちらからは抜けます。</div>` : ''}<div class="lead"><h2 style="color:var(--sun)">${vn}</h2><p>${others.length ? esc(others.map(u => nameOf(u)).join('、')) + (X.dm ? ' が待っています！' : ' が通話中！') : X.dm ? '通話を始めると、相手に呼び出し音が鳴ります。' : 'いまは誰も通話していません。'}</p><div class="row"><button class="go" data-act="joinCall">通話に入る（カメラ＋マイク）</button><button data-act="joinAudio" style="background:var(--band2);color:#fff4ea">声だけで入る</button></div></div>
-      <details class="dvb" id="dvb" ${V.dv ? 'open' : ''}><summary>音の設定・マイクのテスト</summary><div class="card" id="devs"></div></details><p class="mute">パソコンのChromeかEdgeなら、通話中に「その他」→「ゲーム中は小窓で表示」で、ゲームの上に小さな通話画面を出せます。カメラありは5〜6人くらいまで、それより多いときは「声だけ」がおすすめです。</p>`;
+      <details class="dvb" id="dvb" ${V.dv ? 'open' : ''}><summary>音の設定・マイクのテスト</summary><div class="card" id="devs"></div></details><p class="mute">${TOUCH ? '通話中にチャットやミニゲームを開くと、小窓で顔が見えます。' : 'パソコンのChromeかEdgeなら、通話中に「その他」→「ゲーム中は小窓で表示」で、ゲームの上に小さな通話画面を出せます。'}カメラありは5〜6人くらいまで、それより多いときは「声だけ」がおすすめです。</p>`;
     } else {
       const mic = C.local.getAudioTracks()[0],
         cam = C.local.getVideoTracks()[0];
@@ -331,7 +331,7 @@ function renderMain() {
         V.cm
           ? `<div class="cmore"><div id="vols" style="flex-basis:100%">${volHTML()}</div>${cam && TOUCH ? `<button data-act="flip">${C.face === 'user' ? '外カメにする' : 'インカメにする'}</button>` : ''}
       ${cam && navigator.mediaDevices?.getDisplayMedia ? `<button data-act="screen">${C.screen ? '画面共有をやめる' : 'ゲーム画面を共有'}</button>` : ''}
-      <button data-act="pip">${pipWin ? '小窓を表示中' : 'ゲーム中は小窓で表示'}</button><button data-act="gather">${X.dm ? 'もう一度呼ぶ' : 'みんなを呼ぶ'}</button><button data-act="rejoin">つなぎ直す</button></div>`
+      <button data-act="pip">${pipWin ? '小窓を表示中' : window.documentPictureInPicture ? 'ゲーム中は小窓で表示' : '小窓で表示'}</button><button data-act="gather">${X.dm ? 'もう一度呼ぶ' : 'みんなを呼ぶ'}</button><button data-act="rejoin">つなぎ直す</button></div>`
           : ''
       }</div><details class="dvb" id="dvb" ${V.dv ? 'open' : ''}><summary>音の設定・声が聞こえないとき</summary><div class="card" id="devs"></div></details>`;
     }

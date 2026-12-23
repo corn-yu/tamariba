@@ -3200,3 +3200,78 @@ aside {
   color: var(--acc);
   border: 2px solid var(--line);
 }
+
+/* small call window inside the app */
+#mini {
+  position: fixed;
+  z-index: 75;
+  width: 132px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--band);
+  box-shadow: 0 6px 22px #0007;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+#mini[hidden] {
+  display: none;
+}
+#mini .mvs {
+  display: grid;
+  gap: 3px;
+  padding: 3px;
+  max-height: 46vh;
+  overflow: hidden;
+}
+#mini .mvs.many {
+  grid-template-columns: 1fr 1fr;
+}
+#mini .tile {
+  min-height: 0;
+  aspect-ratio: 4/3;
+  border-radius: 10px;
+}
+#mini .tile.me:not(:only-child) {
+  display: none;
+}
+#mini .tile b {
+  width: 40px;
+  height: 40px;
+  font-size: 18px;
+}
+#mini .tile span {
+  font-size: 11px;
+  left: 3px;
+  bottom: 3px;
+  padding: 0 7px;
+}
+#mini .mbar {
+  display: flex;
+  gap: 3px;
+  padding: 0 3px 3px;
+}
+#mini .mbar button {
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: var(--b3);
+  color: #fff4ea;
+  font-size: 12px;
+}
+#mini .mbar button:first-child {
+  flex: 1;
+}
+#mini .mbar button.off {
+  background: #6a6370;
+}
+#pipv {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: 2px;
+  height: 2px;
+  opacity: 0.01;
+  pointer-events: none;
+}

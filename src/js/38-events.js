@@ -481,7 +481,11 @@ document.addEventListener('click', async e => {
     }
   } else if (a === 'screen') toggleScreen();
   else if (a === 'pip') openPip();
-  else if (a === 'micTest') {
+  else if (a === 'miniOff') {
+    MINI.on = false;
+    syncMini();
+    toast('小窓をしまいました。通話の「その他」→「小窓で表示」でまた出せます');
+  } else if (a === 'micTest') {
     if (C.test) {
       C.test.getTracks().forEach(t => t.stop());
       C.test = null;
