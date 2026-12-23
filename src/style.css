@@ -614,6 +614,7 @@ main {
 }
 .stamps {
   display: flex;
+  align-items: center;
   gap: 6px;
   overflow-x: auto;
   padding: 0 12px 8px;
@@ -1287,8 +1288,22 @@ body.shake .app {
 .stamps .sb {
   border: 0;
   padding: 0;
-  width: 48px;
+  width: 72px;
   min-height: 44px;
+}
+.stamps .sb svg {
+  width: 48px;
+  margin: 0 auto;
+}
+.stn {
+  display: block;
+  text-align: center;
+  font-weight: 700;
+  font-family: 'Zen Maru Gothic', sans-serif;
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .coin {
   font:

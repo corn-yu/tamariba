@@ -844,7 +844,10 @@ function funHTML(v) {
 const trayHTML = () =>
   `${Object.keys(ST)
     .filter(has)
-    .map(k => `<button class="sb" data-act="stamp2" data-id="${k}" aria-label="${esc(ST[k][1])}">${art(k, false)}</button>`)
+    .map(
+      k =>
+        `<button class="sb" data-act="stamp2" data-id="${k}" aria-label="${esc(ST[k][1])}">${art(k, false)}<small class="stn">${esc(ST[k][1])}</small></button>`,
+    )
     .join('')}${Object.keys(FX)
     .filter(has)
     .map(k => `<button data-act="useFx" data-id="${k}">${FX[k][0]} ×${G().items[k]}</button>`)

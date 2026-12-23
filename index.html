@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.24-2' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.24-3' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -628,6 +628,7 @@ main {
 }
 .stamps {
   display: flex;
+  align-items: center;
   gap: 6px;
   overflow-x: auto;
   padding: 0 12px 8px;
@@ -1301,8 +1302,22 @@ body.shake .app {
 .stamps .sb {
   border: 0;
   padding: 0;
-  width: 48px;
+  width: 72px;
   min-height: 44px;
+}
+.stamps .sb svg {
+  width: 48px;
+  margin: 0 auto;
+}
+.stn {
+  display: block;
+  text-align: center;
+  font-weight: 700;
+  font-family: 'Zen Maru Gothic', sans-serif;
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--ink);
+  overflow-wrap: anywhere;
 }
 .coin {
   font:
@@ -7531,7 +7546,8 @@ function msgHTML(m, prev) {
   } else if (m.kind === 'file') body = fileHTML(m);
   else if (m.kind === 'letter') body = letHTML(m);
   else if (m.kind === 'game') body = gameMsg(m);
-  else if (m.kind === 'stamp' && ST[m.sid]) body = `<span class="sti">${art(m.sid)}</span>`;
+  else if (m.kind === 'stamp' && ST[m.sid])
+    body = `<span class="sti">${art(m.sid)}</span>`;
   else
     body = `<span class="bub ${m.big === 1 && m.kind === 'text' ? 'bigm ' : ''}${m.kind === 'stamp' ? 'stamp' : m.kind === 'pick' || m.kind === 'fx' ? 'pick' : eqOf(m.by).b}">${isTx(m.tx) ? moveText(m) : richText(m)}</span>`;
   const agg = {};
@@ -11545,7 +11561,10 @@ function funHTML(v) {
 const trayHTML = () =>
   `${Object.keys(ST)
     .filter(has)
-    .map(k => `<button class="sb" data-act="stamp2" data-id="${k}" aria-label="${esc(ST[k][1])}">${art(k, false)}</button>`)
+    .map(
+      k =>
+        `<button class="sb" data-act="stamp2" data-id="${k}" aria-label="${esc(ST[k][1])}">${art(k, false)}<small class="stn">${esc(ST[k][1])}</small></button>`,
+    )
     .join('')}${Object.keys(FX)
     .filter(has)
     .map(k => `<button data-act="useFx" data-id="${k}">${FX[k][0]} ×${G().items[k]}</button>`)
@@ -15575,7 +15594,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.24-2';
+const APP_VER = '2026.12.24-3';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
