@@ -38,7 +38,22 @@ const BASE = [
   { id: 'boshu', name: 'ゲーム募集' },
   { id: 'meibamen', name: '名場面' },
 ];
-const COLS = ['meta', 'pet', 'pins', 'chans', 'msgs', 'plans', 'polls', 'reads', 'scores', 'raid', 'shop', 'buys', 'cups'],
+const COLS = [
+    'meta',
+    'pet',
+    'pins',
+    'chans',
+    'msgs',
+    'plans',
+    'polls',
+    'reads',
+    'scores',
+    'raid',
+    'shop',
+    'buys',
+    'cups',
+    'plays',
+  ],
   OWN = ['react', 'rsvp', 'done', 'votes'];
 const COLORS = ['#ff4f6d', '#ff8a3c', '#e0b400', '#3cb371', '#2bb0c8', '#5b7cff', '#a05bff', '#e05bb5'];
 
@@ -111,6 +126,7 @@ const blank = () => ({
   shop: {},
   buys: {},
   cups: {},
+  plays: {},
   chans: {},
   msgs: {},
   plans: {},

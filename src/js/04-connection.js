@@ -521,6 +521,7 @@ async function connect(s) {
       }
       if (
         !COLS.includes(d.col) ||
+        (d.col === 'plays' && !okPlays(c.userId, d.item)) ||
         (d.col === 'cups' && !okCups(s, c.userId, d.item)) ||
         (['shop', 'buys'].includes(d.col) && !okStall(s, c.userId, d.col, d.item)) ||
         (['scores', 'raid'].includes(d.col) && d.item?.by !== c.userId) ||

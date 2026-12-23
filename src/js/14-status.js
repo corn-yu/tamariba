@@ -26,9 +26,10 @@ function staPop() {
     'sta',
   );
 }
-function setSta(k) {
+function setSta(k, text) {
   plSta(k);
-  P.st = k ? { k, t: ($('#staT')?.value || '').trim().slice(0, 20), u: Date.now() + 3 * 3600e3 } : null;
+  P.st = k ? { k, t: (text ?? $('#staT')?.value ?? '').trim().slice(0, 20), u: Date.now() + 3 * 3600e3 } : null;
+  P.pln = k === 'game' ? P.st.t : '';
   P.stU = Date.now();
   saveP();
   shareProf(true);

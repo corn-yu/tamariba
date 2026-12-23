@@ -3789,3 +3789,42 @@ aside .nm_lv45 {
   content-visibility: auto;
   contain-intrinsic-size: auto 230px;
 }
+
+/* log of games */
+.gb {
+  margin: 10px 0;
+}
+.wk7 {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  align-items: end;
+  margin-top: 12px;
+}
+.wk7 > div {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  min-height: 118px;
+}
+.wk7 i {
+  order: 1;
+  width: 70%;
+  max-width: 46px;
+  border-radius: 6px 6px 0 0;
+  background: var(--sun);
+}
+.wk7 small {
+  order: 0;
+  font-size: 11px;
+}
+.wk7 span {
+  order: 2;
+  font-size: 12px;
+}
+.stp {
+  padding-inline-start: 1.4em;
+}
+.stp li {
+  margin: 6px 0;
+}

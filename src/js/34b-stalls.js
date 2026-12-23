@@ -527,7 +527,7 @@ function okStall(s, uid, col, it) {
 
 /* a copy passed on by somebody else never replaces what this device knows about its own stall and answers */
 const minePast = (x, col, it) =>
-  ['shop', 'buys', 'cups'].includes(col) && !!it && it.by === me && !!x.D[col][it.id] && !(col !== 'buys' && it.deleted);
+  ['shop', 'buys', 'cups', 'plays'].includes(col) && !!it && it.by === me && !!x.D[col][it.id] && !(col !== 'buys' && it.deleted);
 
 /* --- screens --- */
 const pic = l =>

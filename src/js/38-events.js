@@ -482,7 +482,18 @@ document.addEventListener('click', async e => {
   } else if (a === 'screen') toggleScreen();
   else if (a === 'pip') openPip();
   else if (a === 'crack') crack();
-  else if (a === 'bigTx') {
+  else if (/^hp(On|Stop|Add|Off)$/.test(a)) helpAct(a, id);
+  else if (a === 'lgV') {
+    V.lgAll = !!b.dataset.v;
+    renderMain();
+  } else if (a === 'lgGo') open(FUN, 'log');
+  else if (a === 'gmNew') gameStartPop();
+  else if (a === 'gmPick') $('#gmN').value = b.dataset.v;
+  else if (a === 'gshSet') {
+    setShare(b.dataset.v === '1');
+    popX();
+    if (X.fun) renderMain();
+  } else if (a === 'bigTx') {
     V.big = !V.big;
     b.textContent = V.big ? 'でっか文字：ON' : 'でっか文字';
   } else if (a === 'plGo') {

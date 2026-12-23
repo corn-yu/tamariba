@@ -55,7 +55,7 @@ const PL_CAP = 240, // minutes a day that give points
 let plAt = 0;
 const gaming = () => {
   const s = staOf(me);
-  return s && s.k === 'game' ? s : null;
+  return s && s.k === 'game' && !P.st.auto ? s : null;
 };
 function plAdd(ms, byHand) {
   if (!(ms > 0)) return;
@@ -91,13 +91,15 @@ function plTick() {
   if (P.pl0 && P.pld === P.dev) {
     // the status keeps the time by the clock, so it goes on while the app is closed; only on the device where it was set
     const end = Math.min(now, P.pl1 || now);
-    plAdd(Math.min(3 * 36e5, end - P.pl0));
+    const ran = Math.max(0, Math.min(3 * 36e5, end - P.pl0));
+    if (P.pln) logAdd('s' + P.dev, gId('', P.pln), P.pln, ran / 1000);
+    plAdd(ran);
     P.pl0 = now < (P.pl1 || 0) && gaming() ? now : 0;
     if (!P.pl0) saveP();
     return;
   }
   if (!last || now - last > 9e4) return;
-  const call = !TOUCH && C.local && callPeers().length && (document.hidden || !document.hasFocus()),
+  const call = !TOUCH && !helpOk() && C.local && callPeers().length && (document.hidden || !document.hasFocus()),
     inner = X === FUN && V.view === 'games' && !document.hidden && !!document.querySelector('#solo canvas, #main canvas');
   // a cup timed by hand is settled when it is stopped
   const hand = [...S.values()].some(x => cupsOf(x).some(c => c.k === 'play' && entOf(x, c, me)?.on));
@@ -115,12 +117,12 @@ function plSta(k) {
 function playCard() {
   const g = G(),
     n = g.d?.pl || 0,
-    on = (!!P.pl0 && P.pld === P.dev) || (!TOUCH && C.local && callPeers().length);
+    on = (!!P.pl0 && P.pld === P.dev) || (helpOk() && HP.now) || (!TOUCH && C.local && callPeers().length);
   return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">ゲームのプレイ時間</h3>${on ? '<span class="cd">計測中</span>' : ''}</div><p style="margin:8px 0 4px"><b style="font-size:22px">きょう ${mins(n)}</b>　<span class="mute">合計 ${mins(g.c.play || 0)}</span></p><div class="meter"><i style="width:${Math.min(100, (n / PL_CAP) * 100)}%"></i></div><p class="mute" style="margin:4px 0 10px">${PL_PER}分ごとに2pt。1日${PL_CAP / 60}時間まで（${(PL_CAP / PL_PER) * 2}pt）。</p>${
     gaming()
       ? '<button class="end2" data-act="plGo" data-v="">ゲーム中をやめる</button>'
-      : '<button class="go" data-act="plGo" data-v="game">「ゲーム中」にして測る</button>'
-  }<p class="mute" style="margin-bottom:0">自動で測るのは、①「ゲーム中」にしている間（アプリを閉じていても、3時間まで）、②パソコンで、だれかと通話しながら別の画面を出している間、③ここのミニゲーム です。どのゲームを開いたかまでは、アプリからは見えません。</p></div>`;
+      : '<button class="go" data-act="gmNew">ゲームを始める</button>'
+  }<button data-act="lgGo" style="margin-inline-start:8px">ゲーム記録を見る</button><p class="mute" style="margin-bottom:0">パソコンは、補助アプリを入れるとどのゲームも自動で測れます（「ゲーム記録」から）。</p></div>`;
 }
 
 /* --- one kind of points: what used to count only for the ranking is paid out like everything else --- */

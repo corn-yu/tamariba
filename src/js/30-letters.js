@@ -674,6 +674,7 @@ const FUN = {
 const TABS = [
   ['goals', '目標', '◎'],
   ['titles', '称号', '♛'],
+  ['log', 'ゲーム記録', '◷'],
   ['games', 'ミニゲーム', '▶'],
   ['cups', '大会', '★'],
   ['shop', 'ショップ', '¥'],
@@ -725,6 +726,7 @@ function funHTML(v) {
   if (v === 'games') return gamesHTML();
   if (v === 'cups') return cupsHTML();
   if (v === 'titles') return titlesHTML();
+  if (v === 'log') return logHTML();
   if (v === 'mem') return memHTML();
   if (v === 'shop')
     return `<div class="lead row" style="justify-content:space-between"><span>使えるpt</span>${coin(g.bal)}</div>
