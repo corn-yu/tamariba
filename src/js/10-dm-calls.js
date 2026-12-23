@@ -9,11 +9,24 @@ function ringShow(html, sec) {
   r.hidden = false;
   clearTimeout(r.t);
   clearInterval(ringT);
-  let n = 0;
-  beep(523, 3);
+  let n = 0,
+    song = !!muOfId(MU.call);
+  if (song)
+    muRing('call').then(ok => {
+      song = ok;
+      if (!ok) beep(523, 3);
+      else if (r.hidden) muHush();
+    });
+  else beep(523, 3);
+  clearInterval(r.w);
+  r.w = setInterval(() => {
+    if (!r.hidden) return;
+    clearInterval(r.w);
+    if (muRk === 'call') muHush();
+  }, 200);
   ringT = setInterval(() => {
     if (r.hidden || ++n > sec / 3) return clearInterval(ringT);
-    beep(523, 3);
+    if (!song) beep(523, 3);
   }, 3000);
   r.t = setTimeout(() => (r.hidden = true), sec * 1000);
 }

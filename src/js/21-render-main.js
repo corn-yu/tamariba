@@ -303,7 +303,10 @@ function renderMain() {
     V.ch = ch.id;
     const n = nextPlan();
     m.innerHTML =
-      head('# ' + esc(ch.name), HB) +
+      head(
+        '# ' + esc(ch.name),
+        `<button class="belq2" data-act="evPop" aria-label="みんなを呼ぶ"><span>みんなを</span>呼ぶ</button>` + HB,
+      ) +
       `<div id="next" ${n ? '' : 'hidden'}>${n ? `次の約束 <b>${esc(fmt(n.ts))}</b> ${esc(str(n.title, 80))} <span class="cd">${esc(until(n.ts))}</span>` : ''}</div>
     ${!P.notif && P.notifAsk !== false && canNotif() ? `<div class="row" style="background:var(--sun);color:var(--band);padding:8px 16px;font-size:14px"><b style="flex:1 1 200px">通知をオンにすると、ゲーム中でも新しいメッセージに気づけます</b><button class="go" data-act="notif" style="min-height:36px">通知をオン</button><button data-act="notifLater" style="min-height:36px;background:transparent">あとで</button></div>` : ''}<div id="pins" hidden></div><div id="msgs"></div><div class="typing" id="typing"></div>` +
       sendForm('#' + esc(ch.name) + ' へのメッセージ');

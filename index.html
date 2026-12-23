@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -3842,11 +3842,86 @@ aside .nm_lv45 {
 .stp li {
   margin: 6px 0;
 }
+
+/* calling a whole hangout, and your own music */
+.belq2 {
+  background: var(--sun);
+  color: #2a1730;
+  font-weight: 800;
+}
+@media (max-width: 700px) {
+  .belq2 span {
+    display: none;
+  }
+}
+.munow {
+  margin: 14px 0;
+  text-align: center;
+}
+.munow > b {
+  display: block;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.munow .row {
+  justify-content: center;
+}
+.muc {
+  display: block;
+  padding: 6px 0;
+}
+.muc input {
+  width: auto;
+  display: inline-block;
+  min-height: 0;
+  margin-right: 8px;
+}
+.mul > div {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.mul > div button:first-child {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.mul .on button:first-child {
+  outline: 2px solid var(--acc);
+}
+#muBox {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+#muBar {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+}
+#muBar button {
+  background: #ffffff1f;
+  color: #fff4ea;
+  min-height: 36px;
+  padding: 4px 10px;
+}
+#muBar button:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}
 </style>
 </head>
 <body>
 <div class="app">
-  <aside><nav id="sw" aria-label="チャットとあそび場の切り替え"></nav><nav id="rail" aria-label="たまり場の切り替え"></nav><div id="side"></div></aside>
+  <aside><nav id="sw" aria-label="チャットとあそび場の切り替え"></nav><nav id="rail" aria-label="たまり場の切り替え"></nav><div id="side"></div><div id="muBox"></div></aside>
   <main id="main"></main>
 </div>
 <div id="setup" hidden></div>
@@ -4987,7 +5062,7 @@ async function connect(s) {
       setTimeout(() => document.body.classList.remove('shake'), 1100);
     }
   });
-  if (s.pair) A.bell.onMessage((d, c) => onBell(s, d, c));
+  A.bell.onMessage((d, c) => (s.pair ? onBell(s, d, c) : onBellAll(s, d, c)));
   if (s.pair)
     A.gather.onMessage((d, c) => {
       if (c.userId !== s.pair || P.block.includes(c.userId) || C.srv === s) return;
@@ -5728,11 +5803,24 @@ function ringShow(html, sec) {
   r.hidden = false;
   clearTimeout(r.t);
   clearInterval(ringT);
-  let n = 0;
-  beep(523, 3);
+  let n = 0,
+    song = !!muOfId(MU.call);
+  if (song)
+    muRing('call').then(ok => {
+      song = ok;
+      if (!ok) beep(523, 3);
+      else if (r.hidden) muHush();
+    });
+  else beep(523, 3);
+  clearInterval(r.w);
+  r.w = setInterval(() => {
+    if (!r.hidden) return;
+    clearInterval(r.w);
+    if (muRk === 'call') muHush();
+  }, 200);
   ringT = setInterval(() => {
     if (r.hidden || ++n > sec / 3) return clearInterval(ringT);
-    beep(523, 3);
+    if (!song) beep(523, 3);
   }, 3000);
   r.t = setTimeout(() => (r.hidden = true), sec * 1000);
 }
@@ -5790,6 +5878,7 @@ async function bellGo(loop) {
     x = X,
     text = str($('#belTx')?.value || '', 40).trim();
   if (bellOut) bellStop();
+  evStop();
   if (P.fnb?.[u]) {
     toast(nameOf(u) + ' は呼び出しをオフにしています');
     return;
@@ -5948,24 +6037,36 @@ function bellSound() {
   } catch (e) {}
   navigator.vibrate?.([400, 150, 400]);
 }
-function bellShow(u, id, loop, text) {
-  bellIn = { id, u, loop, at: Date.now() };
+function bellShow(u, id, loop, text, s, vc) {
+  bellIn = { id, u, loop, at: Date.now(), s, vc };
   const e = $('#bell');
-  e.innerHTML = `<div class="belb"><div class="beli" style="background:${colorOf(u)}">${esc([...nameOf(u)][0] || '?')}</div><h2>${esc(nameOf(u))}</h2><p>が呼んでいます！${text ? '<br>「' + esc(text) + '」' : ''}</p>
-    <button class="belx" data-act="bellOff">${loop ? '止める' : '閉じる'}</button><button data-act="bellChat">チャットを開く</button></div>`;
+  e.innerHTML = `<div class="belb"><div class="beli" style="background:${colorOf(u)}">${esc([...nameOf(u, s)][0] || '?')}</div><h2>${esc(nameOf(u, s))}</h2><p>${s ? `が「${esc(s.info.title)}」のみんなを呼んでいます！` : 'が呼んでいます！'}${text ? '<br>「' + esc(text) + '」' : ''}</p>
+    <button class="belx" data-act="bellOff">${loop ? '止める' : '閉じる'}</button>${vc ? '<button class="go" data-act="bellJoin" style="margin-bottom:12px">通話に入る</button>' : ''}<button data-act="bellChat">チャットを開く</button></div>`;
   e.hidden = false;
   e.classList.toggle('loop', loop);
   clearInterval(bellSnd);
-  bellSound();
+  let song = !!muOfId(MU.bell);
+  if (song)
+    muRing('bell').then(ok => {
+      song = ok;
+      if (bellIn?.id !== id) ok && muHush();
+      else if (!ok) bellSound();
+    });
+  else bellSound();
+  navigator.vibrate?.([400, 150, 400]);
   bellSnd = setInterval(() => {
     if (!bellIn) return;
     const n = Date.now() - bellIn.at;
     if (loop ? n > BELL_MAX : n > 15e3) return bellHide();
-    if (loop || n < 3e3) bellSound();
+    if (song) {
+      if (!loop && n > 8e3 && muRk === 'bell') muHush();
+      if (loop) navigator.vibrate?.([400, 150, 400]);
+    } else if (loop || n < 3e3) bellSound();
   }, 1500);
 }
 function bellHide() {
   bellIn = null;
+  if (muRk === 'bell') muHush();
   clearInterval(bellSnd);
   navigator.vibrate?.(0);
   $('#bell').hidden = true;
@@ -5976,6 +6077,7 @@ function bellDrop(id) {
   bellDone.set(id, Date.now());
   if (bellIn?.id === id) bellOff();
   for (const [u, s] of FR) if (s.online?.size) bellTo(u, { k: 'stop', id });
+  for (const s of S.values()) evTell(s, { k: 'stop', id });
 }
 /* stopped by the one who is called */
 function bellOff(chat) {
@@ -5983,13 +6085,21 @@ function bellOff(chat) {
   if (!i) return;
   bellHide();
   bellDone.set(i.id, Date.now());
+  if (i.s) {
+    bellDone.set('ev' + i.u, Date.now());
+    evTell(i.s, { k: 'stop', id: i.id });
+    if (chat) open(i.s, 'chat', homeCh(i.s));
+    return i;
+  }
   if (i.loop) bellDone.set(i.u, Date.now());
   bellTo(i.u, { k: i.loop ? 'stop' : 'got', id: i.id });
   if (chat) open(getDM(i.u, true), 'chat', 'dm');
 }
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && bellIn) bellTo(bellIn.u, { k: 'got', id: bellIn.id });
+  if (!document.hidden && bellIn)
+    bellIn.s ? evTell(bellIn.s, { k: 'got', id: bellIn.id }, bellIn.u) : bellTo(bellIn.u, { k: 'got', id: bellIn.id });
 });
+addEventListener('pagehide', () => evOut?.loop && evTell(evOut.s, { k: 'stop', id: evOut.id }));
 addEventListener('pagehide', () => bellOut?.loop && bellTo(bellOut.u, { k: 'stop', id: bellOut.id }));
 /* tell friends whether they may call us like this */
 function shareBell() {
@@ -6006,6 +6116,189 @@ setInterval(() => {
     }
   }
 }, 5000);
+
+/* ---------- calling a whole hangout ----------
+   The same two ways as for one friend, but for every member: directly when they have the app open, by notification when they do not.
+   Each member stops it for themselves; the caller can stop it for all. */
+const EV_MAX = 60e3,
+  EV_REST = 30e3;
+let evOut = null; // {id, s, vc, loop, x, t, u: {member: {got, stop, push, at}}}
+const evLast = new Map(); // hangout -> when we last called
+
+/* everyone who may be called: not removed, has not muted this hangout, is not in that call already */
+function evWho(s, vc) {
+  const ch = homeCh(s),
+    inn = vc ? inCallUsers(s, vc) : [];
+  return Object.keys(s.D.people)
+    .filter(u => u !== me && !isBan(s, u) && !P.block.includes(u) && !cleanMu(s.D.people[u]?.mu).includes(ch) && !inn.includes(u))
+    .slice(0, 100);
+}
+function evPop(s = X, vc = '') {
+  if (!s || s.dm || s.pair || s.fun || s.home) return;
+  V.evs = s.info.code;
+  pop(
+    'みんなを呼ぶ',
+    `<p class="mute" style="margin-top:0">「${esc(s.info.title)}」の全員に知らせます。${vc ? `「${esc(vcName(s, vc))}」に入るボタンも出ます。` : ''}アプリを閉じている人には、スマホやパソコンの通知で届きます。</p>
+    <label class="fl2">ひとこと（なくてもOK）<input id="belTx" maxlength="40" placeholder="例：いまからゲームやろ！" autocomplete="off"></label>
+    <button class="wb go" data-act="evGo" data-id="${esc(vc)}">でっかい通知を1回</button><p class="mute" style="margin:4px 2px 14px">みんなの画面いっぱいに出ます。</p>
+    <button class="wb" data-act="evGo" data-v="1" data-id="${esc(vc)}">止めるまで鳴らす</button><p class="mute" style="margin:4px 2px 0">一人ずつ、自分で止めるまで鳴ります（最長1分）。</p>`,
+    'bell',
+  );
+}
+function evGo(loop, vc) {
+  const s = S.get(V.evs);
+  if (!s) return;
+  const text = str($('#belTx')?.value || '', 40).trim(),
+    wait = EV_REST - (Date.now() - (evLast.get(s.info.code) || 0));
+  if (wait > 0) {
+    toast(`さっき呼んだばかりです。あと${Math.ceil(wait / 1000)}秒待ってね`);
+    return;
+  }
+  const l = evWho(s, vc);
+  if (!l.length) {
+    toast('いま呼べる人がいません');
+    return;
+  }
+  popX();
+  bellStop();
+  evStop();
+  evLast.set(s.info.code, Date.now());
+  evOut = { id: rnd(10), s, vc, loop, x: text, t: Date.now(), u: Object.fromEntries(l.map(u => [u, {}])) };
+  post(
+    {
+      kind: 'system',
+      text: `${P.name} がみんなを呼びました${vc ? `（♪${vcName(s, vc)}）` : ''}${text ? '：' + text : ''}`,
+      ch: homeCh(s),
+      quiet: true,
+    },
+    s,
+  );
+  evTick();
+}
+const evTell = (s, d, uid) => {
+  const target = uid && peersOf(s, uid);
+  if (uid && !target.length) return;
+  s.A?.bell?.send(d, target ? { target } : undefined).catch(() => {});
+};
+async function evPush(o, u) {
+  const r = subOf(u, o.s);
+  if (!r) return;
+  const msg = {
+    f: me,
+    n: P.name,
+    s: o.s.info.code,
+    k: o.s.info.secret,
+    ch: homeCh(o.s),
+    i: o.id + '-' + Date.now().toString(36),
+    b: (o.x || (o.vc ? '通話に集合！' : '集合！')) + (o.vc ? `（♪${vcName(o.s, o.vc)}）` : ''),
+    bell: 1,
+    o: o.id,
+    loop: o.loop ? 1 : 0,
+    at: Date.now(),
+  };
+  const all = await Promise.all([r, ...(r.more || [])].map(q => pushTo(u, q, msg)));
+  if (all.some(c => c >= 200 && c < 300)) o.u[u].push = true;
+  if (evOut === o) evShow();
+}
+function evTick() {
+  const o = evOut;
+  if (!o) return;
+  const now = Date.now(),
+    l = Object.entries(o.u),
+    // the more people, the longer the pause between notifications
+    gap = Math.max(8e3, l.length * 1e3);
+  if (!S.has(o.s.info.code) || now - o.t > (o.loop ? EV_MAX : 12e3) || l.every(([, v]) => v.stop || (!o.loop && v.got))) {
+    evStop(true);
+    return;
+  }
+  for (const [u, v] of l) {
+    if (v.stop) continue;
+    const on = looking(u, o.s);
+    if (on && !v.got) evTell(o.s, { k: 'start', id: o.id, loop: o.loop ? 1 : 0, x: o.x, vc: o.vc || '' }, u);
+    if ((o.loop ? now - (v.at || 0) > gap : !v.at) && !(v.got && on === 2) && (on !== 2 || now - o.t > 3e3)) {
+      v.at = now;
+      evPush(o, u);
+    }
+  }
+  evShow();
+}
+setInterval(evTick, 1000);
+function evStop(say) {
+  const o = evOut;
+  if (!o) return;
+  evOut = null;
+  if (o.loop) evTell(o.s, { k: 'stop', id: o.id });
+  $('#bellOut').hidden = true;
+  if (!say) return;
+  const l = Object.values(o.u),
+    n = l.filter(v => v.got || v.stop).length,
+    p = l.filter(v => v.push && !v.got && !v.stop).length;
+  toast(
+    n || p
+      ? [n ? `${n}人が気づきました` : '', p ? `${p}人に通知を送りました` : ''].filter(Boolean).join('、')
+      : 'だれにも届きませんでした。みんなアプリを閉じていて、通知もオフのようです',
+  );
+}
+function evShow() {
+  const o = evOut,
+    e = $('#bellOut');
+  if (!o) return;
+  const l = Object.values(o.u),
+    n = l.filter(v => v.got || v.stop).length,
+    h = `<b>みんな</b><span>${l.length}人を呼んでいます${n ? `・${n}人が気づきました` : ''}</span>${o.loop ? '<button data-act="bellStop">止める</button>' : ''}`;
+  if (e.__h !== h) {
+    e.innerHTML = h;
+    e.__h = h;
+  }
+  e.hidden = false;
+}
+
+/* --- the ones who are called --- */
+function onBellAll(s, d, c) {
+  const u = c.userId;
+  if (!d || typeof d !== 'object' || !idOk(d.id)) return;
+  if (u === me || u === P.me) {
+    // stopped on another device of ours
+    if (d.k === 'stop' && bellIn?.id === d.id) {
+      bellDone.set(d.id, Date.now());
+      bellHide();
+    }
+    return;
+  }
+  if (isBan(s, u)) return;
+  if (d.k === 'start') {
+    if (P.block.includes(u)) return;
+    const vc = idOk(d.vc) && vchans(s).some(v => v.id === d.vc) ? d.vc : '';
+    if (bellIn?.id === d.id) {
+      if (!document.hidden) evTell(s, { k: 'got', id: d.id }, u);
+      return;
+    }
+    if (
+      bellDone.has(d.id) ||
+      P.nobell ||
+      isMu(s, homeCh(s)) ||
+      (vc && C.srv === s && C.vc === vc) ||
+      Date.now() - (bellDone.get('ev' + u) || 0) < BELL_REST
+    ) {
+      evTell(s, { k: 'stop', id: d.id }, u);
+      return;
+    }
+    if (bellIn) return; // one at a time; it is sent again
+    bellShow(u, d.id, d.loop === 1, str(d.x, 40), s, vc);
+    if (!document.hidden) evTell(s, { k: 'got', id: d.id }, u);
+  } else if (d.k === 'stop') {
+    if (bellIn?.id === d.id && bellIn.u === u) {
+      bellDone.set(d.id, Date.now());
+      bellHide();
+    } else if (evOut?.id === d.id && evOut.u[u]) {
+      evOut.u[u].stop = true;
+      evShow();
+    }
+  } else if (d.k === 'got' && evOut?.id === d.id && evOut.u[u]) {
+    evOut.u[u].got = true;
+    evShow();
+  }
+}
 
 /* ---------- volume for each person, sound effects ---------- */
 const volOf = k => {
@@ -6127,6 +6420,359 @@ function onSfx(s, d, uid) {
   sfxAt[uid] = Date.now();
   if ((P.vol?.[uid] ?? 100) > 0) sfx(d.k);
 }
+
+/* ---------- your own music ----------
+   Songs stay on this device: they are never sent to friends or put in the backup.
+   One player for the background music, another for the ringtones, so that a call can ring while the music waits. */
+const MU_KEY = 'tamariba:music',
+  MU_LIM = 80 * 1024 * 1024,
+  MU_MAX = 60;
+const MU = (() => {
+  let d = {};
+  try {
+    d = JSON.parse(localStorage[MU_KEY] || '{}') || {};
+  } catch (e) {}
+  return {
+    l: Array.isArray(d.l) ? d.l.filter(s => s && typeof s.id === 'string' && typeof s.n === 'string').slice(0, MU_MAX) : [],
+    v: Number.isFinite(d.v) ? Math.min(100, Math.max(0, d.v)) : 40, // volume of the background music
+    on: d.on === true,
+    now: d.now || '',
+    one: d.one === true, // repeat one song
+    sh: d.sh === true, // shuffle
+    inc: d.inc === true, // also during calls
+    call: d.call || '',
+    bell: d.bell || '',
+  };
+})();
+const muSave = () => {
+  try {
+    localStorage[MU_KEY] = JSON.stringify(MU);
+  } catch (e) {}
+};
+const muDb = (() => {
+  let p;
+  const run = (mode, fn) =>
+    (p =
+      p ||
+      new Promise((ok, no) => {
+        const r = indexedDB.open('tamariba-music', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('m');
+        r.onsuccess = () => ok(r.result);
+        r.onerror = () => {
+          p = null;
+          no(r.error);
+        };
+      })).then(
+      db =>
+        new Promise((ok, no) => {
+          const t = db.transaction('m', mode),
+            q = fn(t.objectStore('m'));
+          t.oncomplete = () => ok(q.result);
+          t.onerror = t.onabort = () => no(t.error);
+        }),
+    );
+  return {
+    get: k => run('readonly', s => s.get(k)),
+    put: (k, v) => run('readwrite', s => s.put(v, k)),
+    del: k => run('readwrite', s => s.delete(k)),
+  };
+})();
+const muUrl = {};
+async function muSrc(id) {
+  if (muUrl[id]) return muUrl[id];
+  const b = await muDb.get(id).catch(() => null);
+  return b ? (muUrl[id] = URL.createObjectURL(b)) : '';
+}
+const muOfId = id => MU.l.find(s => s.id === id);
+const mmss = n => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
+
+/* --- background music --- */
+const muP = new Audio(),
+  muR = new Audio();
+let muWait = false, // on, but quiet for the moment: a call, a ringtone
+  muTry = 0;
+muP.preload = muR.preload = 'auto';
+async function muPlay(id) {
+  const s = muOfId(id) || muOfId(MU.now) || MU.l[0];
+  if (!s) return;
+  const n = ++muTry,
+    u = await muSrc(s.id);
+  if (n !== muTry) return;
+  if (!u) {
+    toast('「' + s.n + '」がこの機械に見つかりません。もう一度入れてね');
+    MU.on = false;
+    muSave();
+    muDraw();
+    return;
+  }
+  if (muP.src !== u) muP.src = u;
+  MU.now = s.id;
+  MU.on = true;
+  muSave();
+  muP.volume = MU.v / 100;
+  muP.loop = MU.one || MU.l.length < 2;
+  if (!muBusy())
+    await muP.play().catch(() => {}); // refused before the first touch: tried again then
+  else muWait = true;
+  try {
+    if (navigator.mediaSession) navigator.mediaSession.metadata = new MediaMetadata({ title: s.n, artist: 'たまり場' });
+  } catch (e) {}
+  muDraw();
+}
+function muStop() {
+  muTry++;
+  MU.on = muWait = false;
+  muP.pause();
+  muSave();
+  muDraw();
+}
+function muNext(d = 1) {
+  const l = MU.l,
+    i = l.findIndex(s => s.id === MU.now);
+  if (!l.length) return;
+  let j = (i + d + l.length) % l.length;
+  if (MU.sh && l.length > 2)
+    do j = Math.floor(Math.random() * l.length);
+    while (j === i);
+  muP.currentTime = 0;
+  muPlay(l[j].id);
+}
+muP.addEventListener('ended', () => MU.on && muNext());
+muP.addEventListener('error', () => {
+  if (MU.on && muP.src) {
+    toast('この曲は再生できませんでした');
+    muStop();
+  }
+});
+const muBusy = () => (!MU.inc && !!C.local) || !muR.paused || !!bellIn;
+/* waits during calls and ringtones, and goes on afterwards */
+setInterval(() => {
+  if (!MU.on) return;
+  if (muBusy()) {
+    if (!muP.paused) {
+      muP.pause();
+      muWait = true;
+      muDraw();
+    }
+  } else if (muWait) {
+    muWait = false;
+    muP.play().catch(() => {});
+    muDraw();
+  }
+}, 500);
+/* browsers play sound only after a touch. The ringtone player is woken up then as well, so that it may ring later by itself. */
+const MU_HUSH = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+function muWake() {
+  if (MU.on && muP.paused && !muBusy()) muPlay(MU.now);
+  if ((MU.call || MU.bell) && !muR.src) {
+    muR.src = MU_HUSH;
+    muR.play().catch(() => {});
+  }
+}
+for (const t of ['pointerup', 'keydown']) addEventListener(t, muWake, { once: true });
+try {
+  navigator.mediaSession?.setActionHandler('nexttrack', () => muNext());
+  navigator.mediaSession?.setActionHandler('previoustrack', () => muNext(-1));
+} catch (e) {}
+
+/* --- ringtones: false when there is none or it may not play, then the usual sound is used --- */
+let muRn = 0;
+async function muRing(kind) {
+  const s = muOfId(MU[kind]),
+    n = ++muRn;
+  if (!s) return false;
+  try {
+    const u = await muSrc(s.id);
+    if (!u || n !== muRn) return false;
+    muR.src = u;
+    muR.loop = true;
+    muR.volume = 1;
+    muR.currentTime = s.at || 0;
+    await muR.play();
+    if (n !== muRn) {
+      if (!muRk) muR.pause();
+      return false;
+    }
+    muRk = kind;
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+let muRk = ''; // what is ringing: 'call', 'bell' or 'try'
+function muHush() {
+  muRn++;
+  muRk = '';
+  muR.pause();
+}
+
+/* --- adding songs --- */
+async function muAdd(files) {
+  let n = 0,
+    bad = '';
+  for (const f of files) {
+    if (MU.l.length >= MU_MAX) {
+      bad = `曲は${MU_MAX}曲までです`;
+      break;
+    }
+    if (f.size > MU_LIM) {
+      bad = `「${f.name}」は大きすぎます（1曲80MBまで）`;
+      continue;
+    }
+    const len = await muLen(f);
+    if (!len) {
+      bad = `「${f.name}」は、この機械では再生できない形式です`;
+      continue;
+    }
+    const id = rnd(10);
+    try {
+      await muDb.put(id, f);
+    } catch (e) {
+      bad = '保存する場所が足りません';
+      break;
+    }
+    MU.l.push({ id, n: f.name.replace(/\.[a-z0-9]{2,4}$/i, '').slice(0, 80) || '曲', d: Math.round(len), at: 0 });
+    n++;
+  }
+  if (n) navigator.storage?.persist?.().catch(() => {});
+  muSave();
+  muDraw();
+  toast([n ? `${n}曲入れました` : '', bad].filter(Boolean).join('。'));
+}
+const muLen = f =>
+  new Promise(ok => {
+    const a = new Audio(),
+      u = URL.createObjectURL(f),
+      end = v => {
+        clearTimeout(t);
+        a.removeAttribute('src');
+        URL.revokeObjectURL(u);
+        ok(v);
+      },
+      t = setTimeout(() => end(0), 15e3);
+    a.preload = 'metadata';
+    a.onloadedmetadata = () => end(Number.isFinite(a.duration) ? Math.max(1, a.duration) : 1);
+    a.onerror = () => end(0);
+    a.src = u;
+  });
+function muDel(id) {
+  const s = muOfId(id);
+  if (!s || !confirm(`「${s.n}」を消しますか？`)) return;
+  if (MU.now === id) {
+    muStop();
+    muP.removeAttribute('src');
+    MU.now = '';
+  }
+  for (const k of ['call', 'bell']) if (MU[k] === id) MU[k] = '';
+  MU.l = MU.l.filter(q => q.id !== id);
+  muDb.del(id).catch(() => {});
+  if (muUrl[id]) URL.revokeObjectURL(muUrl[id]);
+  delete muUrl[id];
+  muSave();
+  muDraw();
+}
+
+/* --- the card in the settings, and the line at the bottom of the side list --- */
+const muPick = (k, t) =>
+  `<label class="fl2">${t}<span class="row" style="flex-wrap:nowrap"><select data-muk="${k}" style="flex:1;min-width:0"><option value="">いつもの音</option>${MU.l.map(s => `<option value="${s.id}" ${MU[k] === s.id ? 'selected' : ''}>${esc(s.n)}</option>`).join('')}</select><button type="button" data-act="muTry" data-id="${k}" ${MU[k] ? '' : 'disabled'}>${muRk === 'try' && muTryK === k ? '止める' : '試す'}</button></span></label>${
+    MU[k]
+      ? `<label class="fl2">鳴り始めるところ <b>${mmss(muOfId(MU[k])?.at || 0)}</b><input type="range" min="0" max="${Math.max(1, (muOfId(MU[k])?.d || 1) - 5)}" value="${muOfId(MU[k])?.at || 0}" data-muat="${esc(MU[k])}"></label>`
+      : ''
+  }`;
+let muTryK = '';
+function musicCard() {
+  const s = muOfId(MU.now),
+    l = MU.l;
+  return `<div class="card" id="muCard"><h3>好きな音楽</h3><p class="mute" style="margin-top:0">自分の音楽ファイル（mp3・m4aなど）を入れて、アプリの中で流したり、着信の音にしたりできます。曲はこの機械にだけ保存され、友達には送られません。</p>
+  <button type="button" class="wb go" data-act="muAdd">＋ 曲を入れる</button><input type="file" id="muIn" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac" multiple hidden>
+  ${
+    l.length
+      ? `<div class="munow"><b>${s ? esc(s.n) : '曲を選んでね'}</b><div class="row"><button type="button" data-act="muPrev" aria-label="前の曲">⏮</button><button type="button" class="go" data-act="muTog">${MU.on ? '止める' : '流す'}</button><button type="button" data-act="muNext" aria-label="次の曲">⏭</button></div>
+    ${MU.on && muWait ? '<p class="mute">通話の間は、お休みしています</p>' : ''}</div>
+  ${isIOS ? '' : `<label class="fl2">流す音の大きさ<input type="range" min="0" max="100" step="5" value="${MU.v}" id="muVol"></label>`}
+  <label class="muc"><input type="checkbox" data-mub="one" ${MU.one ? 'checked' : ''}>同じ曲をくり返す</label><label class="muc"><input type="checkbox" data-mub="sh" ${MU.sh ? 'checked' : ''}>順番をまぜる</label><label class="muc"><input type="checkbox" data-mub="inc" ${MU.inc ? 'checked' : ''}>通話中も流す（イヤホンがおすすめ）</label>
+  <div class="mul">${l.map(q => `<div class="${q.id === MU.now && MU.on ? 'on' : ''}"><button type="button" data-act="muOne" data-id="${q.id}">${esc(q.n)}<span class="mute">${q.d ? mmss(q.d) : ''}</span></button><button type="button" data-act="muDel" data-id="${q.id}" aria-label="${esc(q.n)}を消す">×</button></div>`).join('')}</div>
+  <h3 style="margin-top:18px">着信の音</h3>${muPick('call', '通話がかかってきたとき')}${muPick('bell', '呼び出されたとき')}<p class="mute" style="margin-bottom:0">アプリを開いている間の音です。閉じているときの通知の音は、スマホやパソコンの決まりで変えられません。</p>`
+      : '<p class="mute" style="margin-bottom:0">SpotifyやApple Musicの中の曲は入れられません。ファイルとして持っている曲だけです。</p>'
+  }</div>`;
+}
+const muBar = () =>
+  MU.on && muOfId(MU.now)
+    ? `<div id="muBar"><button data-act="muOpen" title="音楽の設定">♪ ${esc(muOfId(MU.now).n)}</button><button data-act="muNext" aria-label="次の曲">⏭</button><button data-act="muTog">止める</button></div>`
+    : '';
+function muDraw() {
+  const c = $('#muCard');
+  if (c) c.outerHTML = musicCard();
+  $('#muBox').innerHTML = muBar();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-act^=mu]');
+  if (!b) return;
+  const a = b.dataset.act,
+    id = b.dataset.id;
+  if (a === 'muAdd') $('#muIn').click();
+  else if (a === 'muTog') MU.on ? muStop() : muPlay(MU.now);
+  else if (a === 'muNext') muNext();
+  else if (a === 'muPrev') muNext(-1);
+  else if (a === 'muOne') {
+    muP.currentTime = 0;
+    muPlay(id);
+  } else if (a === 'muDel') muDel(id);
+  else if (a === 'muOpen') {
+    foldsOpen.add('mu');
+    showAcct();
+    $('#acct [data-fold=mu]')?.scrollIntoView();
+  } else if (a === 'muTry') {
+    const same = muRk === 'try' && muTryK === id;
+    muHush();
+    muTryK = '';
+    if (same) muDraw();
+    else
+      muRing(id).then(ok => {
+        if (ok) {
+          muRk = 'try';
+          muTryK = id;
+          const n = muRn;
+          setTimeout(() => {
+            if (n !== muRn) return;
+            muHush();
+            muDraw();
+          }, 12e3);
+        } else toast('この曲は再生できませんでした');
+        muDraw();
+      });
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'muVol') {
+    MU.v = +t.value;
+    muP.volume = MU.v / 100;
+  } else if (t.dataset?.muat) t.parentElement.querySelector('b').textContent = mmss(+t.value);
+});
+document.addEventListener('change', e => {
+  const t = e.target,
+    k = t.dataset || {};
+  if (t.id === 'muIn') {
+    const f = [...t.files];
+    t.value = '';
+    if (f.length) muAdd(f);
+  } else if (t.id === 'muVol') muSave();
+  else if (k.muat) {
+    const s = muOfId(k.muat);
+    if (s) s.at = +t.value;
+    muSave();
+    if (muRk === 'try') muR.currentTime = +t.value;
+  } else if (k.muk === 'call' || k.muk === 'bell') {
+    MU[k.muk] = muOfId(t.value) ? t.value : '';
+    muSave();
+    muDraw();
+  } else if (['one', 'sh', 'inc'].includes(k.mub)) {
+    MU[k.mub] = t.checked;
+    muP.loop = MU.one || MU.l.length < 2;
+    muSave();
+  }
+});
 
 /* ---------- voice messages ---------- */
 const R0 = { rec: null };
@@ -7897,7 +8543,10 @@ function renderMain() {
     V.ch = ch.id;
     const n = nextPlan();
     m.innerHTML =
-      head('# ' + esc(ch.name), HB) +
+      head(
+        '# ' + esc(ch.name),
+        `<button class="belq2" data-act="evPop" aria-label="みんなを呼ぶ"><span>みんなを</span>呼ぶ</button>` + HB,
+      ) +
       `<div id="next" ${n ? '' : 'hidden'}>${n ? `次の約束 <b>${esc(fmt(n.ts))}</b> ${esc(str(n.title, 80))} <span class="cd">${esc(until(n.ts))}</span>` : ''}</div>
     ${!P.notif && P.notifAsk !== false && canNotif() ? `<div class="row" style="background:var(--sun);color:var(--band);padding:8px 16px;font-size:14px"><b style="flex:1 1 200px">通知をオンにすると、ゲーム中でも新しいメッセージに気づけます</b><button class="go" data-act="notif" style="min-height:36px">通知をオン</button><button data-act="notifLater" style="min-height:36px;background:transparent">あとで</button></div>` : ''}<div id="pins" hidden></div><div id="msgs"></div><div class="typing" id="typing"></div>` +
       sendForm('#' + esc(ch.name) + ' へのメッセージ');
@@ -9740,7 +10389,7 @@ async function logout() {
   bye = true;
   for (const k of Object.keys(localStorage))
     if (k.startsWith('tamariba:') && k !== 'tamariba:hide' && k !== 'tamariba:turn') localStorage.removeItem(k);
-  for (const n of ['tamariba-push', 'tamariba-files'])
+  for (const n of ['tamariba-push', 'tamariba-files', 'tamariba-music'])
     try {
       indexedDB.deleteDatabase(n);
     } catch (e) {}
@@ -16173,7 +16822,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.24-6';
+const APP_VER = '2026.12.24-7';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -16323,6 +16972,7 @@ const FOLDS = {
       .filter(Boolean)
       .join('・') || 'ふつう',
   ],
+  mu: () => ['音楽', MU.on && muOfId(MU.now) ? '♪ ' + muOfId(MU.now).n : MU.l.length ? MU.l.length + '曲' : '好きな曲を入れる'],
   bk: () => ['ほかの機種・引き継ぎ', P.bk ? '設定ずみ' : 'まだです'],
   ver: () => ['アップデート', newVer ? '新しい版があります' : '最新です'],
 };
@@ -16354,7 +17004,7 @@ setInterval(() => {
 function showAcct() {
   const a = $('#acct');
   a.innerHTML = `<div class="acbox"><div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><span class="ava ${frCls(me)}" style="width:52px;height:52px;font-size:24px;background:${colorOf(me || P.me || '')}">${esc([...P.name][0] || '?')}</span><span style="flex:1"><b style="font-size:20px;overflow-wrap:anywhere">${esc(P.name)}</b><br><span class="mute">番号 ${P.num ? numFmt(P.num) : '準備中…'}</span></span><button type="button" data-act="acctX">閉じる</button></div>
-  ${fold('me', `<form class="card" id="acctForm"><h3>名前</h3><div class="row"><input id="acName" value="${esc(P.name)}" maxlength="24" autocomplete="off" aria-label="名前" style="flex:1 1 160px"><button class="go">保存</button><button type="button" data-act="copyNum" ${P.num ? '' : 'disabled'}>番号をコピー</button></div><p class="mute" style="margin-bottom:0">どのたまり場でもDMでも、この名前で表示されます。番号は変わりません。</p></form>${icCard()}`)}${fold('nt', notifCard())}${fold('ps', liteCard() + hideCard())}${fold('bk', bkCard())}${fold('ver', verCard())}
+  ${fold('me', `<form class="card" id="acctForm"><h3>名前</h3><div class="row"><input id="acName" value="${esc(P.name)}" maxlength="24" autocomplete="off" aria-label="名前" style="flex:1 1 160px"><button class="go">保存</button><button type="button" data-act="copyNum" ${P.num ? '' : 'disabled'}>番号をコピー</button></div><p class="mute" style="margin-bottom:0">どのたまり場でもDMでも、この名前で表示されます。番号は変わりません。</p></form>${icCard()}`)}${fold('nt', notifCard())}${fold('mu', musicCard())}${fold('ps', liteCard() + hideCard())}${fold('bk', bkCard())}${fold('ver', verCard())}
   <div class="row ends"><button type="button" data-act="toMine">着せかえ</button><button type="button" class="out" data-act="logout">ログアウト</button></div>
   <p class="mute" style="margin:8px 2px 0">ログアウトしても、友達やDM、ptは保存されます。番号とあいことばでまた入れます。</p></div>`;
   a.hidden = false;
@@ -16889,8 +17539,13 @@ document.addEventListener('click', async e => {
   else if (/^st(New|Edit|End|EndOk|Buy|Undo|Get|Drop|Dep)$/.test(a)) stallAct(a, id);
   else if (a === 'bellPop') bellPop();
   else if (a === 'bellGo') bellGo(b.dataset.v === '1');
-  else if (a === 'bellStop') bellStop('止めました');
-  else if (a === 'bellOff') bellOff();
+  else if (a === 'bellStop') evOut ? evStop(true) : bellStop('止めました');
+  else if (a === 'evPop') evPop();
+  else if (a === 'evGo') evGo(b.dataset.v === '1', idOk(id) ? id : '');
+  else if (a === 'bellJoin') {
+    const i = bellOff();
+    if (i?.s) joinCall(true, i.s, i.vc);
+  } else if (a === 'bellOff') bellOff();
   else if (a === 'bellChat') bellOff(true);
   else if (a === 'miniNext') {
     nextSolo();
@@ -16951,9 +17606,7 @@ document.addEventListener('click', async e => {
       toast('もう一度呼びました');
       return;
     }
-    C.srv.A.gather.send({ vc: C.vc }).catch(() => {});
-    post({ kind: 'system', text: `${P.name} が ♪${vcName(C.srv, C.vc)} に集合をかけた！` }, C.srv);
-    toast('みんなを呼びました');
+    evPop(C.srv, C.vc);
   } else if (a === 'closeRing') $('#ring').hidden = true;
   else if (a === 'notifLater') {
     P.notifAsk = false;

@@ -33,6 +33,7 @@ async function bellGo(loop) {
     x = X,
     text = str($('#belTx')?.value || '', 40).trim();
   if (bellOut) bellStop();
+  evStop();
   if (P.fnb?.[u]) {
     toast(nameOf(u) + ' は呼び出しをオフにしています');
     return;
@@ -191,24 +192,36 @@ function bellSound() {
   } catch (e) {}
   navigator.vibrate?.([400, 150, 400]);
 }
-function bellShow(u, id, loop, text) {
-  bellIn = { id, u, loop, at: Date.now() };
+function bellShow(u, id, loop, text, s, vc) {
+  bellIn = { id, u, loop, at: Date.now(), s, vc };
   const e = $('#bell');
-  e.innerHTML = `<div class="belb"><div class="beli" style="background:${colorOf(u)}">${esc([...nameOf(u)][0] || '?')}</div><h2>${esc(nameOf(u))}</h2><p>が呼んでいます！${text ? '<br>「' + esc(text) + '」' : ''}</p>
-    <button class="belx" data-act="bellOff">${loop ? '止める' : '閉じる'}</button><button data-act="bellChat">チャットを開く</button></div>`;
+  e.innerHTML = `<div class="belb"><div class="beli" style="background:${colorOf(u)}">${esc([...nameOf(u, s)][0] || '?')}</div><h2>${esc(nameOf(u, s))}</h2><p>${s ? `が「${esc(s.info.title)}」のみんなを呼んでいます！` : 'が呼んでいます！'}${text ? '<br>「' + esc(text) + '」' : ''}</p>
+    <button class="belx" data-act="bellOff">${loop ? '止める' : '閉じる'}</button>${vc ? '<button class="go" data-act="bellJoin" style="margin-bottom:12px">通話に入る</button>' : ''}<button data-act="bellChat">チャットを開く</button></div>`;
   e.hidden = false;
   e.classList.toggle('loop', loop);
   clearInterval(bellSnd);
-  bellSound();
+  let song = !!muOfId(MU.bell);
+  if (song)
+    muRing('bell').then(ok => {
+      song = ok;
+      if (bellIn?.id !== id) ok && muHush();
+      else if (!ok) bellSound();
+    });
+  else bellSound();
+  navigator.vibrate?.([400, 150, 400]);
   bellSnd = setInterval(() => {
     if (!bellIn) return;
     const n = Date.now() - bellIn.at;
     if (loop ? n > BELL_MAX : n > 15e3) return bellHide();
-    if (loop || n < 3e3) bellSound();
+    if (song) {
+      if (!loop && n > 8e3 && muRk === 'bell') muHush();
+      if (loop) navigator.vibrate?.([400, 150, 400]);
+    } else if (loop || n < 3e3) bellSound();
   }, 1500);
 }
 function bellHide() {
   bellIn = null;
+  if (muRk === 'bell') muHush();
   clearInterval(bellSnd);
   navigator.vibrate?.(0);
   $('#bell').hidden = true;
@@ -219,6 +232,7 @@ function bellDrop(id) {
   bellDone.set(id, Date.now());
   if (bellIn?.id === id) bellOff();
   for (const [u, s] of FR) if (s.online?.size) bellTo(u, { k: 'stop', id });
+  for (const s of S.values()) evTell(s, { k: 'stop', id });
 }
 /* stopped by the one who is called */
 function bellOff(chat) {
@@ -226,13 +240,21 @@ function bellOff(chat) {
   if (!i) return;
   bellHide();
   bellDone.set(i.id, Date.now());
+  if (i.s) {
+    bellDone.set('ev' + i.u, Date.now());
+    evTell(i.s, { k: 'stop', id: i.id });
+    if (chat) open(i.s, 'chat', homeCh(i.s));
+    return i;
+  }
   if (i.loop) bellDone.set(i.u, Date.now());
   bellTo(i.u, { k: i.loop ? 'stop' : 'got', id: i.id });
   if (chat) open(getDM(i.u, true), 'chat', 'dm');
 }
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && bellIn) bellTo(bellIn.u, { k: 'got', id: bellIn.id });
+  if (!document.hidden && bellIn)
+    bellIn.s ? evTell(bellIn.s, { k: 'got', id: bellIn.id }, bellIn.u) : bellTo(bellIn.u, { k: 'got', id: bellIn.id });
 });
+addEventListener('pagehide', () => evOut?.loop && evTell(evOut.s, { k: 'stop', id: evOut.id }));
 addEventListener('pagehide', () => bellOut?.loop && bellTo(bellOut.u, { k: 'stop', id: bellOut.id }));
 /* tell friends whether they may call us like this */
 function shareBell() {

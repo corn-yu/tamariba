@@ -132,7 +132,7 @@ async function logout() {
   bye = true;
   for (const k of Object.keys(localStorage))
     if (k.startsWith('tamariba:') && k !== 'tamariba:hide' && k !== 'tamariba:turn') localStorage.removeItem(k);
-  for (const n of ['tamariba-push', 'tamariba-files'])
+  for (const n of ['tamariba-push', 'tamariba-files', 'tamariba-music'])
     try {
       indexedDB.deleteDatabase(n);
     } catch (e) {}

@@ -3828,3 +3828,78 @@ aside .nm_lv45 {
 .stp li {
   margin: 6px 0;
 }
+
+/* calling a whole hangout, and your own music */
+.belq2 {
+  background: var(--sun);
+  color: #2a1730;
+  font-weight: 800;
+}
+@media (max-width: 700px) {
+  .belq2 span {
+    display: none;
+  }
+}
+.munow {
+  margin: 14px 0;
+  text-align: center;
+}
+.munow > b {
+  display: block;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.munow .row {
+  justify-content: center;
+}
+.muc {
+  display: block;
+  padding: 6px 0;
+}
+.muc input {
+  width: auto;
+  display: inline-block;
+  min-height: 0;
+  margin-right: 8px;
+}
+.mul > div {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.mul > div button:first-child {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.mul .on button:first-child {
+  outline: 2px solid var(--acc);
+}
+#muBox {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+#muBar {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+}
+#muBar button {
+  background: #ffffff1f;
+  color: #fff4ea;
+  min-height: 36px;
+  padding: 4px 10px;
+}
+#muBar button:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: start;
+}

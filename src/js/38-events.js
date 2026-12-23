@@ -520,8 +520,13 @@ document.addEventListener('click', async e => {
   else if (/^st(New|Edit|End|EndOk|Buy|Undo|Get|Drop|Dep)$/.test(a)) stallAct(a, id);
   else if (a === 'bellPop') bellPop();
   else if (a === 'bellGo') bellGo(b.dataset.v === '1');
-  else if (a === 'bellStop') bellStop('止めました');
-  else if (a === 'bellOff') bellOff();
+  else if (a === 'bellStop') evOut ? evStop(true) : bellStop('止めました');
+  else if (a === 'evPop') evPop();
+  else if (a === 'evGo') evGo(b.dataset.v === '1', idOk(id) ? id : '');
+  else if (a === 'bellJoin') {
+    const i = bellOff();
+    if (i?.s) joinCall(true, i.s, i.vc);
+  } else if (a === 'bellOff') bellOff();
   else if (a === 'bellChat') bellOff(true);
   else if (a === 'miniNext') {
     nextSolo();
@@ -582,9 +587,7 @@ document.addEventListener('click', async e => {
       toast('もう一度呼びました');
       return;
     }
-    C.srv.A.gather.send({ vc: C.vc }).catch(() => {});
-    post({ kind: 'system', text: `${P.name} が ♪${vcName(C.srv, C.vc)} に集合をかけた！` }, C.srv);
-    toast('みんなを呼びました');
+    evPop(C.srv, C.vc);
   } else if (a === 'closeRing') $('#ring').hidden = true;
   else if (a === 'notifLater') {
     P.notifAsk = false;

@@ -58,11 +58,11 @@ self.addEventListener('push', e =>
       const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       /* A friend is calling us over. It comes again every few seconds until someone stops it, so each one has to make a sound:
          a new name every time, and the one before is taken away. Late ones and refused ones stay quiet. */
-      if (dm && d.bell) {
+      if (d.bell) {
         const old = (await self.registration.getNotifications().catch(() => [])).filter(n => n.data && n.data.bell && n.data.key === key),
           id = str(d.o, 40),
           gone = st.nobell || Math.abs(Date.now() - d.at) > 180e3 || cs.some(c => c.focused);
-        await self.registration.showNotification(`${str(d.n, 24) || '名無し'} が呼んでいます！`, {
+        await self.registration.showNotification(`${str(d.n, 24) || '名無し'} が${dm ? '呼んでいます！' : 'みんなを呼んでいます！（' + str(room.title, 30) + '）'}`, {
           body: str(d.b, 200) + (d.loop ? '\nタップすると止まります' : ''),
           icon: 'icon-192.png',
           badge: 'badge.png',
@@ -70,7 +70,7 @@ self.addEventListener('push', e =>
           silent: gone,
           requireInteraction: !gone,
           ...(gone ? {} : { vibrate: [600, 200, 600, 200, 600, 200, 600] }),
-          data: { key, ch: 'dm', bell: id || '1' },
+          data: { key, ch, bell: id || '1' },
         });
         old.forEach(n => n.close());
         return;

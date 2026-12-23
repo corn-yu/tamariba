@@ -550,7 +550,7 @@ async function connect(s) {
       setTimeout(() => document.body.classList.remove('shake'), 1100);
     }
   });
-  if (s.pair) A.bell.onMessage((d, c) => onBell(s, d, c));
+  A.bell.onMessage((d, c) => (s.pair ? onBell(s, d, c) : onBellAll(s, d, c)));
   if (s.pair)
     A.gather.onMessage((d, c) => {
       if (c.userId !== s.pair || P.block.includes(c.userId) || C.srv === s) return;
