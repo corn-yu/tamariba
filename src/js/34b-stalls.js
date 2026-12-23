@@ -608,8 +608,18 @@ function stallForm() {
     <p class="mute" style="margin-bottom:0">${V.stF ? 'ファイルは、買った人にだけ送られます。買う前の人には、名前と大きさだけ見えます。20MBまでなら、暗号化して30日間あずけておけます。それより大きいと、渡すときにあなたがこの機種でアプリを開いている必要があります（途中で切れても続きから送れます）。' : '売っている間は、持ち物から外れます。やめると戻ってきます。'}</p></form>`,
     'stall',
   );
+  // what was typed before stays, also after closing the panel or changing between item and file
+  for (const id of ST_KEEP) {
+    const e = $('#' + id),
+      v = V.stD?.[id];
+    if (e && v !== undefined && (e.tagName !== 'SELECT' || [...e.options].some(o => o.value === v))) e.value = v;
+  }
   stallPick();
 }
+const ST_KEEP = ['stItem', 'stNote', 'stPt', 'stN', 'stLa', 'stLb'];
+document.addEventListener('input', e => {
+  if (ST_KEEP.includes(e.target.id) && e.target.closest('#stForm')) (V.stD = V.stD || {})[e.target.id] = e.target.value;
+});
 function stallPick() {
   const k = $('#stItem')?.value;
   if (!k) return;
@@ -695,6 +705,7 @@ async function openStall() {
   saveP();
   put('shop', l, x);
   post({ kind: 'system', text: `${P.name} がお店に「${wareName(l)}」を出しました（${pt}pt）`, ch: homeCh(x), quiet: true }, x);
+  V.stD = null;
   popX();
   for (const s of links()) s.prof?.set(p => ({ ...p, eq: cleanEq(g.eq) })).catch(() => {});
   toast('お店に出しました');

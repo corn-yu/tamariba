@@ -686,8 +686,13 @@ document.addEventListener(
   },
   true,
 );
+let popDown = false;
+$('#pop').addEventListener('pointerdown', e => {
+  popDown = e.target.id === 'pop';
+});
 $('#pop').addEventListener('click', e => {
-  if (e.target.id === 'pop') popX();
+  // the press has to begin outside as well: selecting text can end there
+  if (e.target.id === 'pop' && popDown && !popForm()) popX();
 });
 document.addEventListener('change', e => {
   if (e.target.name === 'hide') setHide(e.target.value);
@@ -718,7 +723,8 @@ document.addEventListener('change', e => {
   }
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !$('#pop').hidden) popX();
+  // Escape also cancels a kana conversion
+  if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229 && !$('#pop').hidden && !popForm()) popX();
   else if (e.key === 'Escape' && V.edit) {
     e.preventDefault();
     endEdit();

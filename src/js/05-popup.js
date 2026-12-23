@@ -11,4 +11,6 @@ const popX = () => {
   e.innerHTML = '';
   e.dataset.k = '';
 };
+/* A panel with something to fill in closes only by its own button: a slip of the finger must not throw the entries away. */
+const popForm = () => !$('#pop').hidden && !!$('#pop form, #pop textarea, #pop input:not([type=checkbox]):not([type=radio])');
 const popIs = k => !$('#pop').hidden && $('#pop').dataset.k === k;

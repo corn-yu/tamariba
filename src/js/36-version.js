@@ -8,7 +8,7 @@
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.24-4';
+const APP_VER = '2026.12.24-5';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -47,6 +47,7 @@ async function servedPage() {
     v = (await r.text()).match(/APP_VER='([^']+)'/)?.[1];
   return !newVer || (!!v && v > APP_VER);
 }
+const busyHands = () => popForm() || !!$('#msg')?.value.trim();
 let updWait = 0;
 async function doUpdate() {
   if (updWait) return;
@@ -58,6 +59,11 @@ async function doUpdate() {
     for (updWait = 1; updWait <= 80; updWait++) {
       // one failed look is no reason to give up
       if (await servedPage().catch(() => (updWait > 3 ? false : Promise.reject()))) {
+        // not in the middle of writing something
+        for (let i = 0; i < 300 && busyHands(); i++) {
+          label('入力が終わったら更新します');
+          await new Promise(r => setTimeout(r, 2000));
+        }
         location.reload();
         return;
       }
