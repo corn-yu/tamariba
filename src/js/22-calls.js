@@ -196,6 +196,7 @@ async function switchMic(id) {
     }
     C.local.addTrack(nt);
     const t = callPeers();
+    altSwap(old, nt);
     if (old && t.length) await C.srv.room.replaceTrack(old, nt, { target: t }).catch(() => {});
     if (old) old.stop();
     delete C.an.me;
@@ -329,6 +330,7 @@ function trueTracks() {
   let ch = false;
   const ps = C.srv.room.getPeers();
   for (const p of callPeers()) {
+    if (ALT.get(p)?.ok) continue;
     const pc = ps[p]?.connection;
     if (!pc?.getTransceivers) continue;
     const got = {};
@@ -371,7 +373,7 @@ async function callReport() {
   );
   for (const p of callPeers()) {
     const i = peers[p] || {},
-      pc = i.connection;
+      pc = pcOf(p);
     let t = '';
     if (!pc) t = '回線の相性で、直接つながれていません（どちらかがWi-Fiとモバイル回線を切り替えると、つながることがあります）';
     else {
@@ -399,7 +401,7 @@ async function callReport() {
         was = dg[p] || {};
       dg[p] = { n, f, vp, t: au?.currentTime || 0 };
       extra.push(
-        `診断 音${n - (was.n || 0)}/${Math.round(C.pk[p] || 0)}/${au ? (au.paused ? '停' : '再') + (au.currentTime > (was.t || 0) ? '進' : '止') : '無'} 映${vp - (was.vp || 0)}/${f - (was.f || 0)}/${cod}/${vt ? (vt.muted ? '消' : '生') : '無'}/${el ? el.videoWidth + 'x' + el.videoHeight + (el.paused ? '停' : '再') : '無'} ${pc.iceConnectionState} ${isIOS ? 'iP' : TOUCH ? 'An' : 'PC'}/${tone?.state || '-'}/${C.boost ? '別' : '普'}`,
+        `診断 音${n - (was.n || 0)}/${Math.round(C.pk[p] || 0)}/${au ? (au.paused ? '停' : '再') + (au.currentTime > (was.t || 0) ? '進' : '止') : '無'} 映${vp - (was.vp || 0)}/${f - (was.f || 0)}/${cod}/${vt ? (vt.muted ? '消' : '生') : '無'}/${el ? el.videoWidth + 'x' + el.videoHeight + (el.paused ? '停' : '再') : '無'} ${pc.iceConnectionState} ${ALT.get(p)?.ok ? '予備' : '本線'}${C.altN[p] || 0} ${isIOS ? 'iP' : TOUCH ? 'An' : 'PC'}/${tone?.state || '-'}/${C.boost ? '別' : '普'}`,
       );
       const o = rx[p];
       rx[p] = n;
@@ -444,7 +446,7 @@ function lvlOf(key, s) {
 function rxLevel(p) {
   try {
     let m = 0;
-    const pc = C.srv.room.getPeers()[p]?.connection;
+    const pc = pcOf(p);
     for (const r of pc?.getReceivers() || [])
       if (r.track?.kind === 'audio')
         for (const q of r.getSynchronizationSources())
@@ -618,8 +620,15 @@ async function joinCall(video, s = X, vc = V.vc) {
   }
   if (C.srv === s && C.vc === vc) return open(ctxOfSrv(s), 'call', vc);
   if (C.local) leaveCall();
-  if (C.joining) return;
-  C.joining = true;
+  /* a microphone that never answers must not block the button: a later press starts over */
+  if (C.joining && Date.now() - C.joining < 5000) return;
+  const turn = (C.joining = Date.now() + Math.random()),
+    old = () => C.joining !== turn;
+  const slow = setTimeout(
+    () => !old() && toast('マイクの許可を待っています。出てこないときは、もう一度「通話」を押してね'),
+    6000,
+  );
+  let got = null;
   try {
     $('#ring').hidden = true;
     C.cvid = !!video;
@@ -632,7 +641,7 @@ async function joinCall(video, s = X, vc = V.vc) {
       C.test = null;
     }
     try {
-      C.local = await navigator.mediaDevices.getUserMedia({
+      got = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         video: video ? camAsk({ ideal: C.face }) : false,
         ...(P.mic
@@ -642,16 +651,23 @@ async function joinCall(video, s = X, vc = V.vc) {
     } catch (e) {
       if (video) {
         try {
-          C.local = await navigator.mediaDevices.getUserMedia({ audio: true });
+          got = await navigator.mediaDevices.getUserMedia({ audio: true });
           toast('カメラが使えないので声だけで入りました');
         } catch (e2) {}
       }
-      if (!C.local) {
+      if (!got && !old()) {
         toast('マイクを使えませんでした（ブラウザの許可を確認してね）');
         return;
       }
     }
+    if (old()) {
+      got?.getTracks().forEach(t => t.stop());
+      return;
+    }
+    C.local = got;
     C.srv = s;
+    await Promise.race([clearWay(s), new Promise(r => setTimeout(r, 800))]);
+    if (old() || C.local !== got) return;
     C.vc = vc;
     C.sent = new Set();
     C.remotes = {};
@@ -659,6 +675,9 @@ async function joinCall(video, s = X, vc = V.vc) {
     C.re = {};
     C.pk = {};
     C.hold = {};
+    C.altN = {};
+    C.altW = {};
+    C.altC = {};
     MINI.on = true;
     FOCUS.u = null;
     if (TOUCH) newTone();
@@ -672,7 +691,7 @@ async function joinCall(video, s = X, vc = V.vc) {
         }
       };
     C.camTrack = C.local.getVideoTracks()[0] || null;
-    await s.prof.set(p => ({ ...p, inCall: vc })).catch(() => {});
+    s.prof.set(p => ({ ...p, inCall: vc })).catch(() => {}); // not awaited: a sleeping device at the other end can hold it up
     callChanged();
     applyTheme();
     applySink();
@@ -681,7 +700,8 @@ async function joinCall(video, s = X, vc = V.vc) {
     open(ctxOfSrv(s), 'call', vc);
     if (s.pair) dmRing(s);
   } finally {
-    C.joining = false;
+    clearTimeout(slow);
+    if (!old()) C.joining = false;
   }
 }
 /* a phone can keep the sound of an earlier call half alive, so every new call starts with fresh parts */
@@ -726,6 +746,7 @@ async function flipCam() {
     if (!C.screen) {
       l.removeTrack(old);
       l.addTrack(nt);
+      altSwap(old, nt);
       const target = callPeers();
       if (target.length) await C.srv.room.replaceTrack(old, nt, { target }).catch(() => {});
     }
@@ -742,6 +763,7 @@ async function rejoin() {
   if (!s || C.joining) return;
   leaveCall();
   await new Promise(r => setTimeout(r, 500));
+  C.altNow = Date.now(); // pressing this means something is wrong: do not wait long for the usual way
   await joinCall(v, s, vc);
 }
 function leaveCall() {
@@ -762,6 +784,7 @@ function leaveCall() {
   C.vc = null;
   C.camTrack = null;
   C.remotes = {};
+  altEndAll();
   C.sent = new Set();
   C.an = {};
   C.talk = {};
@@ -796,6 +819,7 @@ async function toggleScreen() {
     C.screen = null;
     C.local.removeTrack(st);
     C.local.addTrack(C.camTrack);
+    altSwap(st, C.camTrack);
     await room.replaceTrack(st, C.camTrack, { target: t() }).catch(() => {});
     inCallView() && renderMain();
     return;
@@ -808,6 +832,7 @@ async function toggleScreen() {
   const st = C.screen.getVideoTracks()[0];
   C.local.removeTrack(C.camTrack);
   C.local.addTrack(st);
+  altSwap(C.camTrack, st);
   await room.replaceTrack(C.camTrack, st, { target: t() }).catch(() => {});
   st.onended = () => {
     if (C.screen) toggleScreen();

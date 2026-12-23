@@ -88,6 +88,18 @@ const gathered = pc =>
 const undo = async pc => {
   if (pc.signalingState === 'have-local-offer') await pc.setLocalDescription({ type: 'rollback' }).catch(() => {});
 };
+/* A change of route keeps the connection busy for seconds, and a call that starts meanwhile gets neither sound nor picture through.
+   So calls come first: none is begun while someone talks there, and one under way is dropped. */
+const talking = s => (C.srv === s && !!C.local) || [...s.cv.values()].some(Boolean);
+async function clearWay(s) {
+  for (const i of Object.values(s.room?.getPeers?.() || {})) {
+    const o = i.connection && FAST.get(i.connection);
+    if (o?.busy) {
+      o.want?.r(null);
+      await undo(i.connection);
+    }
+  }
+}
 async function reroute(s, p, pc, o) {
   o.busy = true;
   o.n++;
@@ -102,10 +114,10 @@ async function reroute(s, p, pc, o) {
     const a = await new Promise(r => {
       o.want = { k, r };
       s.A.rt.send({ k, o: pc.localDescription.sdp }, { target: p }).catch(() => r(null));
-      setTimeout(() => r(null), 7000);
+      setTimeout(() => r(null), 5500);
     });
     o.want = null;
-    if (a && pc.signalingState === 'have-local-offer') await pc.setRemoteDescription({ type: 'answer', sdp: a });
+    if (a && pc.signalingState === 'have-local-offer' && !talking(s)) await pc.setRemoteDescription({ type: 'answer', sdp: a });
     else await undo(pc);
   } catch (e) {
     await undo(pc);
@@ -122,11 +134,12 @@ async function onRoute(s, d, c) {
     const no = () => s.A.rt.send({ k: d.k, x: 1 }, { target: c.peerId }).catch(() => {});
     if (FAST.get(pc)?.busy && s.pid < c.peerId) return no();
     if (FAST.get(pc)?.busy) await undo(pc);
-    if (pc.signalingState !== 'stable') return no();
+    if (pc.signalingState !== 'stable' || talking(s)) return no();
     if (isFast(s, c.userId)) openUp(pc);
     try {
       await pc.setRemoteDescription({ type: 'offer', sdp: d.o });
-      await pc.setLocalDescription(await pc.createAnswer());
+      const ans = await Promise.race([pc.createAnswer(), new Promise((_, f) => setTimeout(f, 2500))]);
+      await pc.setLocalDescription(ans);
       await gathered(pc);
       s.A.rt.send({ k: d.k, a: pc.localDescription.sdp }, { target: c.peerId }).catch(() => {});
     } catch (e) {
@@ -157,7 +170,7 @@ function fastLane() {
         continue;
       }
       stuck.delete(pc);
-      if (s.pair || !isFast(s, u)) continue;
+      if (s.pair || !isFast(s, u) || talking(s)) continue;
       const o = openUp(pc);
       if (
         o.ok ||
@@ -406,6 +419,7 @@ async function connect(s) {
     'rt',
     'vis',
     'bell',
+    'md',
   ])
     A[k] = room.makeAction(k);
   setupFiles(s);
@@ -414,6 +428,7 @@ async function connect(s) {
   A.icon.onMessage((d, c) => takeIcon(d, c.userId));
   A.sfx.onMessage((d, c) => onSfx(s, d, c.userId));
   A.rt.onMessage((d, c) => onRoute(s, d, c));
+  A.md.onMessage((d, c) => onAlt(s, d, c));
   s.vis = new Map();
   A.vis.onMessage((d, c) => {
     if (!d || typeof d !== 'object') return;
@@ -428,6 +443,7 @@ async function connect(s) {
     const vc = idOk(d.vc) ? d.vc : null,
       old = s.cv.get(c.peerId);
     s.cv.set(c.peerId, vc);
+    if (vc && !old) clearWay(s);
     s.lt = s.lt || new Set();
     if (d.lt) s.lt.add(c.peerId);
     else s.lt.delete(c.peerId);
@@ -435,6 +451,7 @@ async function connect(s) {
       if (old !== vc && vc !== C.vc) {
         delete C.remotes[c.peerId];
         delete C.hold[c.peerId];
+        altEnd(c.peerId);
       }
       if (d.need && vc === C.vc && C.local) resend(c.peerId);
       callChanged();
@@ -452,6 +469,7 @@ async function connect(s) {
   room.onPeerLeave(c => {
     s.cv.delete(c.peerId);
     if (C.srv === s) {
+      altEnd(c.peerId);
       delete C.remotes[c.peerId];
       callChanged();
     }
@@ -648,7 +666,7 @@ async function connect(s) {
       const take = () => {
         if (C.srv !== s) return;
         const t = st.getTracks().filter(t => t.readyState === 'live');
-        if (!t.length) return;
+        if (!t.length || ALT.get(c.peerId)?.ok) return;
         C.remotes[c.peerId] = new MediaStream(t);
         delete C.wait[c.peerId];
         callChanged();

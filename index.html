@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.23-9k' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.24-1' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -4438,6 +4438,18 @@ const gathered = pc =>
 const undo = async pc => {
   if (pc.signalingState === 'have-local-offer') await pc.setLocalDescription({ type: 'rollback' }).catch(() => {});
 };
+/* A change of route keeps the connection busy for seconds, and a call that starts meanwhile gets neither sound nor picture through.
+   So calls come first: none is begun while someone talks there, and one under way is dropped. */
+const talking = s => (C.srv === s && !!C.local) || [...s.cv.values()].some(Boolean);
+async function clearWay(s) {
+  for (const i of Object.values(s.room?.getPeers?.() || {})) {
+    const o = i.connection && FAST.get(i.connection);
+    if (o?.busy) {
+      o.want?.r(null);
+      await undo(i.connection);
+    }
+  }
+}
 async function reroute(s, p, pc, o) {
   o.busy = true;
   o.n++;
@@ -4452,10 +4464,10 @@ async function reroute(s, p, pc, o) {
     const a = await new Promise(r => {
       o.want = { k, r };
       s.A.rt.send({ k, o: pc.localDescription.sdp }, { target: p }).catch(() => r(null));
-      setTimeout(() => r(null), 7000);
+      setTimeout(() => r(null), 5500);
     });
     o.want = null;
-    if (a && pc.signalingState === 'have-local-offer') await pc.setRemoteDescription({ type: 'answer', sdp: a });
+    if (a && pc.signalingState === 'have-local-offer' && !talking(s)) await pc.setRemoteDescription({ type: 'answer', sdp: a });
     else await undo(pc);
   } catch (e) {
     await undo(pc);
@@ -4472,11 +4484,12 @@ async function onRoute(s, d, c) {
     const no = () => s.A.rt.send({ k: d.k, x: 1 }, { target: c.peerId }).catch(() => {});
     if (FAST.get(pc)?.busy && s.pid < c.peerId) return no();
     if (FAST.get(pc)?.busy) await undo(pc);
-    if (pc.signalingState !== 'stable') return no();
+    if (pc.signalingState !== 'stable' || talking(s)) return no();
     if (isFast(s, c.userId)) openUp(pc);
     try {
       await pc.setRemoteDescription({ type: 'offer', sdp: d.o });
-      await pc.setLocalDescription(await pc.createAnswer());
+      const ans = await Promise.race([pc.createAnswer(), new Promise((_, f) => setTimeout(f, 2500))]);
+      await pc.setLocalDescription(ans);
       await gathered(pc);
       s.A.rt.send({ k: d.k, a: pc.localDescription.sdp }, { target: c.peerId }).catch(() => {});
     } catch (e) {
@@ -4507,7 +4520,7 @@ function fastLane() {
         continue;
       }
       stuck.delete(pc);
-      if (s.pair || !isFast(s, u)) continue;
+      if (s.pair || !isFast(s, u) || talking(s)) continue;
       const o = openUp(pc);
       if (
         o.ok ||
@@ -4756,6 +4769,7 @@ async function connect(s) {
     'rt',
     'vis',
     'bell',
+    'md',
   ])
     A[k] = room.makeAction(k);
   setupFiles(s);
@@ -4764,6 +4778,7 @@ async function connect(s) {
   A.icon.onMessage((d, c) => takeIcon(d, c.userId));
   A.sfx.onMessage((d, c) => onSfx(s, d, c.userId));
   A.rt.onMessage((d, c) => onRoute(s, d, c));
+  A.md.onMessage((d, c) => onAlt(s, d, c));
   s.vis = new Map();
   A.vis.onMessage((d, c) => {
     if (!d || typeof d !== 'object') return;
@@ -4778,6 +4793,7 @@ async function connect(s) {
     const vc = idOk(d.vc) ? d.vc : null,
       old = s.cv.get(c.peerId);
     s.cv.set(c.peerId, vc);
+    if (vc && !old) clearWay(s);
     s.lt = s.lt || new Set();
     if (d.lt) s.lt.add(c.peerId);
     else s.lt.delete(c.peerId);
@@ -4785,6 +4801,7 @@ async function connect(s) {
       if (old !== vc && vc !== C.vc) {
         delete C.remotes[c.peerId];
         delete C.hold[c.peerId];
+        altEnd(c.peerId);
       }
       if (d.need && vc === C.vc && C.local) resend(c.peerId);
       callChanged();
@@ -4802,6 +4819,7 @@ async function connect(s) {
   room.onPeerLeave(c => {
     s.cv.delete(c.peerId);
     if (C.srv === s) {
+      altEnd(c.peerId);
       delete C.remotes[c.peerId];
       callChanged();
     }
@@ -4998,7 +5016,7 @@ async function connect(s) {
       const take = () => {
         if (C.srv !== s) return;
         const t = st.getTracks().filter(t => t.readyState === 'live');
-        if (!t.length) return;
+        if (!t.length || ALT.get(c.peerId)?.ok) return;
         C.remotes[c.peerId] = new MediaStream(t);
         delete C.wait[c.peerId];
         callChanged();
@@ -8183,6 +8201,7 @@ async function switchMic(id) {
     }
     C.local.addTrack(nt);
     const t = callPeers();
+    altSwap(old, nt);
     if (old && t.length) await C.srv.room.replaceTrack(old, nt, { target: t }).catch(() => {});
     if (old) old.stop();
     delete C.an.me;
@@ -8316,6 +8335,7 @@ function trueTracks() {
   let ch = false;
   const ps = C.srv.room.getPeers();
   for (const p of callPeers()) {
+    if (ALT.get(p)?.ok) continue;
     const pc = ps[p]?.connection;
     if (!pc?.getTransceivers) continue;
     const got = {};
@@ -8358,7 +8378,7 @@ async function callReport() {
   );
   for (const p of callPeers()) {
     const i = peers[p] || {},
-      pc = i.connection;
+      pc = pcOf(p);
     let t = '';
     if (!pc) t = '回線の相性で、直接つながれていません（どちらかがWi-Fiとモバイル回線を切り替えると、つながることがあります）';
     else {
@@ -8386,7 +8406,7 @@ async function callReport() {
         was = dg[p] || {};
       dg[p] = { n, f, vp, t: au?.currentTime || 0 };
       extra.push(
-        `診断 音${n - (was.n || 0)}/${Math.round(C.pk[p] || 0)}/${au ? (au.paused ? '停' : '再') + (au.currentTime > (was.t || 0) ? '進' : '止') : '無'} 映${vp - (was.vp || 0)}/${f - (was.f || 0)}/${cod}/${vt ? (vt.muted ? '消' : '生') : '無'}/${el ? el.videoWidth + 'x' + el.videoHeight + (el.paused ? '停' : '再') : '無'} ${pc.iceConnectionState} ${isIOS ? 'iP' : TOUCH ? 'An' : 'PC'}/${tone?.state || '-'}/${C.boost ? '別' : '普'}`,
+        `診断 音${n - (was.n || 0)}/${Math.round(C.pk[p] || 0)}/${au ? (au.paused ? '停' : '再') + (au.currentTime > (was.t || 0) ? '進' : '止') : '無'} 映${vp - (was.vp || 0)}/${f - (was.f || 0)}/${cod}/${vt ? (vt.muted ? '消' : '生') : '無'}/${el ? el.videoWidth + 'x' + el.videoHeight + (el.paused ? '停' : '再') : '無'} ${pc.iceConnectionState} ${ALT.get(p)?.ok ? '予備' : '本線'}${C.altN[p] || 0} ${isIOS ? 'iP' : TOUCH ? 'An' : 'PC'}/${tone?.state || '-'}/${C.boost ? '別' : '普'}`,
       );
       const o = rx[p];
       rx[p] = n;
@@ -8431,7 +8451,7 @@ function lvlOf(key, s) {
 function rxLevel(p) {
   try {
     let m = 0;
-    const pc = C.srv.room.getPeers()[p]?.connection;
+    const pc = pcOf(p);
     for (const r of pc?.getReceivers() || [])
       if (r.track?.kind === 'audio')
         for (const q of r.getSynchronizationSources())
@@ -8605,8 +8625,15 @@ async function joinCall(video, s = X, vc = V.vc) {
   }
   if (C.srv === s && C.vc === vc) return open(ctxOfSrv(s), 'call', vc);
   if (C.local) leaveCall();
-  if (C.joining) return;
-  C.joining = true;
+  /* a microphone that never answers must not block the button: a later press starts over */
+  if (C.joining && Date.now() - C.joining < 5000) return;
+  const turn = (C.joining = Date.now() + Math.random()),
+    old = () => C.joining !== turn;
+  const slow = setTimeout(
+    () => !old() && toast('マイクの許可を待っています。出てこないときは、もう一度「通話」を押してね'),
+    6000,
+  );
+  let got = null;
   try {
     $('#ring').hidden = true;
     C.cvid = !!video;
@@ -8619,7 +8646,7 @@ async function joinCall(video, s = X, vc = V.vc) {
       C.test = null;
     }
     try {
-      C.local = await navigator.mediaDevices.getUserMedia({
+      got = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         video: video ? camAsk({ ideal: C.face }) : false,
         ...(P.mic
@@ -8629,16 +8656,23 @@ async function joinCall(video, s = X, vc = V.vc) {
     } catch (e) {
       if (video) {
         try {
-          C.local = await navigator.mediaDevices.getUserMedia({ audio: true });
+          got = await navigator.mediaDevices.getUserMedia({ audio: true });
           toast('カメラが使えないので声だけで入りました');
         } catch (e2) {}
       }
-      if (!C.local) {
+      if (!got && !old()) {
         toast('マイクを使えませんでした（ブラウザの許可を確認してね）');
         return;
       }
     }
+    if (old()) {
+      got?.getTracks().forEach(t => t.stop());
+      return;
+    }
+    C.local = got;
     C.srv = s;
+    await Promise.race([clearWay(s), new Promise(r => setTimeout(r, 800))]);
+    if (old() || C.local !== got) return;
     C.vc = vc;
     C.sent = new Set();
     C.remotes = {};
@@ -8646,6 +8680,9 @@ async function joinCall(video, s = X, vc = V.vc) {
     C.re = {};
     C.pk = {};
     C.hold = {};
+    C.altN = {};
+    C.altW = {};
+    C.altC = {};
     MINI.on = true;
     FOCUS.u = null;
     if (TOUCH) newTone();
@@ -8659,7 +8696,7 @@ async function joinCall(video, s = X, vc = V.vc) {
         }
       };
     C.camTrack = C.local.getVideoTracks()[0] || null;
-    await s.prof.set(p => ({ ...p, inCall: vc })).catch(() => {});
+    s.prof.set(p => ({ ...p, inCall: vc })).catch(() => {}); // not awaited: a sleeping device at the other end can hold it up
     callChanged();
     applyTheme();
     applySink();
@@ -8668,7 +8705,8 @@ async function joinCall(video, s = X, vc = V.vc) {
     open(ctxOfSrv(s), 'call', vc);
     if (s.pair) dmRing(s);
   } finally {
-    C.joining = false;
+    clearTimeout(slow);
+    if (!old()) C.joining = false;
   }
 }
 /* a phone can keep the sound of an earlier call half alive, so every new call starts with fresh parts */
@@ -8713,6 +8751,7 @@ async function flipCam() {
     if (!C.screen) {
       l.removeTrack(old);
       l.addTrack(nt);
+      altSwap(old, nt);
       const target = callPeers();
       if (target.length) await C.srv.room.replaceTrack(old, nt, { target }).catch(() => {});
     }
@@ -8729,6 +8768,7 @@ async function rejoin() {
   if (!s || C.joining) return;
   leaveCall();
   await new Promise(r => setTimeout(r, 500));
+  C.altNow = Date.now(); // pressing this means something is wrong: do not wait long for the usual way
   await joinCall(v, s, vc);
 }
 function leaveCall() {
@@ -8749,6 +8789,7 @@ function leaveCall() {
   C.vc = null;
   C.camTrack = null;
   C.remotes = {};
+  altEndAll();
   C.sent = new Set();
   C.an = {};
   C.talk = {};
@@ -8783,6 +8824,7 @@ async function toggleScreen() {
     C.screen = null;
     C.local.removeTrack(st);
     C.local.addTrack(C.camTrack);
+    altSwap(st, C.camTrack);
     await room.replaceTrack(st, C.camTrack, { target: t() }).catch(() => {});
     inCallView() && renderMain();
     return;
@@ -8795,6 +8837,7 @@ async function toggleScreen() {
   const st = C.screen.getVideoTracks()[0];
   C.local.removeTrack(C.camTrack);
   C.local.addTrack(st);
+  altSwap(C.camTrack, st);
   await room.replaceTrack(C.camTrack, st, { target: t() }).catch(() => {});
   st.onended = () => {
     if (C.screen) toggleScreen();
@@ -9122,6 +9165,180 @@ document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && BIG.full) closeBig();
   BIG.full = !!document.fullscreenElement;
 });
+
+/* ---------- a spare line for calls ----------
+   Voices normally travel over the connection that already carries the messages. On some phones or networks sound and picture never
+   start there although messages arrive. Then a second connection is made for the call alone, agreed over our own messages ('md').
+   First try: any route; after that only through the relay. The one with the smaller id makes the offer. */
+const ALT = new Map(); // peer -> {pc, k, st, ok, at, n}
+let altTurnAt = 0;
+const pcOf = p => (ALT.get(p)?.ok ? ALT.get(p).pc : C.srv?.room.getPeers()[p]?.connection);
+const altSay = (s, p, d) => s.A.md?.send(d, { target: p }).catch(() => {});
+function altEnd(p) {
+  const a = ALT.get(p);
+  if (!a) return;
+  ALT.delete(p);
+  if (a.ok) {
+    delete C.remotes[p];
+    C.sent?.delete(p); // back to the usual way until another one stands
+  }
+  a.pc.onicecandidate = a.pc.ontrack = a.pc.onconnectionstatechange = null;
+  try {
+    a.pc.close();
+  } catch (e) {}
+}
+const altEndAll = () => [...ALT.keys()].forEach(altEnd);
+/* the relay's login, wanted here even when addresses are not hidden: some networks allow nothing else */
+async function altTurn() {
+  if (turnOk(TURN) || Date.now() - altTurnAt < 60e3) return;
+  altTurnAt = Date.now();
+  const t = await getTurn();
+  if (t) TURN = t;
+}
+async function altMake(s, p, k, n) {
+  await Promise.race([altTurn(), new Promise(r => setTimeout(r, 3000))]);
+  if (C.srv !== s || !C.local) return null;
+  const u = whoOf(p),
+    hide = HIDE === 'a' || (HIDE === 'n' && !isFast(s, u)),
+    relay = iceOf(TURN);
+  if (hide && !relay.length) return null;
+  altEnd(p);
+  const pc = new RTCPeerConnection({
+      iceServers: hide ? relay : [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, ...relay],
+      iceTransportPolicy: hide || (n > 1 && relay.length) ? 'relay' : 'all',
+      bundlePolicy: 'max-bundle',
+    }),
+    a = { pc, k, st: new MediaStream(), ok: false, at: Date.now(), n, q: [] };
+  ALT.set(p, a);
+  const cur = () => ALT.get(p) === a;
+  pc.onicecandidate = e => e.candidate && cur() && altSay(s, p, { k, c: e.candidate.toJSON() });
+  pc.ontrack = e => {
+    if (!cur()) return;
+    a.st
+      .getTracks()
+      .filter(t => t.kind === e.track.kind)
+      .forEach(t => a.st.removeTrack(t));
+    a.st.addTrack(e.track);
+    altUse(p, a);
+  };
+  pc.onconnectionstatechange = () => {
+    if (!cur()) return;
+    if (pc.connectionState === 'connected') altUse(p, a);
+    else if (pc.connectionState === 'failed') {
+      altEnd(p);
+      callChanged();
+    }
+  };
+  return a;
+}
+function altUse(p, a) {
+  if (a.pc.connectionState !== 'connected' || !a.st.getAudioTracks().length || !C.local) return;
+  a.ok = true;
+  C.remotes[p] = new MediaStream(a.st.getTracks());
+  delete C.wait[p];
+  callChanged();
+  // no need to send everything twice
+  setTimeout(() => {
+    if (ALT.get(p) !== a || !C.local) return;
+    try {
+      C.srv.room.removeStream(C.local, { target: [p] });
+    } catch (e) {}
+  }, 3000);
+}
+const altTracks = a => {
+  for (const t of C.local.getTracks()) if (!a.pc.getSenders().some(q => q.track === t)) a.pc.addTrack(t, C.local);
+};
+async function altOffer(s, p) {
+  const n = (C.altN[p] = (C.altN[p] || 0) + 1),
+    a = await altMake(s, p, rnd(10), n);
+  if (!a) return;
+  try {
+    altTracks(a);
+    // a friend may have a camera while we have none
+    if (!C.local.getVideoTracks().length) a.pc.addTransceiver('video', { direction: 'recvonly' });
+    await a.pc.setLocalDescription(await a.pc.createOffer());
+    altSay(s, p, { k: a.k, o: a.pc.localDescription.sdp, n });
+  } catch (e) {
+    altEnd(p);
+  }
+}
+async function onAlt(s, d, c) {
+  const p = c.peerId;
+  if (!d || typeof d !== 'object' || C.srv !== s || !C.local || !callPeers().includes(p)) return;
+  if (d.w === 1) return altStart(s, p);
+  if (typeof d.k !== 'string' || d.k.length > 20) return;
+  try {
+    if (typeof d.o === 'string' && d.o.length < 60000) {
+      if (s.pid < p) return; // it is our place to offer
+      const early = (C.altC[d.k] = C.altC[d.k] || []),
+        a = await altMake(s, p, d.k, d.n > 1 ? 2 : 1);
+      if (!a) return;
+      await a.pc.setRemoteDescription({ type: 'offer', sdp: d.o });
+      altTracks(a);
+      await a.pc.setLocalDescription(await a.pc.createAnswer());
+      altSay(s, p, { k: d.k, a: a.pc.localDescription.sdp });
+      a.rd = true;
+      for (const i of early.splice(0)) await a.pc.addIceCandidate(i).catch(() => {});
+      return;
+    }
+    const a = ALT.get(p);
+    if (typeof d.a === 'string' && d.a.length < 60000 && a?.k === d.k && a.pc.signalingState === 'have-local-offer') {
+      await a.pc.setRemoteDescription({ type: 'answer', sdp: d.a });
+      a.rd = true;
+      for (const i of (C.altC[d.k] || []).splice(0)) await a.pc.addIceCandidate(i).catch(() => {});
+    } else if (d.c && typeof d.c === 'object' && JSON.stringify(d.c).length < 2000) {
+      if (a?.k === d.k && a.rd) await a.pc.addIceCandidate(d.c).catch(() => {});
+      else {
+        const l = (C.altC[d.k] = C.altC[d.k] || []);
+        if (l.length < 60) l.push(d.c);
+      }
+    }
+  } catch (e) {}
+}
+/* either side may ask for it; the offer always comes from the same one */
+function altStart(s, p) {
+  const a = ALT.get(p);
+  if (a && Date.now() - a.at < 12e3) return;
+  if ((C.altN[p] || 0) >= 6) return;
+  if (s.pid < p) altOffer(s, p);
+  else altSay(s, p, { w: 1 });
+}
+/* sound is arriving when the count of audio packets grows, whatever the connection claims */
+async function altWatch() {
+  const s = C.srv;
+  if (!C.local || !s || C.altBusy) return;
+  C.altBusy = true;
+  try {
+    for (const p of callPeers()) {
+      let n = 0;
+      try {
+        (await pcOf(p)?.getStats())?.forEach(r => {
+          if (r.type === 'inbound-rtp' && r.kind === 'audio') n += r.packetsReceived || 0;
+        });
+      } catch (e) {}
+      if (C.srv !== s || !C.local) return;
+      const w = (C.altW[p] = C.altW[p] || { n: 0, at: Date.now() });
+      if (n > w.n) w.at = Date.now();
+      w.n = n;
+      const wait = C.altNow ? 2500 : 4500;
+      if (Date.now() - w.at < wait) continue;
+      if (ALT.get(p)?.ok && Date.now() - ALT.get(p).at > 12e3) altEnd(p);
+      altStart(s, p);
+    }
+  } finally {
+    C.altBusy = false;
+  }
+}
+setInterval(altWatch, 1000);
+/* microphone, camera and screen changes go to the spare lines too */
+function altSwap(old, nt) {
+  for (const a of ALT.values())
+    a.pc
+      .getSenders()
+      .find(q => q.track === old)
+      ?.replaceTrack(nt)
+      .catch(() => {});
+}
 
 /* ---------- backup ----------
    A transfer code (about 119 bits) makes three separate values: where the backup is kept, the right to write it, and the key.
@@ -10971,7 +11188,7 @@ const cleanEq = e => ({
   b: e && BB[e.b] ? e.b : '',
   ...(e && PT[e.p] ? { p: e.p } : {}),
   ...(e && NM[e.n] ? { n: e.n } : {}),
-  ...(e && Number.isInteger(e.ti) && e.ti > 0 && e.ti <= LV.length ? { ti: e.ti } : {}),
+  ...(e && Number.isInteger(e.ti) && e.ti > 0 && e.ti < 1e5 ? { ti: e.ti } : {}),
 });
 function eqOf(id) {
   if (id === me) return cleanEq(P.g?.eq);
@@ -15130,7 +15347,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.23-9k';
+const APP_VER = '2026.12.24-1';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {

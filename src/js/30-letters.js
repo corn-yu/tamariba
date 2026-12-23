@@ -505,7 +505,7 @@ const cleanEq = e => ({
   b: e && BB[e.b] ? e.b : '',
   ...(e && PT[e.p] ? { p: e.p } : {}),
   ...(e && NM[e.n] ? { n: e.n } : {}),
-  ...(e && Number.isInteger(e.ti) && e.ti > 0 && e.ti <= LV.length ? { ti: e.ti } : {}),
+  ...(e && Number.isInteger(e.ti) && e.ti > 0 && e.ti < 1e5 ? { ti: e.ti } : {}),
 });
 function eqOf(id) {
   if (id === me) return cleanEq(P.g?.eq);
