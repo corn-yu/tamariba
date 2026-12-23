@@ -23,6 +23,10 @@ function fillTiles(w, doc, pip) {
       t = doc.createElement('div');
       t.className = 'tile' + (u === 'me' ? ' me' : '');
       t.dataset.u = u;
+      if (!pip) {
+        t.tabIndex = 0;
+        t.title = 'タップで大画面';
+      }
       const vd = doc.createElement('video');
       vd.autoplay = true;
       vd.playsInline = true;
@@ -269,7 +273,8 @@ function wake() {
     if (tone && tone.state !== 'running' && tone.state !== 'closed') tone.resume().catch(() => {});
   } catch (e) {}
   if (!C.local) return;
-  for (const a of document.querySelectorAll('#aud audio,#vids video')) if (a.paused && a.srcObject) a.play().catch(() => {});
+  for (const a of document.querySelectorAll('#aud audio,#vids video,#big video'))
+    if (a.paused && a.srcObject) a.play().catch(() => {});
 }
 for (const e of ['pointerup', 'touchend', 'click', 'keydown'])
   document.addEventListener(e, wake, { capture: true, passive: true });
@@ -757,6 +762,7 @@ function leaveCall() {
     pipWin = null;
   }
   closeFloat();
+  closeBig();
   syncMini();
   sayCv(s);
   s.prof.set(p => ({ ...p, inCall: false })).catch(() => {});

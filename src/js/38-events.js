@@ -481,7 +481,11 @@ document.addEventListener('click', async e => {
     }
   } else if (a === 'screen') toggleScreen();
   else if (a === 'pip') openPip();
-  else if (a === 'miniOff') {
+  else if (a === 'bigX') closeBig();
+  else if (a === 'bigTurn') {
+    BIG.turn = !BIG.turn;
+    syncBig();
+  } else if (a === 'miniOff') {
     MINI.on = false;
     syncMini();
     toast('小窓をしまいました。通話の「その他」→「小窓で表示」でまた出せます');
