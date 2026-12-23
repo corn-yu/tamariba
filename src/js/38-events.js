@@ -485,7 +485,7 @@ document.addEventListener('click', async e => {
     V.stF = !!b.dataset.v;
     stallForm();
   } else if (a === 'stBuyOk') stallBuy(id, +b.dataset.pt);
-  else if (/^st(New|Edit|End|EndOk|Buy|Undo)$/.test(a)) stallAct(a, id);
+  else if (/^st(New|Edit|End|EndOk|Buy|Undo|Get|Drop)$/.test(a)) stallAct(a, id);
   else if (a === 'bellPop') bellPop();
   else if (a === 'bellGo') bellGo(b.dataset.v === '1');
   else if (a === 'bellStop') bellStop('止めました');

@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.23-9h' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.23-9i' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -6841,9 +6841,21 @@ const idb = (() => {
           t.onerror = () => rej(t.error);
         }),
     );
-  return { get: k => tx('readonly', s => s.get(k)), put: (k, v) => tx('readwrite', s => s.put(v, k)) };
+  return {
+    get: k => tx('readonly', s => s.get(k)),
+    put: (k, v) => tx('readwrite', s => s.put(v, k)),
+    count: k => tx('readonly', s => s.count(k)),
+    del: k => tx('readwrite', s => s.delete(k)),
+  };
 })();
-const fsize = n => (n < 1024 ? n + 'B' : n < 1048576 ? (n / 1024).toFixed(0) + 'KB' : (n / 1048576).toFixed(1) + 'MB');
+const fsize = n =>
+  n < 1024
+    ? n + 'B'
+    : n < 1048576
+      ? (n / 1024).toFixed(0) + 'KB'
+      : n < 1073741824
+        ? (n / 1048576).toFixed(1) + 'MB'
+        : (n / 1073741824).toFixed(2) + 'GB';
 const fidOk = f => typeof f === 'string' && /^[a-z0-9]{6,40}$/.test(f);
 function haveFile(fid, blob) {
   if (!F.urls[fid]) F.urls[fid] = URL.createObjectURL(blob);
@@ -6890,6 +6902,7 @@ function setupFiles(s) {
       byteLength <= FLIM && (!P.block.includes(userId) || F.asked.has(metadata && metadata.fid)),
   );
   A.file.onReceiveProgress((pct, { metadata }) => {
+    if (metadata?.part !== undefined) return partProg(metadata, pct);
     const f = metadata && metadata.fid;
     if (fidOk(f) && !F.urls[f]) {
       const old = F.prog[f];
@@ -6897,8 +6910,9 @@ function setupFiles(s) {
       if (old !== F.prog[f]) updProg(f);
     }
   });
-  A.file.onMessage((bytes, { metadata }) => {
-    const md = metadata || {};
+  A.file.onMessage((bytes, c) => {
+    const md = c.metadata || {};
+    if (md.part !== undefined) return takePart(s, bytes, md, c.userId);
     const f = md.fid;
     if (!fidOk(f) || F.urls[f]) return;
     const blob = new Blob([bytes], { type: typeof md.type === 'string' ? md.type.slice(0, 80) : '' });
@@ -13099,7 +13113,7 @@ const listOk = l =>
   l.pt > 0 &&
   l.pt <= PTMAX &&
   (l.left === null || (Number.isInteger(l.left) && l.left >= 0)) &&
-  (l.k ? realItem(l.k) : !!l.f && typeof l.f === 'object');
+  (l.k ? realItem(l.k) : !!l.f && typeof l.f === 'object' && +l.f.size >= 0 && +l.f.size <= WARE_MAX);
 const wares = x =>
   Object.values(x.D.shop)
     .filter(l => listOk(l) && !isBan(x, l.by))
@@ -13261,40 +13275,163 @@ const boughtFiles = x =>
   orders(x)
     .filter(o => o.by === me && o.f && answerTo(x, o)?.ok)
     .sort((a, b) => b.at - a.at);
-const wanted = new Map(),
-  looked = new Set();
+/* A file travels in pieces that the buyer asks for one after another. Each is stored as it arrives, so even a very large file
+   never sits in memory whole, and a broken connection goes on from the last piece. */
+const PIECE = 8 * 1024 * 1024,
+  WARE_MAX = 2 * 1024 * 1024 * 1024,
+  AUTO_MAX = 20 * 1024 * 1024;
+const GET = new Map(), // order -> {i: next piece, n: pieces, at: last sign of life, pct, on}
+  WANT = lsGet('tamariba:want') || {}; // order -> 1 fetch it here, 0 removed from this device
+const want = (id, v) => {
+  WANT[id] = v;
+  lsSet('tamariba:want', WANT);
+};
+const wareSize = o => Math.max(0, Math.floor(+o.f?.size || 0)),
+  pieces = o => Math.max(1, Math.ceil(wareSize(o) / PIECE)),
+  wants = o => WANT[o.id] ?? (o.dv === myDv() || wareSize(o) <= AUTO_MAX ? 1 : 0);
+/* the pieces already here */
+async function lookWare(o) {
+  const g = { i: 0, n: pieces(o), at: 0, pct: 0, busy: 'look' };
+  GET.set(o.id, g);
+  try {
+    const old = await idb.get(o.id); // from before files came in pieces
+    if (old) gotWare(o.id, old);
+    else {
+      while (g.i < g.n && (await idb.count(o.id + ':' + g.i))) g.i++;
+      if (g.i === g.n) await joinWare(o);
+    }
+  } catch (e) {}
+  g.busy = false;
+  if (V.view === 'stall') renderMain();
+}
+async function joinWare(o) {
+  const a = [];
+  for (let i = 0; i < pieces(o); i++) a.push(await idb.get(o.id + ':' + i));
+  if (a.every(Boolean)) gotWare(o.id, new Blob(a, { type: str(o.f.type, 80) }));
+}
+function askPiece(x, o, g) {
+  g.at = Date.now();
+  awake();
+  // one device of the seller is enough, but only the one that has the file answers
+  for (const p of peersOf(x, o.to)) x.A.freq?.send({ ord: o.id, i: g.i }, { target: p }).catch(() => {});
+}
 function fileTick(x) {
   for (const o of boughtFiles(x)) {
     if (F.urls[o.id]) continue;
-    if (!looked.has(o.id)) {
-      looked.add(o.id);
-      idb
-        .get(o.id)
-        .then(b => b && gotWare(o.id, b))
-        .catch(() => {});
-      continue;
-    }
-    if (!x.online.has(o.to) || F.prog[o.id] > 0 || Date.now() - (wanted.get(o.id) || 0) < 15e3) continue;
-    wanted.set(o.id, Date.now());
-    F.asked.add(o.id);
-    for (const p of peersOf(x, o.to)) x.A.freq?.send({ ord: o.id }, { target: p }).catch(() => {});
+    const g = GET.get(o.id);
+    if (!g) lookWare(o);
+    else if (!g.busy && !g.full && g.i < g.n && wants(o) && x.online.has(o.to) && Date.now() - g.at > 20e3) askPiece(x, o, g);
   }
+}
+function partProg(md, pct) {
+  const g = GET.get(md.fid);
+  if (!g || md.part !== g.i) return;
+  g.at = Date.now();
+  g.pct = pct;
+  drawProg(md.fid);
+}
+const progOf = id => {
+  const g = GET.get(id);
+  return g ? Math.min(99, Math.floor(((g.i + g.pct) / g.n) * 100)) : 0;
+};
+function drawProg(id) {
+  const e = document.querySelector(`[data-ware="${id}"]`);
+  if (e) e.textContent = progOf(id) + '%';
+}
+async function takePart(x, bytes, md, uid) {
+  if (!fidOk(md.fid)) return;
+  const o = x.D.buys[md.fid],
+    g = GET.get(md.fid);
+  if (!o || !g || g.busy || o.by !== me || o.to !== uid || !answerTo(x, o)?.ok || !wants(o) || md.part !== g.i) return;
+  const need = g.i < g.n - 1 ? PIECE : wareSize(o) - PIECE * (g.n - 1);
+  if (bytes.byteLength !== need) return;
+  g.busy = true;
+  try {
+    await idb.put(o.id + ':' + g.i, new Blob([bytes]));
+  } catch (e) {
+    g.busy = false;
+    g.full = true;
+    toast('空き容量が足りなくて、受け取れませんでした');
+    if (V.view === 'stall') renderMain();
+    return;
+  }
+  g.busy = false;
+  if (!wants(o)) return dropWare(o);
+  g.i++;
+  g.pct = 0;
+  if (g.i < g.n) {
+    drawProg(o.id);
+    askPiece(x, o, g);
+    return;
+  }
+  await joinWare(o);
+  toast(`「${str(o.f.name, 60)}」を受け取りました`);
 }
 function gotWare(id, b) {
   if (!F.urls[id]) F.urls[id] = URL.createObjectURL(b);
   if (V.view === 'stall') renderMain();
 }
-function giveWare(s, d, c) {
+/* frees the space on this device; it can be fetched again while the seller has it */
+async function dropWare(o) {
+  if (F.urls[o.id]) URL.revokeObjectURL(F.urls[o.id]);
+  delete F.urls[o.id];
+  const g = { i: 0, n: pieces(o), at: 0, pct: 0, busy: true };
+  GET.set(o.id, g);
+  for (let i = 0; i < g.n; i++) await idb.del(o.id + ':' + i).catch(() => {});
+  await idb.del(o.id).catch(() => {});
+  g.busy = false;
+  if (V.view === 'stall') renderMain();
+}
+const HELD = new Map(); // the seller's files, opened once
+async function giveWare(s, d, c) {
   if (!idOk(d.ord)) return;
   const o = s.D.buys[d.ord];
   if (!o || o.by !== c.userId || o.to !== me || !fidOk(o.id) || !answerTo(s, o)?.ok) return;
   const fid = SF[o.l];
   if (!fidOk(fid)) return;
-  idb
-    .get(fid)
-    .then(b => b && s.A.file.send(b, { target: c.peerId, metadata: { fid: o.id, type: b.type || '' } }).catch(() => {}))
-    .catch(() => {});
+  try {
+    const b = HELD.get(fid) || (await idb.get(fid));
+    if (!b) return;
+    HELD.set(fid, b);
+    const md = { fid: o.id, type: b.type || '' };
+    if (d.i === undefined) {
+      // an app from before files came in pieces
+      if (b.size <= FLIM) await s.A.file.send(b, { target: c.peerId, metadata: md });
+      return;
+    }
+    if (!Number.isInteger(d.i) || d.i < 0 || (d.i && d.i * PIECE >= b.size)) return;
+    awake();
+    await s.A.file.send(b.slice(d.i * PIECE, (d.i + 1) * PIECE), { target: c.peerId, metadata: { ...md, part: d.i } });
+  } catch (e) {}
 }
+/* a phone that falls asleep would stop the transfer */
+let wake1 = null,
+  wakeT = 0;
+async function awake() {
+  clearTimeout(wakeT);
+  wakeT = setTimeout(() => {
+    wake1?.release?.().catch(() => {});
+    wake1 = null;
+  }, 40e3);
+  if (wake1 || document.hidden || !navigator.wakeLock) return;
+  try {
+    wake1 = await navigator.wakeLock.request('screen');
+    wake1.addEventListener('release', () => (wake1 = null));
+  } catch (e) {}
+}
+/* a file no longer on sale is cleared from the seller's device two weeks later, when buyers have had time to fetch it */
+function tidyFiles() {
+  for (const x of S.values())
+    for (const id in SF) {
+      const l = x.D.shop[id];
+      if (!l?.deleted || Date.now() - (+l.u || 0) < 14 * DAY) continue;
+      idb.del(SF[id]).catch(() => {});
+      HELD.delete(SF[id]);
+      delete SF[id];
+      lsSet('tamariba:sf', SF);
+    }
+}
+setTimeout(tidyFiles, 30e3);
 /* who may change what; the same rule for live changes from the others */
 function okStall(s, uid, col, it) {
   if (!it || typeof it !== 'object' || !idOk(it.id)) return false;
@@ -13343,13 +13480,21 @@ function stallHTML() {
           .map(o => {
             const u = F.urls[o.id],
               n = str(o.f.name, 100) || 'ファイル';
-            return `<div class="gl"><div style="flex:1 1 180px;overflow-wrap:anywhere"><b>${esc(n)}</b><br><span class="mute">${fsize(+o.f.size || 0)}・${esc(nameOf(o.to))} から</span></div>${u ? `<a class="abtn" href="${esc(u)}" download="${esc(n)}">保存する</a>` : `<span class="mute">${x_on(o.to) ? '受け取り中…' : esc(nameOf(o.to)) + ' がオンラインのときに届きます'}</span>`}</div>`;
+            return `<div class="gl"><div style="flex:1 1 180px;overflow-wrap:anywhere"><b>${esc(n)}</b><br><span class="mute">${fsize(+o.f.size || 0)}・${esc(nameOf(o.to))} から</span></div>${u ? `<a class="abtn" href="${esc(u)}" download="${esc(n)}">保存する</a><button class="x" data-act="stDrop" data-id="${esc(o.id)}">この機種から消す</button>` : wareState(o)}</div>`;
           })
           .join('')}</div>`
       : ''
   }`;
 }
-const x_on = u => X.online.has(u);
+const wareState = o => {
+  const g = GET.get(o.id);
+  if (!g) lookWare(o);
+  if (!g || g.busy === 'look') return '<span class="mute">確認中…</span>';
+  if (!wants(o) || g?.full)
+    return `<button class="go" data-act="stGet" data-id="${esc(o.id)}">受け取る（${fsize(wareSize(o))}）</button>`;
+  const p = `<b data-ware="${esc(o.id)}">${progOf(o.id)}%</b>`;
+  return `<span class="mute">${X.online.has(o.to) ? '受け取り中 ' + p : `${p}・${esc(nameOf(o.to))} がオンラインのときに続きが届きます`}</span><button class="x" data-act="stDrop" data-id="${esc(o.id)}">やめる</button>`;
+};
 function stallForm() {
   const g = G(),
     opts = KINDS.map(([n, o]) => {
@@ -13363,7 +13508,7 @@ function stallForm() {
     `<form id="stForm"><div class="row" style="margin-bottom:12px"><button type="button" class="${V.stF ? '' : 'go'}" data-act="stKind" data-v="">アイテム</button><button type="button" class="${V.stF ? 'go' : ''}" data-act="stKind" data-v="1">ファイル</button></div>
     ${
       V.stF
-        ? '<label class="fl2">ファイル（100MBまで）<input type="file" id="stFile" required></label>'
+        ? '<label class="fl2">ファイル（2GBまで）<input type="file" id="stFile" required></label>'
         : opts
           ? `<label class="fl2">売るアイテム<select id="stItem">${opts}</select></label><div class="it" style="margin-bottom:10px"><div class="pic" id="stPic"></div></div>`
           : '<p>売れるアイテムがありません。</p>'
@@ -13373,7 +13518,7 @@ function stallForm() {
     <label class="fl2" style="flex:1 1 120px">在庫<input id="stN" type="number" inputmode="numeric" min="1" max="999" required value="1"></label></div>
     ${V.stF ? '<label class="belc" style="margin:0 0 12px"><input type="checkbox" id="stInf"> 数に限りなし</label>' : '<p class="mute" id="stHint" style="margin-top:0"></p>'}
     <button class="go wide">この内容で売る</button>
-    <p class="mute" style="margin-bottom:0">${V.stF ? 'ファイルは、買った人にだけ送られます。買う前の人には、名前と大きさだけ見えます。受け渡しには、あなたがこの機種でアプリを開いている必要があります。' : '売っている間は、持ち物から外れます。やめると戻ってきます。'}</p></form>`,
+    <p class="mute" style="margin-bottom:0">${V.stF ? 'ファイルは、買った人にだけ送られます。買う前の人には、名前と大きさだけ見えます。受け渡しには、あなたがこの機種でアプリを開いている必要があります。大きいファイルは時間がかかりますが、途中で切れても続きから送れます。' : '売っている間は、持ち物から外れます。やめると戻ってきます。'}</p></form>`,
     'stall',
   );
   stallPick();
@@ -13424,7 +13569,14 @@ async function openStall() {
       inf = $('#stInf').checked,
       n = inf ? null : numIn('#stN', 999);
     if (!file) return toast('ファイルを選んでください');
-    if (file.size > FLIM) return toast('100MBまでのファイルを選んでください');
+    if (!file.size) return toast('このファイルは空です');
+    if (file.size > WARE_MAX) return toast('2GBまでのファイルを選んでください');
+    const room = await navigator.storage?.estimate?.().catch(() => null);
+    if (room?.quota && room.quota - room.usage < file.size * 1.1) return toast('この機種の空き容量が足りません');
+    if (file.size > FLIM) {
+      toast('準備しています。このまま待ってね…');
+      navigator.storage?.persist?.().catch(() => {});
+    }
     if (n === 0) return toast('在庫は 1〜999 で決めてください');
     const fid = nid();
     try {
@@ -13503,9 +13655,21 @@ function stallAct(a, id) {
     if (g.bal < l.pt) return toast(`あと${l.pt - g.bal}pt 足りません`);
     pop(
       '買う',
-      `<p style="margin-top:0"><b>${esc(wareName(l))}</b> を <b>${l.pt}pt</b> で買いますか？</p><p class="mute">買ったあとの残り ${g.bal - l.pt}pt${isOn(l.by) ? '' : '。お店の人はいまオフラインです。アプリを開いたときに届きます。3日以内に返事がなければ、ptは戻ります'}</p><button class="go wide" data-act="stBuyOk" data-id="${esc(id)}" data-pt="${l.pt}">買う</button>`,
+      `<p style="margin-top:0"><b>${esc(wareName(l))}</b> を <b>${l.pt}pt</b> で買いますか？</p>${l.f && +l.f.size > FLIM ? `<p class="mute">大きいファイルです（${fsize(+l.f.size)}）。受け取り終わるまで、2人ともアプリを開いておいてください。Wi-Fiがおすすめです。</p>` : ''}<p class="mute">買ったあとの残り ${g.bal - l.pt}pt${isOn(l.by) ? '' : '。お店の人はいまオフラインです。アプリを開いたときに届きます。3日以内に返事がなければ、ptは戻ります'}</p><button class="go wide" data-act="stBuyOk" data-id="${esc(id)}" data-pt="${l.pt}">買う</button>`,
       'stall',
     );
+  } else if (a === 'stGet' || a === 'stDrop') {
+    const o = X.D.buys[id];
+    if (!o || o.by !== me || !o.f) return;
+    want(id, a === 'stGet' ? 1 : 0);
+    const g = GET.get(id);
+    if (a === 'stDrop') dropWare(o);
+    else if (g) {
+      g.full = false;
+      g.at = 0;
+      fileTick(X);
+    }
+    renderMain();
   } else if (a === 'stUndo') {
     const o = X.D.buys[id];
     if (o && o.by === me && !answerTo(X, o)) {
@@ -13655,7 +13819,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.23-9h';
+const APP_VER = '2026.12.23-9i';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -14327,7 +14491,7 @@ document.addEventListener('click', async e => {
     V.stF = !!b.dataset.v;
     stallForm();
   } else if (a === 'stBuyOk') stallBuy(id, +b.dataset.pt);
-  else if (/^st(New|Edit|End|EndOk|Buy|Undo)$/.test(a)) stallAct(a, id);
+  else if (/^st(New|Edit|End|EndOk|Buy|Undo|Get|Drop)$/.test(a)) stallAct(a, id);
   else if (a === 'bellPop') bellPop();
   else if (a === 'bellGo') bellGo(b.dataset.v === '1');
   else if (a === 'bellStop') bellStop('止めました');

@@ -25,9 +25,21 @@ const idb = (() => {
           t.onerror = () => rej(t.error);
         }),
     );
-  return { get: k => tx('readonly', s => s.get(k)), put: (k, v) => tx('readwrite', s => s.put(v, k)) };
+  return {
+    get: k => tx('readonly', s => s.get(k)),
+    put: (k, v) => tx('readwrite', s => s.put(v, k)),
+    count: k => tx('readonly', s => s.count(k)),
+    del: k => tx('readwrite', s => s.delete(k)),
+  };
 })();
-const fsize = n => (n < 1024 ? n + 'B' : n < 1048576 ? (n / 1024).toFixed(0) + 'KB' : (n / 1048576).toFixed(1) + 'MB');
+const fsize = n =>
+  n < 1024
+    ? n + 'B'
+    : n < 1048576
+      ? (n / 1024).toFixed(0) + 'KB'
+      : n < 1073741824
+        ? (n / 1048576).toFixed(1) + 'MB'
+        : (n / 1073741824).toFixed(2) + 'GB';
 const fidOk = f => typeof f === 'string' && /^[a-z0-9]{6,40}$/.test(f);
 function haveFile(fid, blob) {
   if (!F.urls[fid]) F.urls[fid] = URL.createObjectURL(blob);
@@ -74,6 +86,7 @@ function setupFiles(s) {
       byteLength <= FLIM && (!P.block.includes(userId) || F.asked.has(metadata && metadata.fid)),
   );
   A.file.onReceiveProgress((pct, { metadata }) => {
+    if (metadata?.part !== undefined) return partProg(metadata, pct);
     const f = metadata && metadata.fid;
     if (fidOk(f) && !F.urls[f]) {
       const old = F.prog[f];
@@ -81,8 +94,9 @@ function setupFiles(s) {
       if (old !== F.prog[f]) updProg(f);
     }
   });
-  A.file.onMessage((bytes, { metadata }) => {
-    const md = metadata || {};
+  A.file.onMessage((bytes, c) => {
+    const md = c.metadata || {};
+    if (md.part !== undefined) return takePart(s, bytes, md, c.userId);
     const f = md.fid;
     if (!fidOk(f) || F.urls[f]) return;
     const blob = new Blob([bytes], { type: typeof md.type === 'string' ? md.type.slice(0, 80) : '' });
