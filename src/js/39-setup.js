@@ -68,9 +68,10 @@ function onInvite() {
   return true;
 }
 function onOpen() {
-  const m = location.hash.match(/^#o=([^~]+)~(.+)$/);
+  const m = location.hash.match(/^#o=([^~]+)~([^~]+)(?:~(.+))?$/);
   if (!m) return;
   clearHash();
+  if (m[3]) bellDrop(decodeURIComponent(m[3]));
   openKey(decodeURIComponent(m[1]), decodeURIComponent(m[2]));
 }
 function onFriendLink() {

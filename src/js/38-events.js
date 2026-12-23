@@ -481,6 +481,15 @@ document.addEventListener('click', async e => {
     }
   } else if (a === 'screen') toggleScreen();
   else if (a === 'pip') openPip();
+  else if (a === 'bellPop') bellPop();
+  else if (a === 'bellGo') bellGo(b.dataset.v === '1');
+  else if (a === 'bellStop') bellStop('止めました');
+  else if (a === 'bellOff') bellOff();
+  else if (a === 'bellChat') bellOff(true);
+  else if (a === 'miniNext') {
+    nextSolo();
+    syncMini();
+  } else if (a === 'miniGo') open(ctxOfSrv(C.srv), 'call', C.vc);
   else if (a === 'bigX') closeBig();
   else if (a === 'bigTurn') {
     BIG.turn = !BIG.turn;
@@ -658,6 +667,12 @@ document.addEventListener('change', e => {
   if (e.target.name === 'hide') setHide(e.target.value);
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'bellChk') {
+    P.nobell = !e.target.checked;
+    saveP();
+    pushState();
+    shareBell();
+  }
   if (e.target.id === 'liteChk') setLite(e.target.checked);
   else if (e.target.id === 'moveChk') setMove(e.target.checked);
 });

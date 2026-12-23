@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
-<!-- APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.23-9f' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -3372,6 +3372,138 @@ aside {
   opacity: 0;
   pointer-events: none;
 }
+
+/* one person large in the small window */
+#mini .mvs.solo {
+  max-height: none;
+}
+#mini .mvs.solo .tile {
+  display: none;
+}
+#mini .mvs.solo .tile.only {
+  display: block;
+}
+#mini .only video {
+  object-fit: contain;
+}
+#mini.large .mbar button:not([data-act='miniOff']) {
+  flex: 1;
+}
+
+/* calling a friend over */
+#bell {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--sun);
+  color: #2a1730;
+  text-align: center;
+  overflow: auto;
+}
+#bell[hidden],
+#bellOut[hidden] {
+  display: none;
+}
+.belb {
+  width: min(100%, 420px);
+}
+.beli {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 56px;
+  font-weight: 800;
+  color: #fff;
+}
+#bell.loop .beli {
+  animation: shake 0.5s infinite;
+}
+.belb h2 {
+  margin: 0;
+  font-size: clamp(30px, 9vw, 44px);
+  overflow-wrap: anywhere;
+}
+.belb p {
+  margin: 8px 0 28px;
+  font-size: 22px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.belb button {
+  width: 100%;
+  min-height: 52px;
+}
+.belb .belx {
+  min-height: 84px;
+  margin-bottom: 12px;
+  font-size: 28px;
+  font-weight: 800;
+  background: #2a1730;
+  color: #fff;
+}
+#bellOut {
+  position: fixed;
+  left: 50%;
+  top: calc(12px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 76;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--sun);
+  color: #2a1730;
+  box-shadow: 0 10px 30px #0005;
+}
+#bellOut button {
+  background: #2a1730;
+  color: #fff;
+}
+.belc {
+  display: block;
+  margin-top: 12px;
+}
+
+#bellOut b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#bellOut button {
+  flex: none;
+}
+.belc input {
+  width: auto;
+  display: inline-block;
+  min-height: 0;
+  margin-right: 6px;
+}
+.dmst {
+  position: relative;
+}
+.dmst:has(.belq) {
+  padding-right: 96px;
+}
+.belq {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-height: 40px;
+  padding: 6px 16px;
+  background: var(--sun);
+  color: #2a1730;
+  font-weight: 800;
+}
 </style>
 </head>
 <body>
@@ -3384,6 +3516,8 @@ aside {
 <div id="ring" hidden role="alert"></div>
 <div id="aud" hidden></div>
 <div id="mini" hidden role="group" aria-label="通話の小窓"></div>
+<div id="bell" hidden role="alertdialog" aria-modal="true" aria-label="呼び出し"></div>
+<div id="bellOut" hidden role="status"></div>
 <div id="big" hidden role="dialog" aria-modal="true" aria-label="大画面"></div>
 <video id="pipv" muted playsinline aria-hidden="true"></video>
 <div id="pop" hidden role="dialog" aria-modal="true"></div>
@@ -4318,11 +4452,27 @@ async function connect(s) {
   });
   prof = s.prof = room.makeUserState(
     'prof',
-    { name: P.name, inCall: false, typing: null, v: APP_VER, eq: cleanEq(P.g?.eq) },
+    { name: P.name, inCall: false, typing: null, v: APP_VER, eq: cleanEq(P.g?.eq), nb: P.nobell ? 1 : 0 },
     { maxBytes: 1000 },
   );
   if (X === s) setX(s);
-  for (const k of ['sync', 'put', 'poke', 'gather', 'file', 'freq', 'dm', 'psub', 'game', 'cv', 'icon', 'sfx', 'rt', 'vis'])
+  for (const k of [
+    'sync',
+    'put',
+    'poke',
+    'gather',
+    'file',
+    'freq',
+    'dm',
+    'psub',
+    'game',
+    'cv',
+    'icon',
+    'sfx',
+    'rt',
+    'vis',
+    'bell',
+  ])
     A[k] = room.makeAction(k);
   setupFiles(s);
   A.dm.onMessage((d, c) => onDM(d, c.userId));
@@ -4445,6 +4595,7 @@ async function connect(s) {
       setTimeout(() => document.body.classList.remove('shake'), 1100);
     }
   });
+  if (s.pair) A.bell.onMessage((d, c) => onBell(s, d, c));
   if (s.pair)
     A.gather.onMessage((d, c) => {
       if (c.userId !== s.pair || P.block.includes(c.userId) || C.srv === s) return;
@@ -5206,6 +5357,258 @@ function dmRing(s, again) {
   }
 }
 
+/* ---------- calling a friend over: a sound that goes on until someone stops it, or one big notice ----------
+   App open: the sound and a full-screen notice come over the direct connection.
+   App closed: a web app cannot play a sound then, so notifications are sent again and again instead.
+   Only friends can do this, it ends by itself after two minutes, and it can be switched off in the settings. */
+const BELL_MAX = 120e3,
+  BELL_REST = 20e3,
+  BELL_PUSH = 6e3;
+let bellOut = null, // what we are sending: {id, u, loop, x, t, pushAt, seen}
+  bellIn = null; // what is ringing here: {id, u, loop, at}
+const bellDone = new Map(); // id or friend -> when it was stopped here
+
+/* --- the one who calls --- */
+function bellPop() {
+  if (!X?.dm || !FR.has(X.uid)) {
+    toast('友達になると呼べます');
+    return;
+  }
+  const n = esc(nameOf(X.uid));
+  pop(
+    `${n} を呼ぶ`,
+    `<label class="fl2">ひとこと（なくてもOK）<input id="belTx" maxlength="40" placeholder="例：ゲームやろ！" autocomplete="off"></label>
+    <button class="wb go" data-act="bellGo" data-v="1">止めるまで鳴らす</button><p class="mute" style="margin:4px 2px 14px">相手かあなたが止めるまで、音が鳴ります（最長2分）。</p>
+    <button class="wb" data-act="bellGo">でっかい通知を1回</button><p class="mute" style="margin:4px 2px 0">相手の画面いっぱいに出ます。相手がアプリを閉じているときは、どちらもスマホの通知で知らせます。</p>`,
+    'bell',
+  );
+}
+const bellTo = (u, d) => {
+  const s = FR.get(u);
+  return s?.A?.bell?.send(d).catch(() => {});
+};
+async function bellGo(loop) {
+  const u = X.uid,
+    x = X,
+    text = str($('#belTx')?.value || '', 40).trim();
+  if (bellOut) bellStop();
+  if (P.fnb?.[u]) {
+    toast(nameOf(u) + ' は呼び出しをオフにしています');
+    return;
+  }
+  if (cleanMu(x.D.people[u]?.mu).includes('dm')) {
+    toast(nameOf(u) + ' はこのDMの通知を切っています');
+    return;
+  }
+  if (loop && Date.now() - (bellDone.get('to' + u) || 0) < BELL_REST) {
+    toast('さっき止められたばかりです。少し待ってね');
+    return;
+  }
+  if (!subOf(u, x)?.tk) await readBox(u).catch(() => {});
+  if (!routes(u).length && !subOf(u, x)?.tk) {
+    toast('いまは届きません。相手がアプリを閉じていて、通知もオンになっていません');
+    return;
+  }
+  popX();
+  bellOut = { id: rnd(10), u, loop, x: text, t: Date.now(), pushAt: 0, seen: false };
+  post({ kind: 'system', text: `${P.name} が呼び出しました${text ? '：' + text : ''}`, quiet: true }, x);
+  bellTo(u, { k: 'start', id: bellOut.id, loop: loop ? 1 : 0, x: text });
+  showBellOut();
+  bellTick();
+}
+async function bellPush(o) {
+  const x = getDM(o.u, true),
+    r = subOf(o.u, x);
+  if (!r?.tk) return false;
+  const msg = {
+    f: me,
+    n: P.name,
+    dm: true,
+    tk: r.tk,
+    i: o.id + '-' + Date.now().toString(36),
+    b: o.x || 'たまり場で呼んでいます',
+    bell: 1,
+    o: o.id,
+    loop: o.loop,
+    at: Date.now(),
+  };
+  const all = await Promise.all([r, ...(r.more || [])].map(q => pushTo(o.u, q, msg)));
+  return all.some(c => c >= 200 && c < 300);
+}
+/* every second: over the direct connection while they look at the app, by notification otherwise */
+function bellTick() {
+  const o = bellOut;
+  if (!o) return;
+  const now = Date.now(),
+    on = looking(o.u, getDM(o.u, true));
+  if (now - o.t > (o.loop ? BELL_MAX : 9e3)) {
+    bellStop(o.loop ? '返事がなかったので止めました' : o.seen || o.pushed ? '' : '届いたか分かりませんでした');
+    return;
+  }
+  // someone who has just opened the app hears the rest there
+  if (o.loop && on && !o.seen) bellTo(o.u, { k: 'start', id: o.id, loop: 1, x: o.x });
+  const due = o.loop ? now - o.pushAt > BELL_PUSH : !o.pushAt;
+  if (due && !(o.seen && on === 2) && (on !== 2 || now - o.t > 3e3)) {
+    o.pushAt = now;
+    bellPush(o).then(ok => {
+      if (ok) o.pushed = true;
+      if (bellOut === o) showBellOut();
+    });
+  }
+  showBellOut();
+}
+setInterval(bellTick, 1000);
+function bellStop(say) {
+  const o = bellOut;
+  if (!o) return;
+  bellOut = null;
+  if (o.loop) bellTo(o.u, { k: 'stop', id: o.id });
+  $('#bellOut').hidden = true;
+  if (say) toast(say);
+}
+function showBellOut() {
+  const o = bellOut,
+    e = $('#bellOut');
+  if (!o) return;
+  const st =
+    o.seen && (!o.loop || looking(o.u, getDM(o.u, true)) === 2)
+      ? o.loop
+        ? '鳴っています'
+        : '相手の画面に出ました'
+      : o.pushed
+        ? '通知を送っています'
+        : '呼んでいます…';
+  const h = `<b>${esc(nameOf(o.u))}</b><span>${st}</span>${o.loop ? '<button data-act="bellStop">止める</button>' : ''}`;
+  if (e.__h !== h) {
+    e.innerHTML = h;
+    e.__h = h;
+  }
+  e.hidden = false;
+}
+
+/* --- the one who is called --- */
+function onBell(s, d, c) {
+  if (c.userId !== s.pair || !d || typeof d !== 'object' || !idOk(d.id)) return;
+  const u = s.pair,
+    x = getDM(u, true);
+  if (d.k === 'start') {
+    if (P.block.includes(u)) return;
+    if (bellIn?.id === d.id) {
+      if (!document.hidden) bellTo(u, { k: 'got', id: d.id });
+      return;
+    }
+    if (bellDone.has(d.id)) {
+      bellTo(u, { k: 'stop', id: d.id });
+      return;
+    }
+    if (P.nobell || isMu(x, 'dm')) {
+      bellTo(u, { k: 'no', id: d.id });
+      return;
+    }
+    if (d.loop && Date.now() - (bellDone.get(u) || 0) < BELL_REST) {
+      bellTo(u, { k: 'no', id: d.id, w: 1 });
+      return;
+    }
+    bellShow(u, d.id, d.loop === 1, str(d.x, 40));
+    if (!document.hidden) bellTo(u, { k: 'got', id: d.id });
+  } else if (d.k === 'stop') {
+    if (bellIn?.id === d.id) bellHide();
+    bellDone.set(d.id, Date.now());
+    if (bellOut?.id === d.id) {
+      bellDone.set('to' + u, Date.now());
+      bellOut.loop = false; // already stopped over there
+      bellStop(nameOf(u) + ' が止めました');
+      bellTo(u, { k: 'stop', id: d.id }); // and on their other devices
+    }
+  } else if (bellOut?.id === d.id) {
+    if (d.k === 'got') {
+      bellOut.seen = true;
+      showBellOut();
+    } else if (d.k === 'no')
+      bellStop(d.w ? 'さっき止められたばかりです。少し待ってね' : nameOf(u) + ' は呼び出しをオフにしています');
+  }
+}
+let bellSnd = 0;
+/* two tones like an alarm clock, louder than the usual sounds */
+function bellSound() {
+  try {
+    tone = tone || new AudioContext();
+    if (tone.state !== 'running') tone.resume().catch(() => {});
+    const t = tone.currentTime + 0.02;
+    for (let i = 0; i < 6; i++) {
+      const o = tone.createOscillator(),
+        g = tone.createGain();
+      o.type = 'square';
+      o.frequency.value = i % 2 ? 1175 : 880;
+      g.gain.setValueAtTime(0.0001, t + i * 0.16);
+      g.gain.exponentialRampToValueAtTime(0.45, t + i * 0.16 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.16 + 0.15);
+      o.connect(g).connect(tone.destination);
+      o.start(t + i * 0.16);
+      o.stop(t + i * 0.16 + 0.16);
+    }
+  } catch (e) {}
+  navigator.vibrate?.([400, 150, 400]);
+}
+function bellShow(u, id, loop, text) {
+  bellIn = { id, u, loop, at: Date.now() };
+  const e = $('#bell');
+  e.innerHTML = `<div class="belb"><div class="beli" style="background:${colorOf(u)}">${esc([...nameOf(u)][0] || '?')}</div><h2>${esc(nameOf(u))}</h2><p>が呼んでいます！${text ? '<br>「' + esc(text) + '」' : ''}</p>
+    <button class="belx" data-act="bellOff">${loop ? '止める' : '閉じる'}</button><button data-act="bellChat">チャットを開く</button></div>`;
+  e.hidden = false;
+  e.classList.toggle('loop', loop);
+  clearInterval(bellSnd);
+  bellSound();
+  bellSnd = setInterval(() => {
+    if (!bellIn) return;
+    const n = Date.now() - bellIn.at;
+    if (loop ? n > BELL_MAX : n > 15e3) return bellHide();
+    if (loop || n < 3e3) bellSound();
+  }, 1500);
+}
+function bellHide() {
+  bellIn = null;
+  clearInterval(bellSnd);
+  navigator.vibrate?.(0);
+  $('#bell').hidden = true;
+  $('#bell').innerHTML = '';
+}
+/* stopped by touching the notification: the answer goes out as soon as we are connected */
+function bellDrop(id) {
+  bellDone.set(id, Date.now());
+  if (bellIn?.id === id) bellOff();
+  for (const [u, s] of FR) if (s.online?.size) bellTo(u, { k: 'stop', id });
+}
+/* stopped by the one who is called */
+function bellOff(chat) {
+  const i = bellIn;
+  if (!i) return;
+  bellHide();
+  bellDone.set(i.id, Date.now());
+  if (i.loop) bellDone.set(i.u, Date.now());
+  bellTo(i.u, { k: i.loop ? 'stop' : 'got', id: i.id });
+  if (chat) open(getDM(i.u, true), 'chat', 'dm');
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && bellIn) bellTo(bellIn.u, { k: 'got', id: bellIn.id });
+});
+addEventListener('pagehide', () => bellOut?.loop && bellTo(bellOut.u, { k: 'stop', id: bellOut.id }));
+/* tell friends whether they may call us like this */
+function shareBell() {
+  for (const s of FR.values()) s.prof?.set(p => ({ ...p, nb: P.nobell ? 1 : 0 })).catch(() => {});
+}
+setInterval(() => {
+  for (const [u, s] of FR) {
+    const p = s.prof?.getAll?.()[u];
+    if (!p || !s.online.has(u) || (p.nb !== 0 && p.nb !== 1)) continue;
+    P.fnb = P.fnb || {};
+    if (!!P.fnb[u] !== !!p.nb) {
+      P.fnb[u] = p.nb;
+      saveP();
+    }
+  }
+}, 5000);
+
 /* ---------- volume for each person, sound effects ---------- */
 const volOf = k => {
   const v = P.vol?.[whoOf(k)];
@@ -5925,7 +6328,7 @@ const redrawNt = () => {
   if (c) c.outerHTML = notifCard();
 };
 const notifCard = () =>
-  `<div class="card" id="ntCard"><h3>通知</h3><p class="mute" style="margin-top:0">新しいメッセージを、画面の端の通知と音でお知らせします。${P.notif && ownSub?.e ? '<br><b>オンになっています。アプリを閉じていても届きます。</b>パソコンでは、ブラウザが裏で動いている間だけ届きます。<br>最後に届いた通知：' + (lastPush ? fmt(lastPush) : 'まだありません') : P.notif && canPush() && pushErr ? '<br><b style="color:var(--acc)">いまは、アプリを開いている間だけ届きます。</b>ブラウザの通知サービスに登録できませんでした。EdgeかChromeで開くと直ることが多いです。Braveは、設定で「プッシュ メッセージに Google サービスを使用する」をオンにしてください。（' + esc(pushErr) + '）' : isIOS && !canNotif() ? '<br><b>iPhone・iPadでは：</b>Safariの共有ボタンから「ホーム画面に追加」して、できたアイコンから開くとオンにできます。' : ''}${P.notif && canNotif() && Notification.permission !== 'granted' ? '<br><b style="color:var(--acc)">ブラウザで通知がブロックされています。アドレスバー左のアイコンから通知を「許可」にしてね。</b>' : ''}</p><div class="row"><button data-act="notif">${P.notif ? '通知をオフにする' : '通知をオンにする'}</button>${P.notif ? '<button data-act="testNotif">テスト通知</button>' + (ownSub?.e ? '<button data-act="fixNotif">届かないとき：登録し直す</button>' : '') : ''}</div></div>`;
+  `<div class="card" id="ntCard"><h3>通知</h3><p class="mute" style="margin-top:0">新しいメッセージを、画面の端の通知と音でお知らせします。${P.notif && ownSub?.e ? '<br><b>オンになっています。アプリを閉じていても届きます。</b>パソコンでは、ブラウザが裏で動いている間だけ届きます。<br>最後に届いた通知：' + (lastPush ? fmt(lastPush) : 'まだありません') : P.notif && canPush() && pushErr ? '<br><b style="color:var(--acc)">いまは、アプリを開いている間だけ届きます。</b>ブラウザの通知サービスに登録できませんでした。EdgeかChromeで開くと直ることが多いです。Braveは、設定で「プッシュ メッセージに Google サービスを使用する」をオンにしてください。（' + esc(pushErr) + '）' : isIOS && !canNotif() ? '<br><b>iPhone・iPadでは：</b>Safariの共有ボタンから「ホーム画面に追加」して、できたアイコンから開くとオンにできます。' : ''}${P.notif && canNotif() && Notification.permission !== 'granted' ? '<br><b style="color:var(--acc)">ブラウザで通知がブロックされています。アドレスバー左のアイコンから通知を「許可」にしてね。</b>' : ''}</p><div class="row"><button data-act="notif">${P.notif ? '通知をオフにする' : '通知をオンにする'}</button>${P.notif ? '<button data-act="testNotif">テスト通知</button>' + (ownSub?.e ? '<button data-act="fixNotif">届かないとき：登録し直す</button>' : '') : ''}</div><label class="belc"><input type="checkbox" id="bellChk" ${P.nobell ? '' : 'checked'}> 友達が「呼ぶ」で音を鳴らせるようにする</label></div>`;
 function homeHTML() {
   const rq = Object.entries(P.reqs),
     out = Object.entries(P.out),
@@ -6052,7 +6455,11 @@ async function pushState() {
     const db = await pdb(),
       t = db.transaction('kv', 'readwrite');
     t.objectStore('kv').put(
-      { tk: P.tk, rooms: Object.fromEntries(P.rooms.map(r => [r.code, { title: r.title, secret: r.secret }])) },
+      {
+        tk: P.tk,
+        nobell: !!P.nobell,
+        rooms: Object.fromEntries(P.rooms.map(r => [r.code, { title: r.title, secret: r.secret }])),
+      },
       'state',
     );
     t.oncomplete = () => db.close();
@@ -6335,6 +6742,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:')
     const d = e.data || {};
     await drainInbox();
     readLast();
+    if (d.bell) bellDrop(d.bell);
     if (d.t === 'open') openKey(d.key, d.ch);
   });
 
@@ -6976,7 +7384,7 @@ function renderMain() {
         n,
         `<button id="dmPoke" data-act="poke" data-id="${esc(X.uid)}" hidden>つつく</button>${FR.has(X.uid) ? '<button class="go" id="dmCall" data-act="dmCall">通話</button>' : ''}${HB}`,
       ) +
-      `<div class="dmst"><span id="dmst"></span><button type="button" id="dmnt" data-act="ntMore" title="押すと全文を表示"></button></div><div id="pins" hidden></div><div id="msgs"></div><div class="typing" id="typing"></div>` +
+      `<div class="dmst"><span id="dmst"></span><button type="button" id="dmnt" data-act="ntMore" title="押すと全文を表示"></button>${FR.has(X.uid) ? '<button type="button" class="belq" data-act="bellPop">呼ぶ</button>' : ''}</div><div id="pins" hidden></div><div id="msgs"></div><div class="typing" id="typing"></div>` +
       sendForm(n + ' へのメッセージ');
     V.stick = true;
     dmStatus();
@@ -7701,6 +8109,7 @@ const PIP_CSS = `[hidden]{display:none!important}*{box-sizing:border-box}body{ma
 .tile.talk{border-color:#5be37d}.tile video{width:100%;height:100%;object-fit:cover;display:block}.tile.me video{transform:scaleX(-1)}.tile.back video{transform:none}.tile.screen video{object-fit:contain;transform:none}
 .tile b{display:none;position:absolute;inset:0;margin:auto;width:44px;height:44px;border-radius:50%;place-items:center;font-size:20px;color:#fff}.tile.novid b{display:grid}.tile.novid video{opacity:0}
 .tile span{position:absolute;left:4px;bottom:4px;background:#000a;padding:0 8px;border-radius:99px;font-size:11px;max-width:calc(100% - 8px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#pv .tile{cursor:zoom-in}#pv.solo{padding:0;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr);align-content:stretch;overflow:hidden}#pv.solo .tile{display:none}#pv.solo .only{display:block;cursor:zoom-out;aspect-ratio:auto;height:100%;border-radius:0}.only video{object-fit:contain}
 #pl{flex:1;overflow:auto;padding:6px}.pi{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;border:2px solid transparent}.pi.talk{border-color:#5be37d;background:#1e3a26}
 .pi i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;color:#fff;flex:none}
 .pb{display:flex;gap:4px;padding:4px;background:#2a1730}.pb button{flex:1;border:0;border-radius:8px;min-height:32px;background:#3d2546;color:#fff4ea;font:inherit;font-weight:700;cursor:pointer}.pb button.off{background:#6a6370}.pb .end{background:#ff4f6d}`;
@@ -7726,8 +8135,10 @@ function renderPip() {
   d.getElementById('pl').hidden = pipMode !== 'list';
   d.getElementById('pbar').innerHTML =
     `<button data-p="mic" class="${mic && !mic.enabled ? 'off' : ''}">${mic && !mic.enabled ? 'ミュート中' : 'マイクON'}</button><button data-p="mode">${pipMode === 'face' ? '名前だけ' : '顔を出す'}</button><button data-p="leave" class="end">退出</button>`;
-  if (pipMode === 'face') fillTiles(d.getElementById('pv'), d, true);
-  else renderPipList();
+  if (pipMode === 'face') {
+    fillTiles(d.getElementById('pv'), d, true);
+    soloTiles(d.getElementById('pv'));
+  } else renderPipList();
 }
 async function openPip() {
   if (!C.local) return;
@@ -7750,6 +8161,17 @@ async function openPip() {
     pipWin.document.head.append(st);
     pipWin.document.title = 'たまり場 通話';
     pipWin.document.addEventListener('click', e => {
+      const tile = e.target.closest('.tile');
+      if (tile) {
+        FOCUS.u = FOCUS.u ? null : tile.dataset.u;
+        if (FOCUS.u)
+          try {
+            // make room, but leave a window the person has already made larger
+            pipWin.resizeTo(Math.max(pipWin.outerWidth, 480), Math.max(pipWin.outerHeight, 350));
+          } catch (err) {}
+        renderPip();
+        return;
+      }
       const b = e.target.closest('[data-p]');
       if (!b) return;
       const a = b.dataset.p;
@@ -7830,6 +8252,7 @@ async function joinCall(video, s = X, vc = V.vc) {
     C.pk = {};
     C.hold = {};
     MINI.on = true;
+    FOCUS.u = null;
     if (TOUCH) newTone();
     sayCv(s);
     const mt = C.local.getAudioTracks()[0];
@@ -7994,6 +8417,24 @@ try {
 } catch (e) {}
 const homeScreen = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
 
+/* one person can fill the small window: tap a picture for that, tap again to see everyone */
+const FOCUS = { u: null };
+function soloTiles(box) {
+  const t = [...box.children].find(t => t.dataset.u === FOCUS.u);
+  if (!t) FOCUS.u = null;
+  box.classList.toggle('solo', !!t);
+  for (const c of box.children) c.classList.toggle('only', c === t);
+  return t;
+}
+const withPicture = () =>
+  callList()
+    .filter(([, s]) => hasPicture(s))
+    .map(([u]) => u);
+function nextSolo() {
+  const l = withPicture();
+  if (l.length) FOCUS.u = l[(l.indexOf(FOCUS.u) + 1) % l.length];
+}
+
 function syncMini() {
   const w = $('#mini');
   const show = !!C.local && MINI.on && !pipWin && !PV.on && !inCallView();
@@ -8006,11 +8447,26 @@ function syncMini() {
   }
   if (!w.firstChild)
     w.innerHTML =
-      '<div class="mvs"></div><div class="mbar"><button data-act="mic" aria-label="マイクの切り替え"></button><button data-act="miniOff" aria-label="小窓をしまう">×</button></div>';
+      '<div class="mvs"></div><div class="mbar"><button data-act="mic" aria-label="マイクの切り替え"></button><button data-act="miniNext" hidden>切替</button><button data-act="miniGo">通話へ</button><button data-act="miniOff" aria-label="小窓をしまう">×</button></div>';
   w.hidden = false;
   const v = w.querySelector('.mvs');
   fillTiles(v, document, true);
-  v.classList.toggle('many', v.children.length > 3);
+  const only = soloTiles(v);
+  v.classList.toggle('many', !only && v.children.length > 3);
+  w.classList.toggle('large', !!only);
+  if (only) {
+    // as wide as the screen allows, but never so tall that the chat disappears
+    const p = only.querySelector('video'),
+      ratio = p.videoWidth && !only.classList.contains('novid') ? p.videoWidth / p.videoHeight : 4 / 3;
+    only.style.aspectRatio = ratio;
+    w.style.width = Math.round(Math.min(innerWidth - 16, 640, innerHeight * 0.55 * ratio)) + 'px';
+    if (w.offsetWidth < 210) w.style.width = '210px';
+  } else {
+    w.style.width = '';
+    for (const c of v.children) c.style.aspectRatio = '';
+  }
+  w.querySelector('[data-act=miniNext]').hidden = !only || withPicture().length < 2;
+  w.querySelector('[data-act=miniGo]').hidden = !only || !$('#play').hidden;
   const t = C.local.getAudioTracks()[0],
     b = w.querySelector('[data-act=mic]'),
     off = !!t && !t.enabled;
@@ -8027,14 +8483,22 @@ function placeMini() {
 setInterval(syncMini, 400);
 addEventListener('resize', () => !$('#mini').hidden && placeMini());
 
-/* drag it anywhere; it settles at the nearer side. A tap without moving opens the call screen. */
+/* drag it anywhere; it settles at the nearer side. A tap without moving makes that person large, or everyone small again. */
 {
   const w = $('#mini');
   let p = null;
   w.addEventListener('pointerdown', e => {
     if (e.target.closest('button')) return;
     const r = w.getBoundingClientRect();
-    p = { id: e.pointerId, x: e.clientX, y: e.clientY, l: r.left, t: r.top, moved: false };
+    p = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      l: r.left,
+      t: r.top,
+      moved: false,
+      u: e.target.closest('.tile')?.dataset.u,
+    };
     w.setPointerCapture(e.pointerId);
   });
   w.addEventListener('pointermove', e => {
@@ -8048,7 +8512,8 @@ addEventListener('resize', () => !$('#mini').hidden && placeMini());
   });
   const end = e => {
     if (!p || p.id !== e.pointerId) return;
-    const moved = p.moved;
+    const moved = p.moved,
+      u = p.u;
     p = null;
     MINI.drag = false;
     if (moved) {
@@ -8059,7 +8524,10 @@ addEventListener('resize', () => !$('#mini').hidden && placeMini());
       try {
         localStorage.setItem('tamariba:mini', JSON.stringify({ y: MINI.y, right: MINI.right }));
       } catch (err) {}
-    } else if (e.type === 'pointerup' && C.srv && $('#play').hidden) open(ctxOfSrv(C.srv), 'call', C.vc);
+    } else if (e.type === 'pointerup' && u) {
+      FOCUS.u = FOCUS.u ? null : u;
+      syncMini();
+    }
   };
   w.addEventListener('pointerup', end);
   w.addEventListener('pointercancel', end);
@@ -8070,6 +8538,8 @@ const PV = { on: false, el: null, card: null, timer: 0 };
 const canFloat = v =>
   !!(document.pictureInPictureEnabled && v.requestPictureInPicture) || !!v.webkitSupportsPresentationMode?.('picture-in-picture');
 const friendPicture = () => {
+  const f = callList().find(([u, s]) => u === FOCUS.u && hasPicture(s));
+  if (f) return part(f[1], 'v');
   for (const [u, s] of callList())
     if (u !== 'me' && s?.getVideoTracks().some(t => t.readyState === 'live' && !t.muted)) return part(s, 'v');
   return null;
@@ -8166,7 +8636,7 @@ async function smallWindow() {
   if (isIOS && homeScreen)
     pop(
       '小窓について',
-      `<p style="margin-top:0"><b>たまり場の中では、右上の小窓で通話を見られます。</b>指で好きな場所に動かせます。タップすると通話の画面に戻ります。</p>
+      `<p style="margin-top:0"><b>たまり場の中では、右上の小窓で通話を見られます。</b>指で好きな場所に動かせます。顔をタップすると大きくなります。</p>
       <p>ほかのアプリやゲームの上に出す小窓は、<b>ホーム画面から開いたアプリでは、iPhone側が使えなくしています。</b>Safariで開くと使えることがあります。</p>
       <ol style="padding-inline-start:20px"><li>先に、左下の●→「ほかの機種・引き継ぎ」で、あいことばを決める</li><li>Safariでたまり場を開き、番号とあいことばでログインする</li><li>通話に入り、「その他」→「小窓で表示」を押す</li></ol>`,
       'mini',
@@ -12546,7 +13016,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.23-9d';
+const APP_VER = '2026.12.23-9f';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -13214,6 +13684,15 @@ document.addEventListener('click', async e => {
     }
   } else if (a === 'screen') toggleScreen();
   else if (a === 'pip') openPip();
+  else if (a === 'bellPop') bellPop();
+  else if (a === 'bellGo') bellGo(b.dataset.v === '1');
+  else if (a === 'bellStop') bellStop('止めました');
+  else if (a === 'bellOff') bellOff();
+  else if (a === 'bellChat') bellOff(true);
+  else if (a === 'miniNext') {
+    nextSolo();
+    syncMini();
+  } else if (a === 'miniGo') open(ctxOfSrv(C.srv), 'call', C.vc);
   else if (a === 'bigX') closeBig();
   else if (a === 'bigTurn') {
     BIG.turn = !BIG.turn;
@@ -13391,6 +13870,12 @@ document.addEventListener('change', e => {
   if (e.target.name === 'hide') setHide(e.target.value);
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'bellChk') {
+    P.nobell = !e.target.checked;
+    saveP();
+    pushState();
+    shareBell();
+  }
   if (e.target.id === 'liteChk') setLite(e.target.checked);
   else if (e.target.id === 'moveChk') setMove(e.target.checked);
 });
@@ -13685,9 +14170,10 @@ function onInvite() {
   return true;
 }
 function onOpen() {
-  const m = location.hash.match(/^#o=([^~]+)~(.+)$/);
+  const m = location.hash.match(/^#o=([^~]+)~([^~]+)(?:~(.+))?$/);
   if (!m) return;
   clearHash();
+  if (m[3]) bellDrop(decodeURIComponent(m[3]));
   openKey(decodeURIComponent(m[1]), decodeURIComponent(m[2]));
 }
 function onFriendLink() {

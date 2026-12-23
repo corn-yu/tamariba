@@ -112,7 +112,11 @@ async function pushState() {
     const db = await pdb(),
       t = db.transaction('kv', 'readwrite');
     t.objectStore('kv').put(
-      { tk: P.tk, rooms: Object.fromEntries(P.rooms.map(r => [r.code, { title: r.title, secret: r.secret }])) },
+      {
+        tk: P.tk,
+        nobell: !!P.nobell,
+        rooms: Object.fromEntries(P.rooms.map(r => [r.code, { title: r.title, secret: r.secret }])),
+      },
       'state',
     );
     t.oncomplete = () => db.close();
@@ -395,5 +399,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:')
     const d = e.data || {};
     await drainInbox();
     readLast();
+    if (d.bell) bellDrop(d.bell);
     if (d.t === 'open') openKey(d.key, d.ch);
   });

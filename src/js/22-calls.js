@@ -517,6 +517,7 @@ const PIP_CSS = `[hidden]{display:none!important}*{box-sizing:border-box}body{ma
 .tile.talk{border-color:#5be37d}.tile video{width:100%;height:100%;object-fit:cover;display:block}.tile.me video{transform:scaleX(-1)}.tile.back video{transform:none}.tile.screen video{object-fit:contain;transform:none}
 .tile b{display:none;position:absolute;inset:0;margin:auto;width:44px;height:44px;border-radius:50%;place-items:center;font-size:20px;color:#fff}.tile.novid b{display:grid}.tile.novid video{opacity:0}
 .tile span{position:absolute;left:4px;bottom:4px;background:#000a;padding:0 8px;border-radius:99px;font-size:11px;max-width:calc(100% - 8px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#pv .tile{cursor:zoom-in}#pv.solo{padding:0;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr);align-content:stretch;overflow:hidden}#pv.solo .tile{display:none}#pv.solo .only{display:block;cursor:zoom-out;aspect-ratio:auto;height:100%;border-radius:0}.only video{object-fit:contain}
 #pl{flex:1;overflow:auto;padding:6px}.pi{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;border:2px solid transparent}.pi.talk{border-color:#5be37d;background:#1e3a26}
 .pi i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;color:#fff;flex:none}
 .pb{display:flex;gap:4px;padding:4px;background:#2a1730}.pb button{flex:1;border:0;border-radius:8px;min-height:32px;background:#3d2546;color:#fff4ea;font:inherit;font-weight:700;cursor:pointer}.pb button.off{background:#6a6370}.pb .end{background:#ff4f6d}`;
@@ -542,8 +543,10 @@ function renderPip() {
   d.getElementById('pl').hidden = pipMode !== 'list';
   d.getElementById('pbar').innerHTML =
     `<button data-p="mic" class="${mic && !mic.enabled ? 'off' : ''}">${mic && !mic.enabled ? 'ミュート中' : 'マイクON'}</button><button data-p="mode">${pipMode === 'face' ? '名前だけ' : '顔を出す'}</button><button data-p="leave" class="end">退出</button>`;
-  if (pipMode === 'face') fillTiles(d.getElementById('pv'), d, true);
-  else renderPipList();
+  if (pipMode === 'face') {
+    fillTiles(d.getElementById('pv'), d, true);
+    soloTiles(d.getElementById('pv'));
+  } else renderPipList();
 }
 async function openPip() {
   if (!C.local) return;
@@ -566,6 +569,17 @@ async function openPip() {
     pipWin.document.head.append(st);
     pipWin.document.title = 'たまり場 通話';
     pipWin.document.addEventListener('click', e => {
+      const tile = e.target.closest('.tile');
+      if (tile) {
+        FOCUS.u = FOCUS.u ? null : tile.dataset.u;
+        if (FOCUS.u)
+          try {
+            // make room, but leave a window the person has already made larger
+            pipWin.resizeTo(Math.max(pipWin.outerWidth, 480), Math.max(pipWin.outerHeight, 350));
+          } catch (err) {}
+        renderPip();
+        return;
+      }
       const b = e.target.closest('[data-p]');
       if (!b) return;
       const a = b.dataset.p;
@@ -646,6 +660,7 @@ async function joinCall(video, s = X, vc = V.vc) {
     C.pk = {};
     C.hold = {};
     MINI.on = true;
+    FOCUS.u = null;
     if (TOUCH) newTone();
     sayCv(s);
     const mt = C.local.getAudioTracks()[0];

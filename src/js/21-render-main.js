@@ -231,7 +231,7 @@ function renderMain() {
         n,
         `<button id="dmPoke" data-act="poke" data-id="${esc(X.uid)}" hidden>つつく</button>${FR.has(X.uid) ? '<button class="go" id="dmCall" data-act="dmCall">通話</button>' : ''}${HB}`,
       ) +
-      `<div class="dmst"><span id="dmst"></span><button type="button" id="dmnt" data-act="ntMore" title="押すと全文を表示"></button></div><div id="pins" hidden></div><div id="msgs"></div><div class="typing" id="typing"></div>` +
+      `<div class="dmst"><span id="dmst"></span><button type="button" id="dmnt" data-act="ntMore" title="押すと全文を表示"></button>${FR.has(X.uid) ? '<button type="button" class="belq" data-act="bellPop">呼ぶ</button>' : ''}</div><div id="pins" hidden></div><div id="msgs"></div><div class="typing" id="typing"></div>` +
       sendForm(n + ' へのメッセージ');
     V.stick = true;
     dmStatus();

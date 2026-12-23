@@ -3358,3 +3358,135 @@ aside {
   opacity: 0;
   pointer-events: none;
 }
+
+/* one person large in the small window */
+#mini .mvs.solo {
+  max-height: none;
+}
+#mini .mvs.solo .tile {
+  display: none;
+}
+#mini .mvs.solo .tile.only {
+  display: block;
+}
+#mini .only video {
+  object-fit: contain;
+}
+#mini.large .mbar button:not([data-act='miniOff']) {
+  flex: 1;
+}
+
+/* calling a friend over */
+#bell {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--sun);
+  color: #2a1730;
+  text-align: center;
+  overflow: auto;
+}
+#bell[hidden],
+#bellOut[hidden] {
+  display: none;
+}
+.belb {
+  width: min(100%, 420px);
+}
+.beli {
+  width: 120px;
+  height: 120px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 56px;
+  font-weight: 800;
+  color: #fff;
+}
+#bell.loop .beli {
+  animation: shake 0.5s infinite;
+}
+.belb h2 {
+  margin: 0;
+  font-size: clamp(30px, 9vw, 44px);
+  overflow-wrap: anywhere;
+}
+.belb p {
+  margin: 8px 0 28px;
+  font-size: 22px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.belb button {
+  width: 100%;
+  min-height: 52px;
+}
+.belb .belx {
+  min-height: 84px;
+  margin-bottom: 12px;
+  font-size: 28px;
+  font-weight: 800;
+  background: #2a1730;
+  color: #fff;
+}
+#bellOut {
+  position: fixed;
+  left: 50%;
+  top: calc(12px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  z-index: 76;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--sun);
+  color: #2a1730;
+  box-shadow: 0 10px 30px #0005;
+}
+#bellOut button {
+  background: #2a1730;
+  color: #fff;
+}
+.belc {
+  display: block;
+  margin-top: 12px;
+}
+
+#bellOut b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#bellOut button {
+  flex: none;
+}
+.belc input {
+  width: auto;
+  display: inline-block;
+  min-height: 0;
+  margin-right: 6px;
+}
+.dmst {
+  position: relative;
+}
+.dmst:has(.belq) {
+  padding-right: 96px;
+}
+.belq {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-height: 40px;
+  padding: 6px 16px;
+  background: var(--sun);
+  color: #2a1730;
+  font-weight: 800;
+}

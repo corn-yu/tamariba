@@ -386,11 +386,27 @@ async function connect(s) {
   });
   prof = s.prof = room.makeUserState(
     'prof',
-    { name: P.name, inCall: false, typing: null, v: APP_VER, eq: cleanEq(P.g?.eq) },
+    { name: P.name, inCall: false, typing: null, v: APP_VER, eq: cleanEq(P.g?.eq), nb: P.nobell ? 1 : 0 },
     { maxBytes: 1000 },
   );
   if (X === s) setX(s);
-  for (const k of ['sync', 'put', 'poke', 'gather', 'file', 'freq', 'dm', 'psub', 'game', 'cv', 'icon', 'sfx', 'rt', 'vis'])
+  for (const k of [
+    'sync',
+    'put',
+    'poke',
+    'gather',
+    'file',
+    'freq',
+    'dm',
+    'psub',
+    'game',
+    'cv',
+    'icon',
+    'sfx',
+    'rt',
+    'vis',
+    'bell',
+  ])
     A[k] = room.makeAction(k);
   setupFiles(s);
   A.dm.onMessage((d, c) => onDM(d, c.userId));
@@ -513,6 +529,7 @@ async function connect(s) {
       setTimeout(() => document.body.classList.remove('shake'), 1100);
     }
   });
+  if (s.pair) A.bell.onMessage((d, c) => onBell(s, d, c));
   if (s.pair)
     A.gather.onMessage((d, c) => {
       if (c.userId !== s.pair || P.block.includes(c.userId) || C.srv === s) return;
