@@ -74,7 +74,7 @@ function renderSide() {
   if (X.fun) return renderFunSide();
   if (X.dm) return renderDMSide();
   const st = Object.fromEntries(members().map(i => [i, stats(i)]));
-  const ms = members().sort((a, b) => isOn(b) - isOn(a) || st[b].pts - st[a].pts);
+  const ms = members().sort((a, b) => isOn(b) - isOn(a) || (eqOf(b).er || 0) - (eqOf(a).er || 0) || st[b].pts - st[a].pts);
   const up = live('plans').filter(p => p.ts > Date.now()).length;
   $('#side').innerHTML =
     `<div class="srv">${esc(X.info.title)}</div><div class="net"><span class="dot ${me && X.net === 'オンライン' ? 'on' : ''}"></span><span id="netTxt">${esc(X.net)}</span>・${online.size + (me ? 1 : 0)}人オンライン</div>

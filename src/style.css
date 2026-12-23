@@ -3761,3 +3761,16 @@ aside .nm_lv15 {
 aside .nm_lv45 {
   background-image: linear-gradient(90deg, #ffe27a, #ff9ac0, #a8c0ff);
 }
+
+.bub.bigm {
+  font-size: 30px;
+  line-height: 1.3;
+  font-weight: 800;
+}
+.abc {
+  border-color: #d08a00;
+}
+.its > .it {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 230px;
+}

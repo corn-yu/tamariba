@@ -67,7 +67,7 @@ const ACH = {
   ],
   friends: [n => `友達が${n}人になる`, [1, 2, 3, 4, 5, 6, 8, 10, 12, 15], () => P.friends.length, true],
   cup: [n => `大会のごほうびを${n}回受け取る`, [1, 2, 4, 7, 12, 18, 26, 36, 50, 70]],
-  play: [n => `大会で合計${hrs(n)}プレイする`, [30, 60, 180, 360, 600, 1200, 2400, 3600, 6000, 9000]],
+  play: [n => `ゲームを合計${hrs(n)}プレイする`, [30, 60, 180, 360, 600, 1200, 2400, 3600, 6000, 9000]],
   stack: [n => `カプセルタワーで${n}点`, [3, 6, 10, 15, 20, 26, 33, 40, 50, 60], g => g.hi?.stack || 0],
   give: [n => `合計${n}pt募金する`, [10, 50, 150, 300, 600, 1000, 2000, 3500, 6000, 10000]],
   cupw: [n => `大会で${n}回優勝する`, [1, 2, 3, 5, 8, 12, 17, 23, 30, 40]],
@@ -189,6 +189,7 @@ function lvUp(won) {
       won.it.push(r.fx);
     }
     won.lv = n;
+    if (n % 30 === 0 && n / 30 <= Object.keys(AB).length) won.ab = 1;
   }
   if (won.lv && !g.eq.tm) {
     g.eq.ti = now;
@@ -227,6 +228,7 @@ function achTake(k) {
 function lvPop(w) {
   playFx('fx_fire');
   const c = [wonPt(w.pt)];
+  if (w.ab) c.push('<div class="pic"><b class="lvn">★</b></div><b>固有能力</b><span class="mute">「称号」で選べます</span>');
   if (w.tk) c.push(wonTk() + (w.tk > 1 ? `<b>×${w.tk}</b>` : ''));
   for (const k of w.it.slice(0, 8))
     c.push(wonIt(k) + (FX[k] ? '<span class="mute">2個</span>' : '<span class="mute">称号の限定アイテム</span>'));
@@ -249,7 +251,7 @@ function levelCard() {
     c = cleared() - lvNeed(n),
     all = lvNeed(n + 1) - lvNeed(n),
     r = lvReward(n + 1);
-  return `<div class="card lvc"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><div class="lvn">LEVEL.${n}</div><b>${esc(lvName(n))}</b></div><button data-act="lvGo">称号をえらぶ</button></div><div class="meter"><i style="width:${(c / all) * 100}%"></i></div><p class="mute" style="margin:0">あと${all - c}個 目標をクリアすると LEVEL.${n + 1}「${esc(lvName(n + 1))}」<br>ごほうび：${r.pt}pt${r.tk ? '・商品券' : ''}${r.k ? '・<b>' + esc(itemName(r.k)) + '（限定）</b>' : ''}${r.fx ? '・' + esc(itemName(r.fx)) + ' 2個' : ''}</p></div>`;
+  return `<div class="card lvc"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><div class="lvn">LEVEL.${n}</div><b>${esc(lvName(n))}</b></div><button data-act="lvGo">称号をえらぶ</button></div><div class="meter"><i style="width:${(c / all) * 100}%"></i></div><p class="mute" style="margin:0">あと${all - c}個 目標をクリアすると LEVEL.${n + 1}「${esc(lvName(n + 1))}」<br>ごほうび：${r.pt}pt${r.tk ? '・商品券' : ''}${r.k ? '・<b>' + esc(itemName(r.k)) + '（限定）</b>' : ''}${(n + 1) % 30 === 0 ? '・<b>固有能力</b>' : ''}${r.fx ? '・' + esc(itemName(r.fx)) + ' 2個' : ''}</p></div>`;
 }
 function goalCard() {
   const n = levelNow(),
@@ -275,7 +277,7 @@ function titlesHTML() {
     return `<div class="gl ${own ? '' : 'off'}"><div style="flex:1 1 190px">${own || i === n + 1 ? lvHTML(i) : `<span class="lvt"><i>LEVEL.${i}</i> ？？？</span>`}<br><span class="mute">${i === 1 ? 'はじめから' : `ごほうび ${r.pt}pt${r.tk ? '・商品券' : ''}${r.k ? '・' + esc(itemName(r.k)) + '（限定）' : ''}${r.fx ? '・演出2個' : ''}`}</span></div>${own ? `<button class="${cur === i ? '' : 'go'}" data-act="lvSet" data-n="${i}">${cur === i ? '✓ 使用中' : '付ける'}</button>` : `<span class="mute">目標 ${lvNeed(i)}個</span>`}</div>`;
   };
   const ids = Array.from({ length: top }, (_, i) => i + 1);
-  return `${levelCard()}<div class="card"><h3>名前の横に付ける称号</h3><div style="margin-bottom:10px">${cur ? lvHTML(cur) : '<span class="mute">付けていません</span>'}</div><div class="row"><button class="${g.eq.tm ? '' : 'go'}" data-act="lvSet" data-n="auto">${g.eq.tm ? '' : '✓ '}いちばん強いのを自動で</button><button data-act="lvSet" data-n="0">付けない</button></div><p class="mute" style="margin-bottom:0">弱い称号を付けても、目標は減りません。</p></div>
+  return `${levelCard()}${abCard()}<div class="card"><h3>名前の横に付ける称号</h3><div style="margin-bottom:10px">${cur ? lvHTML(cur) : '<span class="mute">付けていません</span>'}</div><div class="row"><button class="${g.eq.tm ? '' : 'go'}" data-act="lvSet" data-n="auto">${g.eq.tm ? '' : '✓ '}いちばん強いのを自動で</button><button data-act="lvSet" data-n="0">付けない</button></div><p class="mute" style="margin-bottom:0">弱い称号を付けても、目標は減りません。</p></div>
   <div class="card"><h3>手に入れた称号（${n}）</h3>${ids
     .filter(i => i <= n)
     .reverse()
@@ -299,10 +301,17 @@ function lvSet(v) {
   renderSide();
   renderMain();
 }
+let erAt = 0;
 /* someone from before levels existed, or a newcomer, wears the first title from the start */
 setInterval(() => {
   if (!me || !P.name || bye) return;
   const g = G();
+  /* what one has earned so far is shown in the ranking; told to the others now and then */
+  if ((g.c.earn || 0) !== (g.eq.er || 0) && (Date.now() - erAt > 60e3 || !g.eq.er)) {
+    erAt = Date.now();
+    g.eq.er = Math.floor(g.c.earn || 0);
+    sayEq();
+  }
   if (g.eq.ti === undefined && !g.eq.tm) {
     g.eq.ti = levelNow();
     g.lv = g.lv || 1;

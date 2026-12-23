@@ -163,7 +163,10 @@ function post(o, x = X) {
     if (['text', 'file', 'stamp'].includes(m.kind)) {
       bfAdd(1);
       bdHop();
-    } else if (m.kind === 'dice') track('dice');
+    } else if (m.kind === 'dice') {
+      if ((G().d.dice || 0) < 10) pay(2);
+      track('dice');
+    }
   }
 }
 function del(col, id) {

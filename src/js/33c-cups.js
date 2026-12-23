@@ -146,7 +146,10 @@ function playEnd(x, c) {
   if (!e?.on) return 0;
   const n = Math.min(PLAY_MAX, Math.max(0, Math.floor((Math.min(Date.now(), c.e) - e.on) / 6e4)));
   cupPut(x, c, { on: 0, v: (+e.v || 0) + n });
-  if (n) cnt('play', n);
+  if (n) {
+    // minutes timed by hand are worth the same as measured ones, but are not counted twice
+    if (!P.pl0) plAdd(n * 6e4, true);
+  }
   return n;
 }
 /* minutes of talking count for every call cup of that hangout; sent in fives to keep it light */

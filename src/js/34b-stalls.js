@@ -64,6 +64,22 @@ const wares = x =>
   Object.values(x.D.shop)
     .filter(l => listOk(l) && !isBan(x, l.by))
     .sort((a, b) => (b.at || 0) - (a.at || 0));
+/* 'for LEVEL a to b only'; both ends are optional */
+const lvLim = l => [Math.max(1, Math.floor(+l.la || 1)), +l.lb >= 1 ? Math.floor(+l.lb) : Infinity];
+const lvIn = (l, n) => n >= lvLim(l)[0] && n <= lvLim(l)[1];
+const lvTxt = l => {
+  const [a, b] = lvLim(l);
+  return a === 1 && b === Infinity ? '' : b === Infinity ? `LEVEL.${a}以上` : a === b ? `LEVEL.${a}だけ` : `LEVEL.${a}〜${b}`;
+};
+const lvForm = l =>
+  `<div class="row"><label class="fl2" style="flex:1 1 120px">買える人：LEVEL<input id="stLa" type="number" inputmode="numeric" min="1" max="9999" placeholder="1" value="${l && lvLim(l)[0] > 1 ? lvLim(l)[0] : ''}"></label><label class="fl2" style="flex:1 1 120px">〜 LEVEL<input id="stLb" type="number" inputmode="numeric" min="1" max="9999" placeholder="上限なし" value="${l && lvLim(l)[1] < Infinity ? lvLim(l)[1] : ''}"></label></div><p class="mute" style="margin-top:0">空っぽなら、だれでも買えます。例：1〜5で初心者限定。</p>`;
+/* null when the two ends do not fit together */
+const lvRead = () => {
+  const a = Math.floor(+$('#stLa')?.value || 0),
+    b = Math.floor(+$('#stLb')?.value || 0);
+  if (a < 0 || b < 0 || a > 9999 || b > 9999 || (b && a > b)) return null;
+  return { la: a > 1 ? a : 0, lb: b || 0 };
+};
 const wareName = l => (l.k ? itemName(l.k) : str(l.f.name, 100) || 'ファイル');
 const answerTo = (x, o) => {
   const a = x.D.buys['a_' + o.id];
@@ -139,9 +155,11 @@ function sellTick(x) {
               ? 'end'
               : o.pt !== l.pt
                 ? 'price'
-                : l.left !== null && l.left < 1
-                  ? 'sold'
-                  : '';
+                : !lvIn(l, Math.floor(+o.lv || 1))
+                  ? 'lv'
+                  : l.left !== null && l.left < 1
+                    ? 'sold'
+                    : '';
     answer(x, o, l, !why, why);
     return; // one at a time, so the next one sees the new stock
   }
@@ -152,6 +170,7 @@ const WHY = {
   late: '時間切れでした',
   price: '値段が変わっていました',
   sold: '売り切れでした',
+  lv: 'レベルが合いませんでした',
 };
 /* --- nobody at the stall: the buyer's app serves itself ---
    Items need no handing over, and small files wait in storage. Orders placed in the same moment are ranked by time, so the last
@@ -173,7 +192,7 @@ function selfTick(x, o) {
   }
   if (age < 4000) return;
   const i = selfOrders(x, l || { id: o.l }).findIndex(e => e.id === o.id),
-    ok = canSelf(l) && l.pt === o.pt && (l.left === null || (i >= 0 && i < l.left));
+    ok = canSelf(l) && l.pt === o.pt && lvIn(l, Math.floor(+o.lv || 1)) && (l.left === null || (i >= 0 && i < l.left));
   put('buys', { ...o, ...(ok ? { done: 1 } : { x: 1 }) }, x);
 }
 function buyTick(x) {
@@ -528,9 +547,10 @@ function wareCard(l0) {
     foot = `<span class="mute">${od.x ? '取り消し中…' : isOn(l.by) || canSelf(l) ? '受け取っています…' : '注文済み。お店の人がアプリを開くと届きます'}</span>${od.x || od.self ? '' : `<button data-act="stUndo" data-id="${esc(od.id)}">取り消す</button>`}`;
   else if (l.f && boughtFiles(X).some(o => o.l === l.id)) foot = '<span class="mute">買いました。下から保存できます</span>';
   else if (l.k && !FX[l.k] && has(l.k)) foot = `<span class="mute">持っています（${l.pt}pt）</span>`;
+  else if (!lvIn(l, levelNow())) foot = `<span class="mute">${l.pt}pt・あなたは LEVEL.${levelNow()} なので買えません</span>`;
   else
     foot = `<button class="${!out && G().bal >= l.pt ? 'go' : ''}" data-act="stBuy" data-id="${esc(l.id)}" ${out ? 'disabled' : ''}>${out ? '売り切れ' : l.pt + 'pt で買う'}</button>`;
-  return `<div class="it ${out ? 'sold' : ''}"><div class="pic">${pic(l)}</div><b style="overflow-wrap:anywhere">${esc(wareName(l))}</b>${l.f ? `<span class="mute">ファイル・${fsize(+l.f.size || 0)}</span>` : ''}${l.note ? `<span class="wnote">${esc(str(l.note, 100))}</span>` : ''}<span class="mute">${mine ? `<b>${l.pt}pt</b>` : esc(nameOf(l.by)) + ' のお店'}・${leftTxt(l)}</span>${canSelf(l) ? '<span class="cd">いつでも受け取れる</span>' : l.f && !mine && !isOn(l.by) ? '<span class="mute">お店の人がいるときに届きます</span>' : ''}${mine && l.f && !l.f.dk && +l.f.size <= DEP_MAX && SF[l.id] ? `<button data-act="stDep" data-id="${esc(l.id)}">いない間も渡せるようにする</button>` : ''}${foot}${!mine && isAdm(X) ? `<button class="x" data-act="stEnd" data-id="${esc(l.id)}">取り下げる（管理者）</button>` : ''}</div>`;
+  return `<div class="it ${out ? 'sold' : ''}"><div class="pic">${pic(l)}</div><b style="overflow-wrap:anywhere">${esc(wareName(l))}</b>${l.f ? `<span class="mute">ファイル・${fsize(+l.f.size || 0)}</span>` : ''}${l.note ? `<span class="wnote">${esc(str(l.note, 100))}</span>` : ''}<span class="mute">${mine ? `<b>${l.pt}pt</b>` : esc(nameOf(l.by)) + ' のお店'}・${leftTxt(l)}</span>${lvTxt(l) ? `<span class="lvt lv1">${lvTxt(l)} 限定</span>` : ''}${canSelf(l) ? '<span class="cd">いつでも受け取れる</span>' : l.f && !mine && !isOn(l.by) ? '<span class="mute">お店の人がいるときに届きます</span>' : ''}${mine && l.f && !l.f.dk && +l.f.size <= DEP_MAX && SF[l.id] ? `<button data-act="stDep" data-id="${esc(l.id)}">いない間も渡せるようにする</button>` : ''}${foot}${!mine && isAdm(X) ? `<button class="x" data-act="stEnd" data-id="${esc(l.id)}">取り下げる（管理者）</button>` : ''}</div>`;
 }
 function stallHTML() {
   const w = wares(X),
@@ -582,6 +602,7 @@ function stallForm() {
     <label class="fl2">ひとこと（なくてもOK）<input id="stNote" maxlength="100" autocomplete="off"></label>
     <div class="row"><label class="fl2" style="flex:1 1 120px">値段（pt）<input id="stPt" type="number" inputmode="numeric" min="1" max="${PTMAX}" required value="50"></label>
     <label class="fl2" style="flex:1 1 120px">在庫<input id="stN" type="number" inputmode="numeric" min="1" max="999" required value="1"></label></div>
+    ${lvForm()}
     ${V.stF ? '<label class="belc" style="margin:0 0 12px"><input type="checkbox" id="stInf"> 数に限りなし</label><label class="belc" style="margin:0 0 12px"><input type="checkbox" id="stDep" checked> 自分がいない間も渡せるようにする（20MBまで）</label>' : '<p class="mute" id="stHint" style="margin-top:0"></p>'}
     <button class="go wide">この内容で売る</button>
     <p class="mute" style="margin-bottom:0">${V.stF ? 'ファイルは、買った人にだけ送られます。買う前の人には、名前と大きさだけ見えます。20MBまでなら、暗号化して30日間あずけておけます。それより大きいと、渡すときにあなたがこの機種でアプリを開いている必要があります（途中で切れても続きから送れます）。' : '売っている間は、持ち物から外れます。やめると戻ってきます。'}</p></form>`,
@@ -628,6 +649,9 @@ async function openStall() {
     id = nid(),
     base = { id, by: me, at: Date.now(), pt, note: $('#stNote').value.trim().slice(0, 100), sold: 0, dv: myDv() };
   if (!pt) return toast(`値段は 1〜${PTMAX}pt で決めてください`);
+  const lim = lvRead();
+  if (!lim) return toast('LEVELの範囲を確かめてください');
+  Object.assign(base, lim);
   if (wares(x).filter(l => l.by === me).length >= 30) return toast('出せるのは30個までです');
   let l;
   if (V.stF) {
@@ -682,7 +706,7 @@ function stallEdit(l) {
     '値段・在庫',
     `<form id="stEditForm" data-id="${esc(l.id)}"><p style="margin-top:0"><b>${esc(wareName(l))}</b>・${leftTxt(l)}</p><label class="fl2">値段（pt）<input id="stPt" type="number" inputmode="numeric" min="1" max="${PTMAX}" required value="${l.pt}"></label>
     ${l.left === null || !extra ? '' : `<label class="fl2">在庫を足す<input id="stAdd" type="number" inputmode="numeric" min="0" max="${extra}" value="0"></label>${l.k ? `<p class="mute" style="margin-top:0">手元にある ${extra}個 まで足せます。</p>` : ''}`}
-    <button class="go wide">保存</button></form>`,
+    ${lvForm(l)}<button class="go wide">保存</button></form>`,
     'stall',
   );
 }
@@ -692,6 +716,8 @@ function editStall(id) {
     add = Math.max(0, Math.floor(+$('#stAdd')?.value || 0));
   if (!listOk(l) || l.by !== me) return popX();
   if (!pt) return toast(`値段は 1〜${PTMAX}pt で決めてください`);
+  const lim = lvRead();
+  if (!lim) return toast('LEVELの範囲を確かめてください');
   const g = G();
   if (add && l.k) {
     if (!FX[l.k] || add > (g.items[l.k] || 0)) return toast('手元にある数までです');
@@ -700,7 +726,7 @@ function editStall(id) {
     (g.sh = g.sh || {})[id] = { ...e, n: l.left + add, u: Date.now() };
     saveP();
   }
-  put('shop', { ...l, pt, left: l.left === null ? null : Math.min(9999, l.left + add) });
+  put('shop', { ...l, ...lim, pt, left: l.left === null ? null : Math.min(9999, l.left + add) });
   popX();
   toast('変えました');
 }
@@ -740,7 +766,7 @@ function stallAct(a, id) {
     popX();
     if (l && !l.deleted) put('shop', { id, by: l.by, at: l.at, deleted: true });
   } else if (a === 'stBuy') {
-    if (!listOk(l) || l.by === me || l.left === 0 || myOrder(X, id)) return;
+    if (!listOk(l) || l.by === me || !lvIn(l, levelNow()) || l.left === 0 || myOrder(X, id)) return;
     if (g.bal < l.pt) return toast(`あと${l.pt - g.bal}pt 足りません`);
     pop(
       '買う',
@@ -784,6 +810,7 @@ async function stallBuy(id, pt) {
   if (l.pt !== pt) return toast('値段が変わりました。もう一度見てください');
   if (g.bal < l.pt) return toast(`あと${l.pt - g.bal}pt 足りません`);
   if (l.k && !FX[l.k] && has(l.k)) return;
+  if (!lvIn(l, levelNow())) return toast(`${lvTxt(l)} の人だけが買えます`);
   const o = {
     ...(canSelf(l) && !X.online.has(l.by) ? { self: 1, sat: Date.now() } : {}),
     id: nid(),
@@ -793,6 +820,7 @@ async function stallBuy(id, pt) {
     pt,
     at: Date.now(),
     n: wareName(l),
+    lv: levelNow(),
     dv: myDv(),
     ...(l.k ? { k: l.k } : { f: l.f }),
   };

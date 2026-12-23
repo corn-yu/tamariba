@@ -183,6 +183,8 @@ function letGet(id) {
 
 const rar = k => (ST[k] || FR_[k] || BB[k] || EX[k] || [])[0];
 const price = k => (TH[k] ? TH[k][1] : FX[k] ? FX[k][1] : RP[rar(k)] * (ST[k] || LT[k] ? 1 : PT[k] ? 2 : 1.5));
+/* the price for me; gifts and the odds go by the list price */
+const myPrice = k => (abOn('shop') ? Math.ceil(price(k) * 0.8) : price(k));
 const itemName = k => (ST[k] ? '「' + ST[k][1] + '」' : (FR_[k] || BB[k] || EX[k] || [])[1] || (TH[k] || FX[k] || [''])[0]);
 const COLL = [...Object.keys(ST), ...Object.keys(FR_), ...Object.keys(BB), ...Object.keys(EX)];
 const inSeason = seaNow;
@@ -357,7 +359,7 @@ function track(ev) {
     const hr = new Date().getHours();
     if (hr >= 5 && hr < 9) g.c.morn = (g.c.morn || 0) + 1;
     g.c.msg = (g.c.msg || 0) + 1;
-    if ((g.d.msg || 0) + (g.d.stamp || 0) <= 30) pay(golden() ? 2 : 1);
+    if ((g.d.msg || 0) + (g.d.stamp || 0) <= 30) pay(golden() || abOn('gold') ? 2 : 1);
   } else g.c[ev] = (g.c[ev] || 0) + 1;
   if (DAILY[ev] && todays().includes(ev) && g.d[ev] === dayNeed(ev)) toast('目標クリア！「目標」で受け取ってね');
   saveP();
@@ -423,12 +425,12 @@ function claim(k) {
 const shopToday = () =>
   pickN(
     COLL.filter(k => !seaOf(k)),
-    12,
+    shelf(),
     'shop' + dayKey(),
   );
 function buy(k) {
   const g = G(),
-    c = price(k);
+    c = myPrice(k);
   if (!inSeason(k)) return;
   if (!FX[k] && has(k)) return;
   if (g.bal < c) {
@@ -461,14 +463,15 @@ function drawOne(min) {
   const pool = COLL.flatMap(k => (rar(k) === q && inSeason(k) ? (seaOf(k) ? [k, k] : [k]) : [])),
     k = pool[r[1] % pool.length],
     dup = has(k);
-  if (dup) g.bal += RB[q];
+  if (dup) g.bal += RB[q] * (abOn('luck') ? 2 : 1);
   else g.items[k] = 1;
   touchIt(k);
   return { k, q, dup };
 }
+const gPrice = n => Math.ceil((n === 10 ? 270 : 30) * (abOn('shop') ? 0.8 : 1));
 function gacha(n) {
   const g = G(),
-    c = n === 10 ? 270 : 30;
+    c = gPrice(n);
   if (spinning) return;
   if (g.bal < c) {
     toast(`あと${c - g.bal}pt 足りません`);
@@ -506,6 +509,7 @@ const cleanEq = e => ({
   ...(e && PT[e.p] ? { p: e.p } : {}),
   ...(e && NM[e.n] ? { n: e.n } : {}),
   ...(e && Number.isInteger(e.ti) && e.ti > 0 && e.ti < 1e5 ? { ti: e.ti } : {}),
+  ...(e && Number.isInteger(e.er) && e.er > 0 && e.er < 1e9 ? { er: e.er } : {}),
 });
 function eqOf(id) {
   if (id === me) return cleanEq(P.g?.eq);
@@ -714,7 +718,7 @@ const itemCard = (k, foot) =>
 const buyBtn = k =>
   !FX[k] && has(k)
     ? '<span class="mute">持っています</span>'
-    : `<button class="${G().bal >= price(k) ? 'go' : ''}" data-act="buy" data-id="${k}">${price(k)}pt</button>${tickets().length ? `<button class="tkb" data-act="tkAsk" data-id="${k}">商品券で</button>` : ''}`;
+    : `<button class="${G().bal >= myPrice(k) ? 'go' : ''}" data-act="buy" data-id="${k}">${myPrice(k)}pt</button>${tickets().length ? `<button class="tkb" data-act="tkAsk" data-id="${k}">商品券で</button>` : ''}`;
 function funHTML(v) {
   const g = G(),
     s = season();
@@ -733,7 +737,7 @@ function funHTML(v) {
             .join('')}</div></div>`
         : ''
     }
-    <div class="card"><h3>きょうの品ぞろえ</h3><p class="mute" style="margin-top:0">毎日0時に入れかわります。ガチャでは全部の種類が出ます。友達に贈りたいときは、チャットの「手紙」からどうぞ。たまり場の「みんなのお店」では、友達と売り買いできます。</p><div class="its">${shopToday()
+    <div class="card"><h3>きょうの品ぞろえ（${shelf()}個）</h3><p class="mute" style="margin-top:0">${levelNow() >= 30 ? '棚は全開放！ 全部の種類が買えます。' : `毎日0時に入れかわります。レベルが上がるほど棚が増えて、LEVEL.30で全部ならびます。`}ガチャでは全部の種類が出ます。友達に贈りたいときは、チャットの「手紙」からどうぞ。たまり場の「みんなのお店」では、友達と売り買いできます。</p><div class="its">${shopToday()
       .map(k => itemCard(k, buyBtn(k)))
       .join('')}</div></div>
     <div class="card"><h3>みんなの画面に出る演出（使い切り）</h3><div class="its">${Object.keys(FX)
@@ -747,8 +751,8 @@ function funHTML(v) {
       .map(k => itemCard(k, buyBtn(k)))
       .join('')}</div></div>`;
   if (v === 'gacha')
-    return `<div class="lead" style="text-align:center"><div class="gm"><div class="dome">${Array.from({ length: 11 }, (_, i) => `<i style="background:${COLORS[i % 8]}"></i>`).join('')}</div><div class="base"><u></u></div></div><div class="row" style="justify-content:center"><button class="go" data-act="pull" data-n="1" ${spinning ? 'disabled' : ''}>1回 30pt</button><button class="go" data-act="pull" data-n="10" ${spinning ? 'disabled' : ''}>10回 270pt</button></div><p style="margin:10px 0 0">使えるpt ${coin(g.bal)}</p></div>
-    ${pulls ? `<div class="card"><h3>結果</h3><div class="its">${pulls.map((o, i) => `<div class="pop" style="animation-delay:${i * 0.08}s">${itemCard(o.k, `<span class="mute">${RN[o.q]}${o.dup ? `・持っていたので +${RB[o.q]}pt` : '・<b style="color:var(--acc)">NEW</b>'}</span>`)}</div>`).join('')}</div></div>` : ''}
+    return `<div class="lead" style="text-align:center"><div class="gm"><div class="dome">${Array.from({ length: 11 }, (_, i) => `<i style="background:${COLORS[i % 8]}"></i>`).join('')}</div><div class="base"><u></u></div></div><div class="row" style="justify-content:center"><button class="go" data-act="pull" data-n="1" ${spinning ? 'disabled' : ''}>1回 ${gPrice(1)}pt</button><button class="go" data-act="pull" data-n="10" ${spinning ? 'disabled' : ''}>10回 ${gPrice(10)}pt</button></div><p style="margin:10px 0 0">使えるpt ${coin(g.bal)}</p></div>
+    ${pulls ? `<div class="card"><h3>結果</h3><div class="its">${pulls.map((o, i) => `<div class="pop" style="animation-delay:${i * 0.08}s">${itemCard(o.k, `<span class="mute">${RN[o.q]}${o.dup ? `・持っていたので +${RB[o.q] * (abOn('luck') ? 2 : 1)}pt` : '・<b style="color:var(--acc)">NEW</b>'}</span>`)}</div>`).join('')}</div></div>` : ''}
     <div class="card"><h3>出る確率</h3><p style="margin:0">ノーマル ${ODDS.N}%・レア ${ODDS.R}%・激レア ${ODDS.S}%</p><p class="mute">10回なら1つはレア以上。激レアが出ないまま50回目になると、必ず激レアです（あと${50 - g.pity}回）。同じものが出たらptが戻ります。ptは遊んでためるだけで、お金では買えません。</p></div>`;
   if (v === 'mine') {
     const own = COLL.filter(has),
@@ -820,7 +824,7 @@ function funHTML(v) {
     }`;
   }
   return `${levelCard()}<div class="lead row" style="justify-content:space-between"><span>使えるpt<br><span style="font-size:13px">使っても称号やレベルは下がりません</span></span>${coin(g.bal)}</div>
-    <div class="card"><h3>きょうの目標</h3>${todays()
+    ${playCard()}<div class="card"><h3>きょうの目標</h3>${todays()
       .map(k => meterRow(DAILY[k][0](dayNeed(k)), g.d[k] || 0, dayNeed(k), dayPt(k), 'd:' + k, g.got[k]))
       .join('')}</div>
     <div class="card"><h3>今週のみんなの目標</h3>${

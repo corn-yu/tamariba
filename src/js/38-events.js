@@ -376,7 +376,7 @@ document.addEventListener('click', async e => {
   else if (a === 'rsvp') setOwn('plans', id, 'rsvp', b.dataset.v);
   else if (a === 'done') {
     setOwn('plans', id, 'done', true);
-    toast('参加おつかれ！ +30pt');
+    payOnce('pd' + id, 30, '参加おつかれ！');
   } else if (a === 'delPlan') del('plans', id);
   else if (a === 'vote') setOwn('polls', id, 'votes', +b.dataset.i);
   else if (a === 'delPoll') del('polls', id);
@@ -481,7 +481,15 @@ document.addEventListener('click', async e => {
     }
   } else if (a === 'screen') toggleScreen();
   else if (a === 'pip') openPip();
-  else if (a === 'lvGo') {
+  else if (a === 'abSet') abSet(id);
+  else if (a === 'crack') crack();
+  else if (a === 'bigTx') {
+    V.big = !V.big;
+    b.textContent = V.big ? 'でっか文字：ON' : 'でっか文字';
+  } else if (a === 'plGo') {
+    setSta(b.dataset.v);
+    if (X.fun) renderMain();
+  } else if (a === 'lvGo') {
     popX();
     open(FUN, 'titles');
   } else if (a === 'lvAll') achTake('all');
@@ -779,6 +787,7 @@ document.addEventListener('submit', async e => {
       V.at = null;
       post({
         text: t.slice(0, 2000),
+        ...(V.big && abOn('big') ? { big: 1 } : {}),
         ...(isTx(V.tx) && has(V.tx) ? { tx: V.tx } : {}),
         ...(r && !r.deleted ? { re: { id: r.id, by: r.by, t: msgPreview(r) } } : {}),
         ...(men.length ? { men } : {}),
@@ -804,6 +813,7 @@ document.addEventListener('submit', async e => {
       at: Date.now(),
     });
     track('plan');
+    payOnce('pm' + id, 10, '約束を立てた！');
     post({ kind: 'system', text: `${P.name} が約束を立てた：${fmt(ts)} ${t}` });
     f.reset();
   } else if (f.id === 'gameForm') {

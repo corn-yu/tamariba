@@ -14,7 +14,7 @@ function msgHTML(m, prev) {
   else if (m.kind === 'game') body = gameMsg(m);
   else if (m.kind === 'stamp' && ST[m.sid]) body = `<span class="sti">${art(m.sid)}</span>`;
   else
-    body = `<span class="bub ${m.kind === 'stamp' ? 'stamp' : m.kind === 'pick' || m.kind === 'fx' ? 'pick' : eqOf(m.by).b}">${isTx(m.tx) ? moveText(m) : richText(m)}</span>`;
+    body = `<span class="bub ${m.big === 1 && m.kind === 'text' ? 'bigm ' : ''}${m.kind === 'stamp' ? 'stamp' : m.kind === 'pick' || m.kind === 'fx' ? 'pick' : eqOf(m.by).b}">${isTx(m.tx) ? moveText(m) : richText(m)}</span>`;
   const agg = {};
   for (const [u, e] of Object.entries(m.react || {}))
     if (e && Array.isArray(e.v))
@@ -231,7 +231,7 @@ function dmStatus() {
   }
 }
 const sendForm =
-  ph => `<button id="latest" data-act="latest" hidden>最新のメッセージへ</button>${buddyBar()}<div class="stamps"><span class="tb0"><button data-act="gPicker" style="background:var(--acc);color:#fff">ミニゲーム</button><button data-act="let">手紙</button><button data-act="tx" id="txB">${V.tx ? '動く文字：' + esc(TX[V.tx]?.[1] || '') : '動く文字'}</button></span>${trayHTML()}</div>
+  ph => `<button id="latest" data-act="latest" hidden>最新のメッセージへ</button>${buddyBar()}<div class="stamps"><span class="tb0"><button data-act="gPicker" style="background:var(--acc);color:#fff">ミニゲーム</button><button data-act="let">手紙</button><button data-act="tx" id="txB">${V.tx ? '動く文字：' + esc(TX[V.tx]?.[1] || '') : '動く文字'}</button>${abTray()}</span>${trayHTML()}</div>
     <div id="sug" class="sug" hidden></div><div class="edbar" id="rebar" hidden><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button type="button" data-act="reX">やめる</button></div>
     <div class="edbar" id="recbar" hidden><b style="flex:1;color:var(--acc)"></b><button type="button" data-act="recX">やめる</button><button type="button" class="go" data-act="recOk">送る</button></div>
     <div class="edbar" id="edbar" hidden><b style="flex:1">メッセージを編集中</b><button type="button" data-act="edX">やめる</button></div>
@@ -417,16 +417,16 @@ function renderMain() {
   }
   if (v === 'rank') {
     const ids = members(),
-      ss = ids.map(i => [i, stats(i)]).sort((a, b) => b[1].pts - a[1].pts);
+      ss = ids.map(i => [i, stats(i)]).sort((a, b) => (eqOf(b[0]).er || 0) - (eqOf(a[0]).er || 0) || b[1].pts - a[1].pts);
     const tot = ss.reduce((a, [, s]) => a + s.pts, 0);
     const lv = Math.floor(Math.sqrt(tot / 30)) + 1,
       lo = (lv - 1) ** 2 * 30,
       hi = lv ** 2 * 30;
     const mine = me ? stats(me) : null;
-    h = `<div class="lead"><div class="row" style="justify-content:space-between"><span>たまり場の盛り上がりレベル</span><span class="lv">Lv.${lv}</span></div><div class="meter"><i style="width:${Math.round(((tot - lo) / (hi - lo)) * 100)}%"></i></div><span style="font-size:14px">みんなのポイント合計 ${tot}pt</span></div>
+    h = `<div class="lead"><div class="row" style="justify-content:space-between"><span>たまり場の盛り上がりレベル</span><span class="lv">Lv.${lv}</span></div><div class="meter"><i style="width:${Math.round(((tot - lo) / (hi - lo)) * 100)}%"></i></div><span style="font-size:14px">みんなの活動の合計 ${tot}</span></div>
     ${mine ? levelCard() : ''}
-    <div class="card" style="padding:0">${ss.map(([id, s], i) => `<div class="lb"><span class="n">${i + 1}</span><span class="row" style="gap:8px;flex-wrap:nowrap">${ava(id)}<span><b>${esc(nameOf(id))}</b><span class="ti" style="display:block">${lvTag(id) || esc(s.title)}・約束参加${s.attended}回・発言${s.said}</span></span></span><span class="p">${s.pts}pt</span></div>`).join('')}</div>
-    <p class="mute">約束のあとに「参加した！」で +30pt、約束を立てると +10pt、発言1回 +1pt、サイコロ +2pt。ここの点数は、このたまり場の順位用です。ショップやガチャで使うptは、左上の「あそび場」でたまります。</p>`;
+    <div class="card" style="padding:0">${ss.map(([id, s], i) => `<div class="lb"><span class="n">${i + 1}</span><span class="row" style="gap:8px;flex-wrap:nowrap">${ava(id)}<span><b>${esc(nameOf(id))}</b><span class="ti" style="display:block">${lvTag(id) || esc(s.title)}・約束参加${s.attended}回・発言${s.said}</span></span></span><span class="p">${(eqOf(id).er || 0).toLocaleString()}pt</span></div>`).join('')}</div>
+    <p class="mute">今までにかせいだptの順位です。使っても下がりません。約束のあとに「参加した！」で +30pt、約束を立てると +10pt、サイコロ +2pt、メッセージ +1pt。どれも、ショップやガチャで使えるptです。</p>`;
     m.innerHTML = head('★ ランキング') + `<div class="body">${h}</div>`;
     return;
   }

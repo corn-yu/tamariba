@@ -27,6 +27,7 @@ function staPop() {
   );
 }
 function setSta(k) {
+  plSta(k);
   P.st = k ? { k, t: ($('#staT')?.value || '').trim().slice(0, 20), u: Date.now() + 3 * 3600e3 } : null;
   P.stU = Date.now();
   saveP();
