@@ -4,7 +4,7 @@ const tx=async(st,mode,f)=>{const db=await idb();try{return await new Promise((o
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('push',e=>e.waitUntil((async()=>{
-  let d={},st={};try{d=e.data.json()}catch(x){}try{st=await tx('kv','readonly',s=>s.get('state'))||{}}catch(x){}
+  let d={},st={};try{d=e.data.json()}catch(x){}try{await tx('kv','readwrite',s=>s.put(Date.now(),'last'))}catch(x){}try{st=await tx('kv','readonly',s=>s.get('state'))||{}}catch(x){}
   const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
   // a DM must carry the token given to that person; a hangout message must carry that hangout's secret
   const dm=d.dm===true,room=!dm&&st.rooms&&st.rooms[d.s];
@@ -13,8 +13,10 @@ self.addEventListener('push',e=>e.waitUntil((async()=>{
   const key=dm?'tamariba:dm:'+d.f:'tamariba:'+d.s,ch=dm?'dm':str(d.ch,40);
   if(d.m)try{await tx('inbox','readwrite',s=>s.add({dm,from:str(d.f,40),s:str(d.s,40),m:d.m}))}catch(x){}
   const cs=await self.clients.matchAll({type:'window',includeUncontrolled:true});cs.forEach(c=>c.postMessage({t:'inbox'}));
-  if(cs.some(c=>c.focused))return;
-  await self.registration.showNotification(`${str(d.n,24)||'名無し'}（${dm?'ダイレクトメッセージ':str(room.title,30)+(d.c?' #'+str(d.c,24):'')}）`,{body:str(d.b,200),icon:'icon-192.png',badge:'badge.png',tag:key+ch,renotify:true,vibrate:[120,60,120],data:{key,ch}});
+  /* Every push must show something: browsers cancel the registration of apps that stay silent (iPhones after a few times). */
+  const tag=key+ch,id=str(d.i,60)||str(d.m&&d.m.id,60),seen=cs.some(c=>c.focused),dup=!!id&&(await self.registration.getNotifications({tag}).catch(()=>[])).some(n=>n.data&&n.data.id===id),quiet=seen||dup;
+  await self.registration.showNotification(`${str(d.n,24)||'名無し'}（${dm?'ダイレクトメッセージ':str(room.title,30)+(d.c?' #'+str(d.c,24):'')}）`,{body:str(d.b,200),icon:'icon-192.png',badge:'badge.png',tag,renotify:!quiet,silent:quiet,...(quiet?{}:{vibrate:[120,60,120]}),data:{key,ch,id}});
+  if(seen){await new Promise(r=>setTimeout(r,1500));(await self.registration.getNotifications({tag})).forEach(n=>{if(n.data&&n.data.id===id)n.close()})}
 })()));
 self.addEventListener('notificationclick',e=>{e.notification.close();const d=e.notification.data;e.waitUntil((async()=>{
   const cs=await self.clients.matchAll({type:'window',includeUncontrolled:true});const c=cs.find(x=>x.url.startsWith(self.registration.scope));

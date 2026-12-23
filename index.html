@@ -27,7 +27,7 @@ h2{font:22px/1.2 "DotGothic16",monospace;margin:0 0 12px}h3{font-size:16px;margi
 .mute{color:var(--mute);font-size:14px}.empty{color:var(--mute);text-align:center;padding:24px 8px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .card{border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:var(--panel)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){html:not([data-move]) *,html:not([data-move]) *::before,html:not([data-move]) *::after{animation:none!important;transition:none!important}}
 
 /* layout */
 .app{display:grid;grid-template-columns:336px minmax(0,1fr);height:100dvh}
@@ -391,7 +391,7 @@ function onDM(d,uid){
   dmTake(x,'reads',d.t==='sync'?d.read:d.col==='reads'?d.item:null);
   if(d.t==='put'&&d.col==='pins')dmTake(x,'pins',d.item);else if(d.t==='sync'&&d.pins&&typeof d.pins==='object')for(const i of Object.values(d.pins))dmTake(x,'pins',i);
   trim(x);save(x);refresh(x);
-  if(fresh.length){const m=fresh.sort((p,q)=>byOrd(q,p))[0];if(ord(m)>(x.D.lastRead.dm||0))notify(m,x);if(m.kind==='fx'&&X===x&&d.t==='put')playFx(m.fx)}
+  if(fresh.length){fresh.forEach(ackMsg);const m=fresh.sort((p,q)=>byOrd(q,p))[0];if(ord(m)>(x.D.lastRead.dm||0))notify(m,x);if(m.kind==='fx'&&X===x&&d.t==='put')playFx(m.fx)}
 }
 
 /* ---------- connect ---------- */
@@ -476,13 +476,14 @@ async function connect(s){
   room.onError(e=>{if(e&&e.code==='relay-failed'&&!s.online.size)setNet(s,'接続サーバーに届きません（ネットを確認）');else if(e&&e.code==='peer-connect-failed'&&!s.online.size&&(HIDE==='a'||(HIDE&&!s.pair)))setNet(s,'中継につながりません（●の設定「住所を隠す」を切ると直ることがあります）')});
   prof=s.prof=room.makeUserState('prof',{name:P.name,inCall:false,typing:null,v:APP_VER,eq:cleanEq(P.g?.eq)},{maxBytes:1000});
   if(X===s)setX(s);
-  for(const k of['sync','put','poke','gather','file','freq','dm','psub','game','cv','icon','sfx','rt'])A[k]=room.makeAction(k);
+  for(const k of['sync','put','poke','gather','file','freq','dm','psub','game','cv','icon','sfx','rt','vis'])A[k]=room.makeAction(k);
   setupFiles(s);
   A.dm.onMessage((d,c)=>onDM(d,c.userId));
   A.game.onMessage((d,c)=>onGame(d,c.userId));
   A.icon.onMessage((d,c)=>takeIcon(d,c.userId));
   A.sfx.onMessage((d,c)=>onSfx(s,d,c.userId));
   A.rt.onMessage((d,c)=>onRoute(s,d,c));
+  s.vis=new Map();A.vis.onMessage((d,c)=>{if(!d||typeof d!=='object')return;if(d.v===0||d.v===1)s.vis.set(c.peerId,d.v);if(typeof d.a==='string'&&d.a.length<60){if(ACK.size>300)ACK.clear();ACK.add(c.userId+'|'+d.a)}});
   A.cv.onMessage((d,c)=>{if(!d||typeof d!=='object')return;const vc=idOk(d.vc)?d.vc:null,old=s.cv.get(c.peerId);s.cv.set(c.peerId,vc);s.lt=s.lt||new Set();if(d.lt)s.lt.add(c.peerId);else s.lt.delete(c.peerId);
     if(C.srv===s){if(old!==vc&&vc!==C.vc){delete C.remotes[c.peerId];delete C.hold[c.peerId]}if(d.need&&vc===C.vc&&C.local)resend(c.peerId);callChanged()}
     if(old!==vc){if(callSrv(X)===s){renderSide();dmStatus();if(V.view==='call'&&!inCallView())renderMain()}renderRail()}});
@@ -504,7 +505,7 @@ async function connect(s){
   A.poke.onMessage((d,c)=>{if(d&&d.to===me&&!P.block.includes(c.userId)){toast(nameOf(c.userId,s)+' につつかれた！');beep(880,3);document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake');setTimeout(()=>document.body.classList.remove('shake'),1100)}});
   if(s.pair)A.gather.onMessage((d,c)=>{if(c.userId!==s.pair||P.block.includes(c.userId)||C.srv===s)return;const n=nameOf(s.pair);ringShow(`<b style="flex:1">${esc(n)} から通話です</b><button class="go" data-act="dmAns" data-id="${esc(s.pair)}">声で出る</button><button data-act="dmAns" data-v="1" data-id="${esc(s.pair)}">カメラで出る</button><button data-act="closeRing">出ない</button>`,30);if(P.notif&&document.hidden&&swReg)swReg.showNotification(n+' から通話です',{body:'タップして開く',icon:'icon-192.png',badge:'badge.png',tag:'tamariba-call',renotify:true,data:{key:'tamariba:dm:'+s.pair,ch:'dm'}}).catch(()=>{})});
   else A.gather.onMessage((d,c)=>{const vc=idOk(d&&d.vc)?d.vc:'voice';if(C.srv===s&&C.vc===vc)return;beep(523,3);const r=$('#ring');r.innerHTML=`<b style="flex:1">${esc(nameOf(c.userId,s))} が「${esc(s.info.title)}」の ${esc(vcName(s,vc))} に集合をかけています！</b><button class="go" data-act="joinCall" data-srv="${esc(s.info.code)}" data-vc="${esc(vc)}">通話に入る</button><button data-act="closeRing">あとで</button>`;r.hidden=false;clearTimeout(r.t);r.t=setTimeout(()=>r.hidden=true,40000)});
-  room.onUserJoin(c=>{if(c.userId===me||c.userId===P.me){if(!s.pair)A.sync.send(payload(s),{target:c.peerId}).catch(()=>{});return}if(s.pair&&c.userId!==s.pair&&!friendMoved(s,c.userId))return;if(!s.pair&&isBan(s,c.userId)){A.sync.send({meta:s.D.meta},{target:c.peerId}).catch(()=>{});cutBan(s);return}s.online.add(c.userId);setNet(s,'オンライン');if(!s.pair)A.sync.send(payload(s),{target:c.peerId}).catch(()=>{});dmSyncTo(s,c.userId,c.peerId);sendSub(s,c.userId,c.peerId);sendIcon(s,c.peerId);redrawVer();if(C.srv===s)syncStreams();refresh(s)},{replay:true});
+  room.onUserJoin(c=>{if(c.userId===me||c.userId===P.me){if(!s.pair)A.sync.send(payload(s),{target:c.peerId}).catch(()=>{});return}if(s.pair&&c.userId!==s.pair&&!friendMoved(s,c.userId))return;if(!s.pair&&isBan(s,c.userId)){A.sync.send({meta:s.D.meta},{target:c.peerId}).catch(()=>{});cutBan(s);return}s.online.add(c.userId);setNet(s,'オンライン');A.vis.send({v:document.hidden?0:1},{target:c.peerId}).catch(()=>{});if(!s.pair)A.sync.send(payload(s),{target:c.peerId}).catch(()=>{});dmSyncTo(s,c.userId,c.peerId);sendSub(s,c.userId,c.peerId);sendIcon(s,c.peerId);redrawVer();if(C.srv===s)syncStreams();refresh(s)},{replay:true});
   room.onUserLeave(c=>{if(c.userId===me)return;if(!room.getUsers()[c.userId])s.online.delete(c.userId);if(C.srv===s)callChanged();refresh(s)});
   prof.onChange((v,c)=>{
     if(c&&(c.self||c.userId===me)&&C.srv===s&&C.local&&vcOf(v)!==C.vc)setTimeout(()=>{if(C.srv===s&&C.local)prof.set(p=>({...p,inCall:C.vc})).catch(()=>{})},300);
@@ -535,6 +536,7 @@ const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform===
 const canNotif=()=>'Notification' in window&&window.isSecureContext;
 function msgPreview(m){return m.kind==='letter'?'手紙'+(giftOk(m.gift)?'（プレゼント付き）':''):m.kind==='file'&&+m.voice?'ボイスメッセージ（'+Math.min(60,+m.voice|0)+'秒）':m.kind==='file'?'ファイル「'+str(m.name,40)+'」':m.kind==='dice'?'サイコロをふった':m.kind==='stamp'?'スタンプ「'+str(m.text,20)+'」':str(m.text,80)}
 function notify(m,x){
+  if(m.by!==me&&!x.dm)ackMsg(m);
   if(m.by===me||(!x.dm&&isBan(x,m.by))||(!x.dm&&(+m.at||0)<Date.now()-5*60e3))return;
   const focused=!document.hidden&&document.hasFocus();
   if(X===x&&V.view==='chat'&&V.ch===m.ch&&focused)return;
@@ -542,7 +544,7 @@ function notify(m,x){
   const who=nameOf(m.by,x)+(call?' があなたを呼んでいます':''),where=x.dm?'ダイレクトメッセージ':`${x.info.title} #${chans(x).find(c=>c.id===m.ch)?.name||''}`;
   if(!document.hidden)toast(`${who}（${where}）：${msgPreview(m)}`);
   if(P.notif&&!focused&&canNotif()&&Notification.permission==='granted'){
-    if(swReg){swReg.showNotification(`${who}（${where}）`,{body:msgPreview(m),icon:'icon-192.png',badge:'badge.png',tag:keyOf(x)+m.ch,renotify:true,data:{key:keyOf(x),ch:m.ch}}).catch(()=>{});return}
+    if(swReg){const tag=keyOf(x)+m.ch;swReg.getNotifications({tag}).catch(()=>[]).then(l=>{if(l.some(n=>n.data?.id===m.id))return;return swReg.showNotification(`${who}（${where}）`,{body:msgPreview(m),icon:'icon-192.png',badge:'badge.png',tag,renotify:true,data:{key:keyOf(x),ch:m.ch,id:m.id}})}).catch(()=>{});return}
     try{const n=new Notification(`${who}（${where}）`,{body:msgPreview(m),tag:keyOf(x)+m.ch,renotify:true});n.onclick=()=>{try{window.focus()}catch(e){}open(x,'chat',m.ch);n.close()}}catch(e){}
   }
 }
@@ -789,8 +791,13 @@ function askFriend(q){
 }
 /* ---------- light mode: kept per device; lowers call video, photos and movement together ---------- */
 let LITE=false;try{LITE=localStorage.getItem('tamariba:lite')==='1'}catch(e){}
-const liteLook=()=>{document.documentElement.toggleAttribute('data-lite',LITE)};liteLook();
-const liteCard=()=>`<div class="card" id="ltCard"><h3>軽いモード</h3><label class="row" style="font-weight:700"><input type="checkbox" id="liteChk" ${LITE?'checked':''} style="width:22px;height:22px"> ギガと電池を節約する</label><p class="mute" style="margin-bottom:0">カメラと画面共有の画質を下げ、送る写真を小さくします。写真は押したときだけ受け取り、飾りや動く文字は止まります。この機種だけに効きます。</p></div>`;
+let MOVE=false;try{MOVE=localStorage.getItem('tamariba:move')==='1'}catch(e){}
+const sysCalm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,calm=()=>sysCalm()&&!MOVE;
+const liteLook=()=>{const e=document.documentElement;e.toggleAttribute('data-lite',LITE);e.toggleAttribute('data-move',MOVE)};liteLook();
+function setMove(v){MOVE=v;try{localStorage.setItem('tamariba:move',v?'1':'0')}catch(e){}liteLook();toast(v?'動くようにしました':'動きを止めました')}
+/* why nothing moves on this device, with the button that changes it */
+const stillWhy=()=>LITE?'<div class="card" style="border-color:var(--acc)"><p style="margin-top:0"><b>「軽いモード」がオンなので、動きが止まっています。</b></p><button class="go" data-act="unLite">軽いモードを切って動かす</button></div>':calm()?'<div class="card" style="border-color:var(--acc)"><p style="margin-top:0"><b>この機種は「動きを減らす」設定なので、動きが止まっています。</b></p><button class="go" data-act="moveOn">たまり場では動かす</button></div>':'';
+const liteCard=()=>`<div class="card" id="ltCard"><h3>軽いモード</h3><label class="row" style="font-weight:700"><input type="checkbox" id="liteChk" ${LITE?'checked':''} style="width:22px;height:22px"> ギガと電池を節約する</label><p class="mute" style="margin-bottom:0">カメラと画面共有の画質を下げ、送る写真を小さくします。写真は押したときだけ受け取り、飾りや動く文字は止まります。この機種だけに効きます。</p>${sysCalm()?`<label class="row" style="font-weight:700;margin-top:12px"><input type="checkbox" id="moveChk" ${MOVE?'checked':''} style="width:22px;height:22px"> 動きを減らす設定の機種でも、たまり場では動かす</label>`:''}</div>`;
 function setLite(v){LITE=v;try{localStorage.setItem('tamariba:lite',v?'1':'0')}catch(e){}liteLook();applyTheme();
   if(C.local&&C.srv){C.camTrack?.applyConstraints?.(camAsk({ideal:C.face})).catch(()=>{});C.screen?.getVideoTracks()[0]?.applyConstraints(scrAsk()).catch(()=>{});sayCv(C.srv);tuneVideo()}
   toast(v?'軽いモードにしました':'ふつうに戻しました')}
@@ -802,7 +809,7 @@ async function shrink(f){if(!/^image\/(jpeg|png|webp)$/.test(f.type)||f.size<3e5
   try{const b=await createImageBitmap(f),z=Math.min(1,1280/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*z);c.height=Math.round(b.height*z);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);b.close();
     const o=await new Promise(r=>c.toBlob(r,'image/jpeg',.72));return o&&o.size<f.size?new File([o],f.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):f}catch(e){return f}}
 const redrawNt=()=>{const c=$('#ntCard');if(c)c.outerHTML=notifCard()};
-const notifCard=()=>`<div class="card" id="ntCard"><h3>通知</h3><p class="mute" style="margin-top:0">新しいメッセージを、画面の端の通知と音でお知らせします。${P.notif&&ownSub?.e?'<br><b>オンになっています。アプリを閉じていても届きます。</b>パソコンでは、ブラウザが裏で動いている間だけ届きます。':P.notif&&canPush()&&pushErr?'<br><b style="color:var(--acc)">いまは、アプリを開いている間だけ届きます。</b>ブラウザの通知サービスに登録できませんでした。EdgeかChromeで開くと直ることが多いです。Braveは、設定で「プッシュ メッセージに Google サービスを使用する」をオンにしてください。（'+esc(pushErr)+'）':isIOS&&!canNotif()?'<br><b>iPhone・iPadでは：</b>Safariの共有ボタンから「ホーム画面に追加」して、できたアイコンから開くとオンにできます。':''}${P.notif&&canNotif()&&Notification.permission!=='granted'?'<br><b style="color:var(--acc)">ブラウザで通知がブロックされています。アドレスバー左のアイコンから通知を「許可」にしてね。</b>':''}</p><div class="row"><button data-act="notif">${P.notif?'通知をオフにする':'通知をオンにする'}</button>${P.notif?'<button data-act="testNotif">テスト通知</button>':''}</div></div>`;
+const notifCard=()=>`<div class="card" id="ntCard"><h3>通知</h3><p class="mute" style="margin-top:0">新しいメッセージを、画面の端の通知と音でお知らせします。${P.notif&&ownSub?.e?'<br><b>オンになっています。アプリを閉じていても届きます。</b>パソコンでは、ブラウザが裏で動いている間だけ届きます。<br>最後に届いた通知：'+(lastPush?fmt(lastPush):'まだありません'):P.notif&&canPush()&&pushErr?'<br><b style="color:var(--acc)">いまは、アプリを開いている間だけ届きます。</b>ブラウザの通知サービスに登録できませんでした。EdgeかChromeで開くと直ることが多いです。Braveは、設定で「プッシュ メッセージに Google サービスを使用する」をオンにしてください。（'+esc(pushErr)+'）':isIOS&&!canNotif()?'<br><b>iPhone・iPadでは：</b>Safariの共有ボタンから「ホーム画面に追加」して、できたアイコンから開くとオンにできます。':''}${P.notif&&canNotif()&&Notification.permission!=='granted'?'<br><b style="color:var(--acc)">ブラウザで通知がブロックされています。アドレスバー左のアイコンから通知を「許可」にしてね。</b>':''}</p><div class="row"><button data-act="notif">${P.notif?'通知をオフにする':'通知をオンにする'}</button>${P.notif?'<button data-act="testNotif">テスト通知</button>'+(ownSub?.e?'<button data-act="fixNotif">届かないとき：登録し直す</button>':''):''}</div></div>`;
 function homeHTML(){
   const rq=Object.entries(P.reqs),out=Object.entries(P.out),fc=friendCode();
   return `<div class="lead"><div style="font-size:14px">${esc(P.name)} の番号</div><div class="lv" style="font-size:clamp(30px,9vw,44px);letter-spacing:.02em">${P.num?numFmt(P.num):'準備中…'}</div><div class="row" style="margin-top:10px"><button class="go" data-act="copyNum" ${P.num?'':'disabled'}>番号をコピー</button></div><p style="font-size:14px;margin:10px 0 0">友達にこの番号を教えると、申請を送ってもらえます。</p></div>
@@ -858,8 +865,10 @@ async function ensurePush(){
     if(P.pushE!==sub.endpoint||!P.pushU){P.pushE=sub.endpoint;P.pushU=Date.now();saveP()}
     ownSub={e:sub.endpoint,p:b64(sub.getKey('p256dh')),a:b64(sub.getKey('auth')),k:P.vapid,u:P.pushU};pushErr='';setMySub();shareSub();
   }catch(e){pushErr=String(e&&e.message||e).slice(0,120)}
-  redrawNt();postBox();
+  redrawNt();postBox();readLast();
 }
+let lastPush=0;
+async function readLast(){try{const db=await pdb(),t=db.transaction('kv','readonly'),q=t.objectStore('kv').get('last');t.oncomplete=()=>{db.close();const v=+q.result||0;if(v!==lastPush){lastPush=v;redrawNt()}}}catch(e){}}
 async function resetPush(){try{const s=await swReg?.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}P.pushU=0;P.pushE='';saveP();await ensurePush()}
 async function hk(salt,ikm,info,n){const k=await crypto.subtle.importKey('raw',ikm,'HKDF',false,['deriveBits']);return new Uint8Array(await crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt,info},k,n*8))}
 async function sealPush(r,obj){
@@ -879,19 +888,26 @@ async function pushTo(uid,r,obj){
   try{const res=await fetch(PUSH_URL,{method:'POST',headers:{'x-e':r.e,'x-a':await vapid(r)},body:await sealPush(r,obj)});
     if((res.status===404||res.status===410)&&uid!==me){const d=direct[uid];if(d?.more?.length){const l=[d,...d.more].filter(q=>q.e!==r.e).map(({more,tk,...q})=>q);if(l.length)direct[uid]={...l[0],u:d.u,tk:d.tk,more:l.slice(1)};saveSubs();return res.status}r.dead=true;saveSubs();for(const s of S.values())if(s.D.subs[uid]?.e===r.e){s.D.subs[uid].dead=true;save(s)}}return res.status}catch(e){return 0}
 }
+/* Being connected does not mean someone is looking: a locked phone or a forgotten tab stays connected for a while. Every device says
+   whether it is on screen, and confirms each message it shows. No confirmation, no doubt: the notification is sent. */
+const ACK=new Set();
+const sayVis=()=>{for(const s of links())s.A?.vis?.send({v:document.hidden?0:1}).catch(()=>{})};
+document.addEventListener('visibilitychange',sayVis);window.addEventListener('pagehide',()=>{for(const s of links())s.A?.vis?.send({v:0}).catch(()=>{})});
+const ackMsg=m=>{if(document.hidden||!m.id)return;for(const s of routes(m.by))s.A.vis?.send({a:m.id},{target:peersOf(s,m.by)}).catch(()=>{})};
+/* 2: on screen, 1: connected with an older version that cannot tell, 0: not looking */
+function looking(u,x){let r=0;for(const s of x.dm?routes(u):x.online.has(u)?[x]:[])for(const p of peersOf(s,u)){const v=s.vis?.get(p);if(v===1)return 2;if(v===undefined)r=1}return r}
 function pushOut(m,x){
-  if(location.protocol!=='https:'||m.quiet)return;const base={f:me,n:P.name,b:m.kind==='system'?str(m.text,160):msgPreview(m)};
+  if(location.protocol!=='https:'||m.quiet)return;const base={f:me,n:P.name,i:m.id,b:m.kind==='system'?str(m.text,160):msgPreview(m)};
   const small=utf(JSON.stringify(m)).length<2600?m:null;
-  const on=u=>x.dm?routes(u).length>0:x.online.has(u);
   const one=async u=>{if(x.dm&&!subOf(u,x)?.tk)await readBox(u);const r=subOf(u,x);if(!r||(x.dm&&!r.tk))return;const call=meant(m,u);if(!call&&cleanMu(x.D.people[u]?.mu).includes(m.ch))return;const bs=call?{...base,n:base.n+' があなたを呼んでいます'}:base;const msg=x.dm?{...bs,dm:true,tk:r.tk,m:small}:{...bs,s:x.info.code,k:x.info.secret,ch:m.ch,c:chans(x).find(c=>c.id===m.ch)?.name,m:small};const all=await Promise.all([r,...(r.more||[])].map(q=>pushTo(u,q,msg)));const st=all.find(c=>c>=200&&c<300)||all[0];
     if(x.dm){x.pst=st>=200&&st<300?'通知を送りました（'+fmt(Date.now()).split(' ')[1]+'）':st===404||st===410?'相手の通知の登録が切れています。次に相手が開くと直ります':'通知を送れませんでした（'+(st||'ネット')+'）';if(X===x)dmStatus()}};
-  const all=x.dm?[x.uid]:Object.keys(x.D.people).filter(u=>u!==me).slice(0,100),later=all.filter(on);
-  all.filter(u=>!on(u)).forEach(one);
-  /* someone who just closed the app can still look online for a moment, so check again */
-  if(later.length)setTimeout(()=>later.filter(u=>!on(u)).forEach(one),25000);
+  const all=x.dm?[x.uid]:Object.keys(x.D.people).filter(u=>u!==me&&!isBan(x,u)).slice(0,100),sent=new Set(),go=u=>{if(!sent.has(u)&&!ACK.has(u+'|'+m.id)){sent.add(u);one(u)}};
+  const st={};for(const u of all){st[u]=looking(u,x);if(!st[u])go(u)}
+  setTimeout(()=>{for(const u of all)if(st[u]===2)go(u)},5000);
+  setTimeout(()=>{for(const u of all)if(!looking(u,x))go(u)},25000);
 }
 function openKey(key,ch){const x=[...S.values(),...DM.values()].find(c=>keyOf(c)===key);if(x)open(x,'chat',ch)}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.addEventListener('message',async e=>{const d=e.data||{};await drainInbox();if(d.t==='open')openKey(d.key,d.ch)});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.addEventListener('message',async e=>{const d=e.data||{};await drainInbox();readLast();if(d.t==='open')openKey(d.key,d.ch)});
 
 /* ---------- files ---------- */
 const FLIM=100*1024*1024,IMG=/^image\/(png|jpeg|gif|webp)$/,VID=/^video\/(mp4|webm)$/,AUD=/^audio\/(mpeg|mp4|wav|ogg|webm)$/;
@@ -1657,7 +1673,7 @@ const EX={...PT,...TX,...NM,...LT,...HT};
 const TXI=new Set(Object.keys(TX));
 const isTx=k=>typeof k==='string'&&TXI.has(k);
 function moveText(m){const t=str(m.text,2000),k=m.tx;if(['tx_glow','tx_big','tx_star'].includes(k)||[...t].length>80||URLRE.test(t)||m.men?.length)return `<span class="tx1 ${k}">${richText(m)}</span>`;return `<span class="txs ${k}" aria-label="${esc(t)}">${[...t].map((c,i)=>`<i aria-hidden="true" style="--i:${i}">${c===' '||c==='　'?'&nbsp;':esc(c)}</i>`).join('')}</span>`}
-function txPop(){const own=Object.keys(TX).filter(has);pop('動く文字',`<p class="mute" style="margin-top:0">選ぶと、やめるまで送る文字が動きます。</p>${own.length?`<button class="wb ${V.tx?'':'go'}" data-act="txSet" data-id="">ふつうの文字</button>`+own.map(k=>`<button class="wb ${V.tx===k?'go':''}" data-act="txSet" data-id="${k}">${moveText({text:TX[k][1],tx:k})}</button>`).join(''):'<p>まだ持っていません。あそび場の「ショップ」か「ガチャ」で手に入ります。</p><button class="go" data-act="toShop">ショップへ</button>'}`,'tx')}
+function txPop(){const own=Object.keys(TX).filter(has);pop('動く文字',`${stillWhy()}<p class="mute" style="margin-top:0">選ぶと、やめるまで送る文字が動きます。</p>${own.length?`<button class="wb ${V.tx?'':'go'}" data-act="txSet" data-id="">ふつうの文字</button>`+own.map(k=>`<button class="wb ${V.tx===k?'go':''}" data-act="txSet" data-id="${k}">${moveText({text:TX[k][1],tx:k})}</button>`).join(''):'<p>まだ持っていません。あそび場の「ショップ」か「ガチャ」で手に入ります。</p><button class="go" data-act="toShop">ショップへ</button>'}`,'tx')}
 const hatArt=(k,z)=>{const o='#2a1730',S=`stroke="${o}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"`;return{ht_ribbon:`<path d="M126 44l-20-12v24zM126 44l20-12v24z" fill="#ff4f6d" ${S}/><circle cx="126" cy="44" r="6" fill="#ff8fa0" ${S}/>`,ht_cap:`<path d="M62 52q4-34 38-34t38 34z" fill="#3b7bd6" ${S}/><path d="M132 52q26-2 30 8q-16 6-34 0z" fill="#2c5fa8" ${S}/><circle cx="100" cy="18" r="5" fill="#ffc93c" ${S}/>`,ht_flower:`<g transform="translate(66 46)">${[0,72,144,216,288].map(a=>`<ellipse cy="-10" rx="7" ry="10" fill="#ffd0e0" stroke="${o}" stroke-width="3" transform="rotate(${a})"/>`).join('')}<circle r="5" fill="#ffc93c"/></g>`,ht_glass:`<circle cx="80" cy="90" r="16" fill="#fff5" ${S}/><circle cx="120" cy="90" r="16" fill="#fff5" ${S}/><path d="M96 90h8" ${S}/>`,ht_phones:`<path d="M38 92q0-58 62-58t62 58" fill="none" stroke="${o}" stroke-width="13"/><path d="M38 92q0-58 62-58t62 58" fill="none" stroke="#7a5cff" stroke-width="6"/><rect x="26" y="84" width="20" height="34" rx="9" fill="#7a5cff" ${S}/><rect x="154" y="84" width="20" height="34" rx="9" fill="#7a5cff" ${S}/>`,ht_halo:`<ellipse cx="100" cy="10" rx="34" ry="9" fill="none" stroke="${o}" stroke-width="12"/><ellipse cx="100" cy="10" rx="34" ry="9" fill="none" stroke="#ffe14d" stroke-width="6"/>`}[k]||(SE[k]&&HT[k]?`<g transform="translate(20 20) scale(1.6)">${HW[SE[k]]}</g>`:'')};
 function hatPop(){const own=Object.keys(HT).filter(has);pop('帽子をかぶせる',own.length?`<button class="wb" data-act="hatSet" data-id="">はずす</button>`+own.map(k=>`<button class="wb" data-act="hatSet" data-id="${k}"><span style="width:52px;display:inline-block"><svg viewBox="20 -6 150 130" style="display:block;width:100%">${hatArt(k)}</svg></span>${HT[k][1]}</button>`).join(''):'<p>まだ持っていません。あそび場の「ショップ」か「ガチャ」で手に入ります。</p><button class="go" data-act="toShop">ショップへ</button>','hat')}
 
@@ -1752,7 +1768,7 @@ function drawOne(min){const g=G(),r=crypto.getRandomValues(new Uint32Array(2)),x
   const pool=COLL.flatMap(k=>rar(k)===q&&inSeason(k)?(seaOf(k)?[k,k]:[k]):[]),k=pool[r[1]%pool.length],dup=has(k);if(dup)g.bal+=RB[q];else g.items[k]=1;return{k,q,dup}}
 function gacha(n){const g=G(),c=n===10?270:30;if(spinning)return;if(g.bal<c){toast(`あと${c-g.bal}pt 足りません`);return}
   spinning=true;g.bal-=c;const out=[];for(let i=0;i<n;i++)out.push(drawOne(n===10&&i===9&&!out.some(o=>o.q!=='N')));g.c.gacha=(g.c.gacha||0)+n-1;track('gacha');pulls=null;renderMain();$('.gm')?.classList.add('go');beep(440,2);
-  setTimeout(()=>{spinning=false;pulls=out;beep(out.some(o=>o.q==='S')?988:784,out.some(o=>o.q==='S')?5:2);if(X===FUN){renderSide();renderMain()}if(out.some(o=>o.q==='S'))playFx('fx_conf')},matchMedia('(prefers-reduced-motion:reduce)').matches?50:1100)}
+  setTimeout(()=>{spinning=false;pulls=out;beep(out.some(o=>o.q==='S')?988:784,out.some(o=>o.q==='S')?5:2);if(X===FUN){renderSide();renderMain()}if(out.some(o=>o.q==='S'))playFx('fx_conf')},calm()?50:1100)}
 
 /* what others can see: ring and bubble */
 const cleanEq=e=>({f:e&&FR_[e.f]?e.f:'',b:e&&BB[e.b]?e.b:'',...(e&&PT[e.p]?{p:e.p}:{}),...(e&&NM[e.n]?{n:e.n}:{})});
@@ -1763,7 +1779,7 @@ function applyTheme(){const g=P.g,t=g?.eq?.t,s=season(),r=document.documentEleme
   const w=$('#deco'),shape=TH[v]?(v==='th_sea'?'bubble':v==='th_star'?'star':v==='th_candy'?'heart':v==='th_forest'?'leaf':v==='th_sunset'?'spark':''):v?s.p:'';const on=shape&&g?.deco!==false&&!LITE;if(w.dataset.k!==(on?shape:'')){w.dataset.k=on?shape:'';w.innerHTML=on?Array.from({length:14},(_,i)=>`<i style="left:${(i*7.3+hash('x'+i)%5)%100}%;animation-duration:${11+hash('d'+i)%12}s;animation-delay:-${hash('e'+i)%22}s;width:${12+hash('w'+i)%12}px">${SH[shape]}</i>`).join(''):''}}
 const sv=(b,p)=>`<svg viewBox="0 0 24 24"><path fill="${b}" d="${p}"/></svg>`;
 const SH={snow:sv('#fff','M12 5a7 7 0 1 0 0 14a7 7 0 0 0 0-14z'),petal:sv('#ffb3cc','M12 2q9 8 4 17l-4-3l-4 3q-5-9 4-17z'),plum:sv('#ffd700','M12 3a4 4 0 0 1 4 4a4 4 0 1 1 1 8a4 4 0 1 1-10 0a4 4 0 1 1 1-8a4 4 0 0 1 4-4z'),heart:sv('#ff7a95','M12 21Q0 12 4 6q4-5 8 1q4-6 8-1q4 6-8 15z'),star:sv('#ffe680','M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z'),drop:sv('#9fd0ff','M12 2q9 12 0 19q-9-7 0-19z'),spark:sv('#ffd23f','M12 1l2 9 9 2-9 2-2 9-2-9-9-2 9-2z'),bat:sv('#b58be0','M12 9l2-3 1 4q5-4 8 0q-4 0-4 4q-3-1-5 1l-2 3-2-3q-2-2-5-1q0-4-4-4q3-4 8 0l1-4z'),leaf:sv('#f08a3c','M20 3Q4 3 4 15l-2 6 5-3Q19 19 20 3z'),bubble:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#9fe8ff" stroke-width="2"/></svg>'};
-function playFx(k){if(!FX[k]||LITE||document.hidden||matchMedia('(prefers-reduced-motion:reduce)').matches)return;const l=document.createElement('div');l.className='fxl';const col=['#ff4f6d','#ffc93c','#5be37d','#5b7cff','#ff8fab','#fff'];let h='';
+function playFx(k){if(!FX[k]||LITE||document.hidden||calm())return;const l=document.createElement('div');l.className='fxl';const col=['#ff4f6d','#ffc93c','#5be37d','#5b7cff','#ff8fab','#fff'];let h='';
   if(k==='fx_fire')for(let b=0;b<5;b++){const x=15+Math.random()*70,y=15+Math.random()*40,c=col[b%5];for(let i=0;i<18;i++){const a=i/18*6.283,d=90+Math.random()*50;h+=`<i class="p" style="left:${x}%;top:${y}%;background:${i%3?c:'#fff'};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;animation-delay:${b*.4}s"></i>`}}
   else if(k==='fx_star')for(let i=0;i<16;i++)h+=`<i class="mt" style="top:${Math.random()*55}%;left:${35+Math.random()*75}%;animation-delay:${Math.random()*2.2}s"></i>`;
   else if(k==='fx_ball')for(let i=0;i<20;i++)h+=`<i class="up" style="left:${Math.random()*96}%;width:${38+Math.random()*26}px;animation-delay:${Math.random()*1.4}s"><svg viewBox="0 0 40 70"><path d="M20 46q-6 12 0 22" fill="none" stroke="#8888" stroke-width="2"/><ellipse cx="20" cy="22" rx="18" ry="22" fill="${col[i%5]}"/><ellipse cx="13" cy="14" rx="4" ry="7" fill="#fff8"/></svg></i>`;
@@ -2154,7 +2170,7 @@ function memHTML(){const o=V.mo||0,m=memory(o),t=m.ym.replace(/^(\d+)-0?(\d+)$/,
 
 /* ---------- version ---------- */
 {const e=document.createElement('style');e.textContent=Object.keys(PT).map(k=>`.bdi.${k}{background-image:url("data:image/svg+xml,${encodeURIComponent(buddy(k))}")}`).join('\n')+seaCss();document.head.append(e)}
-icSheet();const APP_VER='2026.12.23-7';let newVer=null,verMsg='';
+icSheet();const APP_VER='2026.12.23-8';let newVer=null,verMsg='';
 async function checkVer(say){
   if(location.protocol==='file:'){verMsg='ファイルで開いているので、自動では確認できません';redrawVer();return}
   try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();newVer=typeof d.v==='string'&&d.v>APP_VER?{v:d.v.slice(0,20),notes:(Array.isArray(d.notes)?d.notes:[]).filter(n=>typeof n==='string').slice(0,12)}:null;verMsg=newVer?'':'最新です（'+fmt(Date.now()).split(' ')[1]+' に確認）';if(say&&!newVer)toast('最新の版です');if(newVer&&!say&&!$('#upd'))showUpd()}
@@ -2251,6 +2267,8 @@ document.addEventListener('click',async e=>{
   else if(a==='seaGift')seaGift()
   else if(a==='seaBonus')seaBonus(id)
   else if(a==='letOpen')letOpen(id)
+  else if(a==='fixNotif'){b.disabled=true;resetPush().then(()=>toast(ownSub?.e&&!pushErr?'登録し直しました。「テスト通知」で確かめてください':'登録できませんでした'))}
+  else if(a==='moveOn'||a==='unLite'){if(a==='moveOn')setMove(true);else{setLite(false);if(sysCalm())setMove(true)}if(popIs('tx'))txPop();else renderMain()}
   else if(a==='letGet')letGet(id)
   else if(a==='tx')txPop()
   else if(a==='txSet'){V.tx=id||null;popX();const t=$('#txB');if(t)t.textContent=V.tx?'動く文字：'+TX[V.tx][1]:'動く文字';$('#msg')?.focus()}
@@ -2347,7 +2365,7 @@ document.addEventListener('click',async e=>{
 document.addEventListener('toggle',e=>{if(e.target.id==='dvb')V.dv=e.target.open},true);
 $('#pop').addEventListener('click',e=>{if(e.target.id==='pop')popX()});
 document.addEventListener('change',e=>{if(e.target.name==='hide')setHide(e.target.value)});
-document.addEventListener('change',e=>{if(e.target.id==='liteChk')setLite(e.target.checked)});
+document.addEventListener('change',e=>{if(e.target.id==='liteChk')setLite(e.target.checked);else if(e.target.id==='moveChk')setMove(e.target.checked)});
 document.addEventListener('change',e=>{if(e.target.id==='bdChk'){G().bd=e.target.checked;G().equ=Date.now();saveP()}});
 document.addEventListener('change',e=>{if(e.target.id==='decoChk'){G().deco=e.target.checked;G().equ=Date.now();saveP();applyTheme()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#pop').hidden)popX();else if(e.key==='Escape'&&V.edit){e.preventDefault();endEdit()}
