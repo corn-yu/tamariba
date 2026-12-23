@@ -10,6 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+<!-- APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -12545,7 +12546,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.23-9c';
+const APP_VER = '2026.12.23-9d';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -12577,20 +12578,34 @@ function showUpd() {
   d.innerHTML = `<b style="flex:1">新しい版があります</b><button class="go" data-act="update">更新する</button><button data-act="updLater">あとで</button>`;
   document.body.append(d);
 }
+/* the page that is being served right now carries its version in a comment at the top (tools/build.mjs) */
+async function servedPage() {
+  const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
+  return !newVer || t.includes("APP_VER='" + newVer.v + "'");
+}
+let updWait = 0;
 async function doUpdate() {
+  if (updWait) return;
   if (C.local && !confirm('通話中です。更新すると通話から抜けます。いいですか？')) return;
   toast('更新しています…');
+  const label = t => document.querySelectorAll('[data-act=update]').forEach(b => (b.textContent = t));
   try {
-    const t = await (await fetch(location.pathname, { cache: 'reload' })).text();
-    if (newVer && !t.includes("APP_VER='" + newVer.v + "'")) {
-      toast('新しい版を配っている途中です。数分たってからもう一度押してね');
-      return;
+    // it can take a few minutes until a new version is handed out everywhere: wait for it and go on without another tap
+    for (updWait = 1; updWait <= 40; updWait++) {
+      if (await servedPage()) {
+        location.reload();
+        return;
+      }
+      if (updWait === 1) toast('もうすぐ届きます。届いたら自動で更新するので、そのまま使っていてOKです');
+      label('届くのを待っています…');
+      await new Promise(r => setTimeout(r, 10e3));
     }
+    toast('まだ届きません。あとでもう一度押してね');
   } catch (e) {
     toast('更新できませんでした。ネットを確認してね');
-    return;
   }
-  location.reload();
+  updWait = 0;
+  label('更新する');
 }
 const verOf = id => {
   let v = '';

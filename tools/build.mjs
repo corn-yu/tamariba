@@ -12,14 +12,15 @@ const app = readdirSync(new URL('src/js/', root))
   .map(name => read(`src/js/${name}`).trimEnd())
   .join('\n\n');
 
+const version = app.match(/APP_VER = '([^']+)'/)?.[1];
+const announced = JSON.parse(read('version.json')).v;
+if (version !== announced) throw new Error(`APP_VER (${version}) and version.json (${announced}) differ`);
+
 const page = read('src/index.html')
+  .replace('{{VERSION}}', () => `APP_VER='${version}'`)
   .replace('/*{{STYLE}}*/', () => read('src/style.css').trimEnd())
   .replace('/*{{VENDOR}}*/', () => read('src/vendor/trystero.js').trimEnd())
   .replace('/*{{APP}}*/', () => app);
-
-const version = page.match(/APP_VER = '([^']+)'/)?.[1];
-const announced = JSON.parse(read('version.json')).v;
-if (version !== announced) throw new Error(`APP_VER (${version}) and version.json (${announced}) differ`);
 
 writeFileSync(new URL('index.html', root), page);
 console.log(`index.html built, version ${version}`);
