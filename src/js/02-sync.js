@@ -157,6 +157,7 @@ function post(o, x = X) {
   if (x.D.msgs[id]) {
     pushOut(m, x);
     if (m.kind !== 'system' && !x.dm) petGive(x, 1);
+    if (m.kind === 'file') cnt('file');
     if (['text', 'file'].includes(m.kind)) track('msg');
     else if (m.kind === 'stamp') track('stamp');
     if (['text', 'file', 'stamp'].includes(m.kind)) {

@@ -184,15 +184,18 @@ function mergeG(a, b) {
   o.bf = maxMap(a.bf, b.bf);
   o.mo = { ...a.mo };
   for (const k in b.mo || {}) o.mo[k] = maxMap(o.mo[k], b.mo[k]);
+  o.lv = Math.max(a.lv || 1, b.lv || 1);
   o.seeded = a.seeded || b.seeded;
   if (b.day > a.day || !a.day) {
     o.day = b.day;
     o.d = b.d;
     o.got = b.got;
+    o.dl = b.dl;
     o.streak = b.streak;
   } else if (b.day === a.day) {
     o.d = maxMap(a.d, b.d);
     o.got = maxMap(a.got, b.got);
+    o.dl = Math.max(a.dl || 1, b.dl || 1);
     o.streak = Math.max(a.streak || 0, b.streak || 0);
   }
   if (b.best && (!a.best || b.best.w > a.best.w || (b.best.w === a.best.w && b.best.s > a.best.s))) o.best = b.best;

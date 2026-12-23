@@ -20,6 +20,7 @@ setInterval(() => {
   if (!o.length) return;
   moAdd('call');
   cupCall();
+  G().c.cmin = (G().c.cmin || 0) + 1;
   for (const u of o) moAdd('w_' + u);
   saveP();
   if (!C.srv.pair) petGive(C.srv, 1);

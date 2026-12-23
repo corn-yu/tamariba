@@ -311,115 +311,6 @@ function pay(n) {
   g.bal += n;
   g.c.earn = (g.c.earn || 0) + n;
 }
-const DAILY = {
-  msg: ['メッセージを5回送る', 5, 10],
-  react: ['リアクションを3回つける', 3, 10],
-  stamp: ['スタンプを3回送る', 3, 10],
-  dice: ['サイコロをふる', 1, 5],
-  call: ['通話に入る', 1, 15],
-  plan: ['約束を立てるか、返事をする', 1, 15],
-  vote: ['投票するか、投票をつくる', 1, 10],
-  gacha: ['アイテムガチャを1回まわす', 1, 10],
-  mg: ['ミニゲームを1回あそぶ', 1, 10],
-};
-const todays = () => pickN(Object.keys(DAILY), 3, dayKey());
-const ACH = {
-  msg: [
-    'メッセージの達人',
-    [
-      [50, 30],
-      [300, 80],
-      [1000, 200],
-    ],
-    '回送った',
-  ],
-  friends: [
-    '友達の輪',
-    [
-      [1, 20],
-      [3, 50],
-      [10, 150],
-    ],
-    '人と友達',
-  ],
-  days: [
-    '毎日の習慣',
-    [
-      [3, 20],
-      [14, 80],
-      [60, 250],
-    ],
-    '日ひらいた',
-  ],
-  plan: [
-    '約束の人',
-    [
-      [3, 40],
-      [15, 120],
-    ],
-    '回参加',
-  ],
-  call: [
-    'おしゃべり好き',
-    [
-      [3, 30],
-      [30, 120],
-    ],
-    '回通話',
-  ],
-  coll: [
-    'コレクター',
-    [
-      [5, 40],
-      [15, 100],
-      [100, 500],
-    ],
-    '種類あつめた',
-  ],
-  gacha: [
-    'ガチャ名人',
-    [
-      [10, 40],
-      [100, 150],
-    ],
-    '回まわした',
-  ],
-  mg: [
-    'ゲーム好き',
-    [
-      [5, 30],
-      [30, 100],
-      [100, 250],
-    ],
-    '回あそんだ',
-  ],
-  let: [
-    '手紙の人',
-    [
-      [1, 20],
-      [10, 80],
-      [50, 200],
-    ],
-    '通送った',
-  ],
-  win: [
-    '対戦の王者',
-    [
-      [1, 20],
-      [10, 100],
-      [50, 300],
-    ],
-    '勝した',
-  ],
-};
-const achVal = k => {
-  const c = G().c;
-  return k === 'friends' ? P.friends.length : k === 'coll' ? COLL.filter(has).length : c[k] || 0;
-};
-const achNext = k => {
-  const i = G().ach[k] || 0;
-  return ACH[k][1][i] ? { i, need: ACH[k][1][i][0], pt: ACH[k][1][i][1] } : null;
-};
 function rollDay() {
   const g = G(),
     t = dayKey();
@@ -445,6 +336,8 @@ function rollDay() {
   y.setDate(y.getDate() - 1);
   g.streak = g.day === dayKey(y) ? g.streak + 1 : 1;
   g.day = t;
+  g.dl = levelNow();
+  g.c.smax = Math.max(g.c.smax || 0, g.streak);
   g.d = {};
   g.got = {};
   g.c.days = (g.c.days || 0) + 1;
@@ -459,11 +352,14 @@ function track(ev) {
   rollDay();
   moAdd(ev === 'stamp' ? 'msg' : ev);
   g.d[ev] = (g.d[ev] || 0) + 1;
+  if (ev === 'stamp') g.c.stp = (g.c.stp || 0) + 1;
   if (ev === 'msg' || ev === 'stamp') {
+    const hr = new Date().getHours();
+    if (hr >= 5 && hr < 9) g.c.morn = (g.c.morn || 0) + 1;
     g.c.msg = (g.c.msg || 0) + 1;
     if ((g.d.msg || 0) + (g.d.stamp || 0) <= 30) pay(golden() ? 2 : 1);
   } else g.c[ev] = (g.c[ev] || 0) + 1;
-  if (DAILY[ev] && todays().includes(ev) && g.d[ev] === DAILY[ev][1]) toast('目標クリア！「目標」で受け取ってね');
+  if (DAILY[ev] && todays().includes(ev) && g.d[ev] === dayNeed(ev)) toast('目標クリア！「目標」で受け取ってね');
   saveP();
   if (X) renderRail();
 }
@@ -481,11 +377,8 @@ function weekly(s) {
 }
 function claimable() {
   const g = G();
-  let n = todays().filter(k => (g.d[k] || 0) >= DAILY[k][1] && !g.got[k]).length;
-  for (const k in ACH) {
-    const a = achNext(k);
-    if (a && achVal(k) >= a.need) n++;
-  }
+  let n = todays().filter(k => (g.d[k] || 0) >= dayNeed(k) && !g.got[k]).length;
+  for (const k in ACH) if (achDone(k)) n++;
   for (const s of S.values()) n += weekly(s).filter(q => q.v >= q.need && !g.wk[q.id]).length;
   return n + cupTodo() + prizes().filter(q => !g.wk[q.id]).length;
 }
@@ -494,18 +387,12 @@ function claim(k) {
   let pt = 0;
   if (k.startsWith('d:')) {
     const i = k.slice(2);
-    if (todays().includes(i) && (g.d[i] || 0) >= DAILY[i][1] && !g.got[i]) {
+    if (todays().includes(i) && (g.d[i] || 0) >= dayNeed(i) && !g.got[i]) {
       g.got[i] = 1;
-      pt = DAILY[i][2];
+      pt = dayPt(i);
     }
-  } else if (k.startsWith('a:')) {
-    const i = k.slice(2),
-      a = ACH[i] && achNext(i);
-    if (a && achVal(i) >= a.need) {
-      g.ach[i] = a.i + 1;
-      pt = a.pt;
-    }
-  } else
+  } else if (k.startsWith('a:')) return achTake(k.slice(2));
+  else
     for (const s of S.values()) {
       const q = weekly(s).find(q => 'w:' + q.id === k);
       if (q && q.v >= q.need && !g.wk[q.id]) {
@@ -519,6 +406,8 @@ function claim(k) {
     if ('w:' + q.id === k && !g.wk[q.id]) {
       g.wk[q.id] = 1;
       if (q.big) once('cupb' + q.w);
+      if (q.w) cnt('cup');
+      if (q.first) cnt('cupw');
       if (q.big && q.first && once('cupw' + q.w)) giveTicket('cup' + q.w, '週の大会 優勝');
       pt = q.pt;
     }
@@ -616,6 +505,7 @@ const cleanEq = e => ({
   b: e && BB[e.b] ? e.b : '',
   ...(e && PT[e.p] ? { p: e.p } : {}),
   ...(e && NM[e.n] ? { n: e.n } : {}),
+  ...(e && Number.isInteger(e.ti) && e.ti > 0 && e.ti <= LV.length ? { ti: e.ti } : {}),
 });
 function eqOf(id) {
   if (id === me) return cleanEq(P.g?.eq);
@@ -779,6 +669,7 @@ const FUN = {
 };
 const TABS = [
   ['goals', '目標', '◎'],
+  ['titles', '称号', '♛'],
   ['games', 'ミニゲーム', '▶'],
   ['cups', '大会', '★'],
   ['shop', 'ショップ', '¥'],
@@ -829,6 +720,7 @@ function funHTML(v) {
     s = season();
   if (v === 'games') return gamesHTML();
   if (v === 'cups') return cupsHTML();
+  if (v === 'titles') return titlesHTML();
   if (v === 'mem') return memHTML();
   if (v === 'shop')
     return `<div class="lead row" style="justify-content:space-between"><span>使えるpt</span>${coin(g.bal)}</div>
@@ -927,9 +819,9 @@ function funHTML(v) {
               .join('')}</div></div>`
     }`;
   }
-  return `<div class="lead row" style="justify-content:space-between"><span>使えるpt<br><span style="font-size:13px">使っても称号は下がりません</span></span>${coin(g.bal)}</div>
+  return `${levelCard()}<div class="lead row" style="justify-content:space-between"><span>使えるpt<br><span style="font-size:13px">使っても称号やレベルは下がりません</span></span>${coin(g.bal)}</div>
     <div class="card"><h3>きょうの目標</h3>${todays()
-      .map(k => meterRow(DAILY[k][0], g.d[k] || 0, DAILY[k][1], DAILY[k][2], 'd:' + k, g.got[k]))
+      .map(k => meterRow(DAILY[k][0](dayNeed(k)), g.d[k] || 0, dayNeed(k), dayPt(k), 'd:' + k, g.got[k]))
       .join('')}</div>
     <div class="card"><h3>今週のみんなの目標</h3>${
       [...S.values()]
@@ -942,15 +834,7 @@ function funHTML(v) {
         )
         .join('') || '<p class="mute">たまり場に入ると、仲間と一緒に達成する目標が出ます。</p>'
     }</div>
-    <div class="card"><h3>ずっと続く目標</h3>${Object.keys(ACH)
-      .map(k => {
-        const a = achNext(k),
-          v = achVal(k);
-        return a
-          ? meterRow(`${ACH[k][0]} <span class="mute">${a.need}${ACH[k][2]}</span>`, v, a.need, a.pt, 'a:' + k, false)
-          : `<div class="gl"><b style="flex:1">${ACH[k][0]}</b><span class="cd">ぜんぶ達成！</span></div>`;
-      })
-      .join('')}</div>
+    ${goalCard()}
     <p class="mute">ptのため方：毎日ひらく、メッセージ1回 +1（1日30まで）、目標の達成。</p>`;
 }
 const trayHTML = () =>

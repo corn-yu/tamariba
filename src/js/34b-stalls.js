@@ -102,7 +102,10 @@ function answer(x, o, l, ok, why) {
     const left = l.left === null ? null : Math.max(0, l.left - 1);
     if (listOk(l)) put('shop', { ...l, left, sold: (+l.sold || 0) + 1 }, x);
     const g = G();
-    if (once('ss' + o.id)) g.bal += o.pt;
+    if (once('ss' + o.id)) {
+      g.bal += o.pt;
+      cnt('shop');
+    }
     if (l.k && g.sh?.[l.id]) g.sh[l.id] = { ...g.sh[l.id], n: left, u: Date.now() };
     saveP();
     beep(784, 3);
@@ -196,6 +199,7 @@ function buyTick(x) {
         playFx('fx_conf');
       }
       beep(784, 4);
+      cnt('shop');
     } else {
       g.bal += o.pt;
       toast(
@@ -560,7 +564,7 @@ const wareState = o => {
 function stallForm() {
   const g = G(),
     opts = KINDS.map(([n, o]) => {
-      const ks = Object.keys(o).filter(has);
+      const ks = Object.keys(o).filter(k => has(k) && seaOf(k) !== 'level');
       return ks.length
         ? `<optgroup label="${n}">${ks.map(k => `<option value="${k}">${esc(itemName(k))}${FX[k] ? '（' + g.items[k] + '個）' : ''}</option>`).join('')}</optgroup>`
         : '';

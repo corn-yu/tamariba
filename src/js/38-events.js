@@ -481,6 +481,11 @@ document.addEventListener('click', async e => {
     }
   } else if (a === 'screen') toggleScreen();
   else if (a === 'pip') openPip();
+  else if (a === 'lvGo') {
+    popX();
+    open(FUN, 'titles');
+  } else if (a === 'lvAll') achTake('all');
+  else if (a === 'lvSet') lvSet(b.dataset.n);
   else if (a === 'appDM') open(HOME, 'app');
   else if (a === 'mailOpen') mailOpen(id);
   else if (a === 'mailGet') mailGet(id);

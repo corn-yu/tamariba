@@ -48,7 +48,7 @@ function msgHTML(m, prev) {
   const cont =
       !!prev && prev.kind !== 'system' && prev.by === m.by && !m.re && m.at - prev.at < 5 * 60e3 && sameDay(prev.at, m.at),
     note = [m.ed ? '編集済み' : '', pinned ? 'ピン留め' : ''].filter(Boolean);
-  return `<div class="m ${mine ? 'mine' : ''} ${V.edit === m.id ? 'edg' : ''} ${meant(m) ? 'men' : ''} ${V.at === m.id ? 'hitm' : ''} ${cont ? 'cont' : ''}" data-m="${esc(m.id)}">${mine || cont ? '' : `<div class="who">${nmH(m.by)}${bdTag(m.by)}</div>`}<div class="mrow"><div class="mbody">${body}</div><div class="mside"><button class="add" data-act="rxOpen" data-id="${esc(m.id)}" aria-label="返信・リアクションなど" title="返信・リアクションなど">${V.openRx === m.id ? '×' : '⋯'}</button><div class="mt">${note.map(t => `<span>${t}</span>`).join('')}${rd}<time title="${esc(fmt(m.at))}">${esc(fmt(m.at).split(' ').pop())}</time></div></div></div>${chips || open ? `<div class="rx">${chips}${open}</div>` : ''}</div>`;
+  return `<div class="m ${mine ? 'mine' : ''} ${V.edit === m.id ? 'edg' : ''} ${meant(m) ? 'men' : ''} ${V.at === m.id ? 'hitm' : ''} ${cont ? 'cont' : ''}" data-m="${esc(m.id)}">${mine || cont ? '' : `<div class="who">${nmH(m.by)}${bdTag(m.by)}${lvTag(m.by)}</div>`}<div class="mrow"><div class="mbody">${body}</div><div class="mside"><button class="add" data-act="rxOpen" data-id="${esc(m.id)}" aria-label="返信・リアクションなど" title="返信・リアクションなど">${V.openRx === m.id ? '×' : '⋯'}</button><div class="mt">${note.map(t => `<span>${t}</span>`).join('')}${rd}<time title="${esc(fmt(m.at))}">${esc(fmt(m.at).split(' ').pop())}</time></div></div></div>${chips || open ? `<div class="rx">${chips}${open}</div>` : ''}</div>`;
 }
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 /* messages with a line between days; a run of messages from one person is drawn together */
@@ -424,10 +424,10 @@ function renderMain() {
       hi = lv ** 2 * 30;
     const mine = me ? stats(me) : null;
     h = `<div class="lead"><div class="row" style="justify-content:space-between"><span>たまり場の盛り上がりレベル</span><span class="lv">Lv.${lv}</span></div><div class="meter"><i style="width:${Math.round(((tot - lo) / (hi - lo)) * 100)}%"></i></div><span style="font-size:14px">みんなのポイント合計 ${tot}pt</span></div>
-    ${mine ? `<div class="card"><b>あなたの称号：${esc(mine.title)}</b>（${mine.pts}pt）<div class="meter"><i style="width:${mine.pr}%"></i></div><span class="mute">${mine.next ? `次の「${esc(mine.next[1])}」まで ${mine.next[0] - mine.pts}pt` : '最高の称号！'}</span></div>` : ''}
-    <div class="card" style="padding:0">${ss.map(([id, s], i) => `<div class="lb"><span class="n">${i + 1}</span><span class="row" style="gap:8px;flex-wrap:nowrap">${ava(id)}<span><b>${esc(nameOf(id))}</b><span class="ti" style="display:block">${esc(s.title)}・約束参加${s.attended}回・発言${s.said}</span></span></span><span class="p">${s.pts}pt</span></div>`).join('')}</div>
-    <p class="mute">約束のあとに「参加した！」で +30pt、約束を立てると +10pt、発言1回 +1pt、サイコロ +2pt。ここの点数は称号用です。ショップやガチャで使うptは、左上の「あそび場」でたまります。</p>`;
-    m.innerHTML = head('★ 称号ランキング') + `<div class="body">${h}</div>`;
+    ${mine ? levelCard() : ''}
+    <div class="card" style="padding:0">${ss.map(([id, s], i) => `<div class="lb"><span class="n">${i + 1}</span><span class="row" style="gap:8px;flex-wrap:nowrap">${ava(id)}<span><b>${esc(nameOf(id))}</b><span class="ti" style="display:block">${lvTag(id) || esc(s.title)}・約束参加${s.attended}回・発言${s.said}</span></span></span><span class="p">${s.pts}pt</span></div>`).join('')}</div>
+    <p class="mute">約束のあとに「参加した！」で +30pt、約束を立てると +10pt、発言1回 +1pt、サイコロ +2pt。ここの点数は、このたまり場の順位用です。ショップやガチャで使うptは、左上の「あそび場」でたまります。</p>`;
+    m.innerHTML = head('★ ランキング') + `<div class="body">${h}</div>`;
     return;
   }
   if (v === 'set') {

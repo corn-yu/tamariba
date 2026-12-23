@@ -112,6 +112,8 @@ function cupTake(x, c) {
   const p = cupPrize(x, c),
     g = G();
   if (!p || p.hold || !once(p.id)) return;
+  cnt('cup');
+  if (p.i === 0 && p.n > 1) cnt('cupw');
   let tk = false;
   if (c.k !== 'bokin') {
     once(cupWk(c));
@@ -144,6 +146,7 @@ function playEnd(x, c) {
   if (!e?.on) return 0;
   const n = Math.min(PLAY_MAX, Math.max(0, Math.floor((Math.min(Date.now(), c.e) - e.on) / 6e4)));
   cupPut(x, c, { on: 0, v: (+e.v || 0) + n });
+  if (n) cnt('play', n);
   return n;
 }
 /* minutes of talking count for every call cup of that hangout; sent in fives to keep it light */
@@ -399,6 +402,7 @@ document.addEventListener('submit', ev => {
     g.bal -= n;
     saveP();
     cupPut(x, c, { v: (+e?.v || 0) + n });
+    cnt('give', n);
     toast(`${n}pt 募金しました。ありがとう！`);
     renderSide();
   } else if (c.k === 'num') {

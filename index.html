@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.23-9j' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.23-9k' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -3623,6 +3623,158 @@ aside {
   height: auto;
   max-height: 100px;
 }
+
+/* titles */
+.lvt {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 0 8px;
+  border: 1.5px solid var(--b3);
+  border-radius: 11px;
+  background: light-dark(#eef0f3, #2b2f36);
+  color: light-dark(#3a4350, #dfe5ee);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.lvt i {
+  font:
+    12px 'DotGothic16',
+    monospace;
+}
+.gl .lvt,
+.card .lvt {
+  margin-inline-start: 0;
+  font-size: 14px;
+  line-height: 26px;
+}
+.gl .lvt i,
+.card .lvt i {
+  font-size: 15px;
+}
+.mem .t .lvt {
+  margin-inline-start: 0;
+}
+.lvt.lv1 {
+  background: #d9f2df;
+  border-color: #3a9a55;
+  color: #14502a;
+}
+.lvt.lv2 {
+  background: #d8e9ff;
+  border-color: #3b78d8;
+  color: #143a78;
+}
+.lvt.lv3 {
+  background: #ecdcff;
+  border-color: #8a4fd0;
+  color: #46207a;
+}
+.lvt.lv4 {
+  background: #ffe9bd;
+  border-color: #d08a00;
+  color: #5c3b00;
+}
+.lvt.lv5 {
+  background: #ffd3d3;
+  border-color: #d63a4a;
+  color: #7a1020;
+}
+.lvt.lv6 {
+  background: linear-gradient(90deg, #ffe27a, #ffb3c8, #b9c8ff);
+  border-color: #2a1730;
+  color: #2a1730;
+}
+.lvn {
+  font:
+    30px/1.1 'DotGothic16',
+    monospace;
+  color: var(--acc);
+}
+.lvb {
+  text-align: center;
+}
+.lvb .lvn {
+  font-size: 48px;
+}
+.lvb b {
+  font-size: 20px;
+}
+.lvc {
+  border-color: var(--acc);
+}
+.glv {
+  font:
+    13px 'DotGothic16',
+    monospace;
+  color: var(--acc);
+}
+.gl.off {
+  opacity: 0.7;
+}
+.fr_lv10 {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 5px #9fb0c0,
+    0 0 0 6px #56636f;
+}
+.fr_lv20 {
+  box-shadow:
+    0 0 0 2px #2a1730,
+    0 0 0 5px #ffcf3a,
+    0 0 0 7px #a8322a;
+}
+.fr_lv30::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  background: conic-gradient(#ffcf3a, #ff5c8a, #7a5cff, #35c8ff, #5be37d, #ffcf3a);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+}
+.bub.bb_lv5 {
+  background: #f3e2bd !important;
+  color: #4a2f10 !important;
+  box-shadow: inset 0 0 0 2px #a9793c;
+}
+.bub.bb_lv25 {
+  background: linear-gradient(120deg, #3a0d16, #8a1f24) !important;
+  color: #ffe9c2 !important;
+  box-shadow: inset 0 0 0 2px #ffb23a;
+}
+.bub.bb_lv60 {
+  background:
+    radial-gradient(circle at 14% 30%, #fff 0 1.5px, transparent 2px),
+    radial-gradient(circle at 60% 70%, #ffe680 0 1.5px, transparent 2px),
+    radial-gradient(circle at 86% 25%, #fff 0 1px, transparent 2px), linear-gradient(120deg, #150a3a, #4a1f8a) !important;
+  color: #fff !important;
+  box-shadow: inset 0 0 0 2px #c9a2ff;
+}
+.nm_lv15,
+.nm_lv45 {
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.nm_lv15 {
+  background-image: linear-gradient(90deg, light-dark(#c2410c, #ffb27a), light-dark(#8a2fb0, #e2a8ff));
+}
+.nm_lv45 {
+  background-image: linear-gradient(
+    90deg,
+    light-dark(#a06a00, #ffe27a),
+    light-dark(#c0265e, #ff9ac0),
+    light-dark(#3b53c8, #a8c0ff)
+  );
+}
+aside .nm_lv15 {
+  background-image: linear-gradient(90deg, #ffb27a, #e2a8ff);
+}
+aside .nm_lv45 {
+  background-image: linear-gradient(90deg, #ffe27a, #ff9ac0, #a8c0ff);
+}
 </style>
 </head>
 <body>
@@ -4052,6 +4204,7 @@ function post(o, x = X) {
   if (x.D.msgs[id]) {
     pushOut(m, x);
     if (m.kind !== 'system' && !x.dm) petGive(x, 1);
+    if (m.kind === 'file') cnt('file');
     if (['text', 'file'].includes(m.kind)) track('msg');
     else if (m.kind === 'stamp') track('stamp');
     if (['text', 'file', 'stamp'].includes(m.kind)) {
@@ -4799,6 +4952,7 @@ async function connect(s) {
         }, 300);
       if (!c || c.self || c.userId === me) return;
       const uid = c.userId;
+      let look = false;
       if (v && typeof v.name === 'string') {
         const p = {
           name: str(v.name, 24) || '名無し',
@@ -4806,6 +4960,8 @@ async function connect(s) {
           eq: cleanEq(v.eq),
           ...(cleanMu(s.D.people[uid]?.mu).length ? { mu: s.D.people[uid].mu } : {}),
         };
+        const o = s.D.people[uid];
+        look = !o || o.name !== p.name || JSON.stringify(cleanEq(o.eq)) !== JSON.stringify(p.eq);
         s.D.people[uid] = p;
         save(s);
         const x = DM.get(uid);
@@ -4819,6 +4975,7 @@ async function connect(s) {
       else if (X === s && V.view === 'call') renderMain();
       if (X === s || X?.dm) renderSide();
       renderRail();
+      if (look && V.view === 'chat') renderChatList();
       renderTyping();
       redrawVer();
       {
@@ -7319,10 +7476,10 @@ function renderSide() {
   <button class="nav ${V.view === 'play' ? 'on' : ''}" data-go="play"><span class="h">⚂</span>サイコロ・くじ・投票</button>
   <button class="nav ${V.view === 'pet' ? 'on' : ''}" data-go="pet"><span class="h">♥</span>みんなのペット</button>
   <button class="nav ${V.view === 'stall' ? 'on' : ''}" data-go="stall"><span class="h">¥</span>みんなのお店${wares(X).filter(l => l.by !== me && leftOf(X, l) !== 0).length ? `<span class="badge" style="background:var(--sun);color:var(--band)">${wares(X).filter(l => l.by !== me && leftOf(X, l) !== 0).length}</span>` : ''}</button>
-  <button class="nav ${V.view === 'rank' ? 'on' : ''}" data-go="rank"><span class="h">★</span>称号ランキング</button>
+  <button class="nav ${V.view === 'rank' ? 'on' : ''}" data-go="rank"><span class="h">★</span>ランキング</button>
   <button class="nav ${V.view === 'set' ? 'on' : ''}" data-go="set"><span class="h">⚙</span>たまり場の設定</button>
   <div class="sec"><span>メンバー ${ms.length}</span></div>
-  ${ms.map(id => `<div class="mem ${isOn(id) ? '' : 'off'}">${id === me ? `<button class="ava eb ${frCls(id)}" data-act="acct" style="background:${colorOf(id)}" title="名前を変える" aria-label="自分の名前を変える">${esc([...P.name][0] || '?')}<i class="on"></i></button>` : ava(id, isOn(id))}<span>${nmH(id)}${bdTag(id)}${id === me ? '（あなた）' : ''}${isAdm(X, id) ? '<span class="cd adt">管理</span>' : ''}${staTag(id)}<span class="t">${esc(st[id].title)}</span></span>${id !== me ? `<button data-act="dm" data-id="${esc(id)}" aria-label="${esc(nameOf(id))}にDM">DM</button>` : ''}${id !== me && online.has(id) ? `<button data-act="poke" data-id="${esc(id)}">つつく</button>` : ''}</div>`).join('')}${inbar()}`;
+  ${ms.map(id => `<div class="mem ${isOn(id) ? '' : 'off'}">${id === me ? `<button class="ava eb ${frCls(id)}" data-act="acct" style="background:${colorOf(id)}" title="名前を変える" aria-label="自分の名前を変える">${esc([...P.name][0] || '?')}<i class="on"></i></button>` : ava(id, isOn(id))}<span>${nmH(id)}${bdTag(id)}${id === me ? '（あなた）' : ''}${isAdm(X, id) ? '<span class="cd adt">管理</span>' : ''}${staTag(id)}<span class="t">${lvTag(id) || esc(st[id].title)}</span></span>${id !== me ? `<button data-act="dm" data-id="${esc(id)}" aria-label="${esc(nameOf(id))}にDM">DM</button>` : ''}${id !== me && online.has(id) ? `<button data-act="poke" data-id="${esc(id)}">つつく</button>` : ''}</div>`).join('')}${inbar()}`;
 }
 
 /* ---------- render: main ---------- */
@@ -7375,7 +7532,7 @@ function msgHTML(m, prev) {
   const cont =
       !!prev && prev.kind !== 'system' && prev.by === m.by && !m.re && m.at - prev.at < 5 * 60e3 && sameDay(prev.at, m.at),
     note = [m.ed ? '編集済み' : '', pinned ? 'ピン留め' : ''].filter(Boolean);
-  return `<div class="m ${mine ? 'mine' : ''} ${V.edit === m.id ? 'edg' : ''} ${meant(m) ? 'men' : ''} ${V.at === m.id ? 'hitm' : ''} ${cont ? 'cont' : ''}" data-m="${esc(m.id)}">${mine || cont ? '' : `<div class="who">${nmH(m.by)}${bdTag(m.by)}</div>`}<div class="mrow"><div class="mbody">${body}</div><div class="mside"><button class="add" data-act="rxOpen" data-id="${esc(m.id)}" aria-label="返信・リアクションなど" title="返信・リアクションなど">${V.openRx === m.id ? '×' : '⋯'}</button><div class="mt">${note.map(t => `<span>${t}</span>`).join('')}${rd}<time title="${esc(fmt(m.at))}">${esc(fmt(m.at).split(' ').pop())}</time></div></div></div>${chips || open ? `<div class="rx">${chips}${open}</div>` : ''}</div>`;
+  return `<div class="m ${mine ? 'mine' : ''} ${V.edit === m.id ? 'edg' : ''} ${meant(m) ? 'men' : ''} ${V.at === m.id ? 'hitm' : ''} ${cont ? 'cont' : ''}" data-m="${esc(m.id)}">${mine || cont ? '' : `<div class="who">${nmH(m.by)}${bdTag(m.by)}${lvTag(m.by)}</div>`}<div class="mrow"><div class="mbody">${body}</div><div class="mside"><button class="add" data-act="rxOpen" data-id="${esc(m.id)}" aria-label="返信・リアクションなど" title="返信・リアクションなど">${V.openRx === m.id ? '×' : '⋯'}</button><div class="mt">${note.map(t => `<span>${t}</span>`).join('')}${rd}<time title="${esc(fmt(m.at))}">${esc(fmt(m.at).split(' ').pop())}</time></div></div></div>${chips || open ? `<div class="rx">${chips}${open}</div>` : ''}</div>`;
 }
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 /* messages with a line between days; a run of messages from one person is drawn together */
@@ -7751,10 +7908,10 @@ function renderMain() {
       hi = lv ** 2 * 30;
     const mine = me ? stats(me) : null;
     h = `<div class="lead"><div class="row" style="justify-content:space-between"><span>たまり場の盛り上がりレベル</span><span class="lv">Lv.${lv}</span></div><div class="meter"><i style="width:${Math.round(((tot - lo) / (hi - lo)) * 100)}%"></i></div><span style="font-size:14px">みんなのポイント合計 ${tot}pt</span></div>
-    ${mine ? `<div class="card"><b>あなたの称号：${esc(mine.title)}</b>（${mine.pts}pt）<div class="meter"><i style="width:${mine.pr}%"></i></div><span class="mute">${mine.next ? `次の「${esc(mine.next[1])}」まで ${mine.next[0] - mine.pts}pt` : '最高の称号！'}</span></div>` : ''}
-    <div class="card" style="padding:0">${ss.map(([id, s], i) => `<div class="lb"><span class="n">${i + 1}</span><span class="row" style="gap:8px;flex-wrap:nowrap">${ava(id)}<span><b>${esc(nameOf(id))}</b><span class="ti" style="display:block">${esc(s.title)}・約束参加${s.attended}回・発言${s.said}</span></span></span><span class="p">${s.pts}pt</span></div>`).join('')}</div>
-    <p class="mute">約束のあとに「参加した！」で +30pt、約束を立てると +10pt、発言1回 +1pt、サイコロ +2pt。ここの点数は称号用です。ショップやガチャで使うptは、左上の「あそび場」でたまります。</p>`;
-    m.innerHTML = head('★ 称号ランキング') + `<div class="body">${h}</div>`;
+    ${mine ? levelCard() : ''}
+    <div class="card" style="padding:0">${ss.map(([id, s], i) => `<div class="lb"><span class="n">${i + 1}</span><span class="row" style="gap:8px;flex-wrap:nowrap">${ava(id)}<span><b>${esc(nameOf(id))}</b><span class="ti" style="display:block">${lvTag(id) || esc(s.title)}・約束参加${s.attended}回・発言${s.said}</span></span></span><span class="p">${s.pts}pt</span></div>`).join('')}</div>
+    <p class="mute">約束のあとに「参加した！」で +30pt、約束を立てると +10pt、発言1回 +1pt、サイコロ +2pt。ここの点数は、このたまり場の順位用です。ショップやガチャで使うptは、左上の「あそび場」でたまります。</p>`;
+    m.innerHTML = head('★ ランキング') + `<div class="body">${h}</div>`;
     return;
   }
   if (v === 'set') {
@@ -9326,15 +9483,18 @@ function mergeG(a, b) {
   o.bf = maxMap(a.bf, b.bf);
   o.mo = { ...a.mo };
   for (const k in b.mo || {}) o.mo[k] = maxMap(o.mo[k], b.mo[k]);
+  o.lv = Math.max(a.lv || 1, b.lv || 1);
   o.seeded = a.seeded || b.seeded;
   if (b.day > a.day || !a.day) {
     o.day = b.day;
     o.d = b.d;
     o.got = b.got;
+    o.dl = b.dl;
     o.streak = b.streak;
   } else if (b.day === a.day) {
     o.d = maxMap(a.d, b.d);
     o.got = maxMap(a.got, b.got);
+    o.dl = Math.max(a.dl || 1, b.dl || 1);
     o.streak = Math.max(a.streak || 0, b.streak || 0);
   }
   if (b.best && (!a.best || b.best.w > a.best.w || (b.best.w === a.best.w && b.best.s > a.best.s))) o.best = b.best;
@@ -10617,115 +10777,6 @@ function pay(n) {
   g.bal += n;
   g.c.earn = (g.c.earn || 0) + n;
 }
-const DAILY = {
-  msg: ['メッセージを5回送る', 5, 10],
-  react: ['リアクションを3回つける', 3, 10],
-  stamp: ['スタンプを3回送る', 3, 10],
-  dice: ['サイコロをふる', 1, 5],
-  call: ['通話に入る', 1, 15],
-  plan: ['約束を立てるか、返事をする', 1, 15],
-  vote: ['投票するか、投票をつくる', 1, 10],
-  gacha: ['アイテムガチャを1回まわす', 1, 10],
-  mg: ['ミニゲームを1回あそぶ', 1, 10],
-};
-const todays = () => pickN(Object.keys(DAILY), 3, dayKey());
-const ACH = {
-  msg: [
-    'メッセージの達人',
-    [
-      [50, 30],
-      [300, 80],
-      [1000, 200],
-    ],
-    '回送った',
-  ],
-  friends: [
-    '友達の輪',
-    [
-      [1, 20],
-      [3, 50],
-      [10, 150],
-    ],
-    '人と友達',
-  ],
-  days: [
-    '毎日の習慣',
-    [
-      [3, 20],
-      [14, 80],
-      [60, 250],
-    ],
-    '日ひらいた',
-  ],
-  plan: [
-    '約束の人',
-    [
-      [3, 40],
-      [15, 120],
-    ],
-    '回参加',
-  ],
-  call: [
-    'おしゃべり好き',
-    [
-      [3, 30],
-      [30, 120],
-    ],
-    '回通話',
-  ],
-  coll: [
-    'コレクター',
-    [
-      [5, 40],
-      [15, 100],
-      [100, 500],
-    ],
-    '種類あつめた',
-  ],
-  gacha: [
-    'ガチャ名人',
-    [
-      [10, 40],
-      [100, 150],
-    ],
-    '回まわした',
-  ],
-  mg: [
-    'ゲーム好き',
-    [
-      [5, 30],
-      [30, 100],
-      [100, 250],
-    ],
-    '回あそんだ',
-  ],
-  let: [
-    '手紙の人',
-    [
-      [1, 20],
-      [10, 80],
-      [50, 200],
-    ],
-    '通送った',
-  ],
-  win: [
-    '対戦の王者',
-    [
-      [1, 20],
-      [10, 100],
-      [50, 300],
-    ],
-    '勝した',
-  ],
-};
-const achVal = k => {
-  const c = G().c;
-  return k === 'friends' ? P.friends.length : k === 'coll' ? COLL.filter(has).length : c[k] || 0;
-};
-const achNext = k => {
-  const i = G().ach[k] || 0;
-  return ACH[k][1][i] ? { i, need: ACH[k][1][i][0], pt: ACH[k][1][i][1] } : null;
-};
 function rollDay() {
   const g = G(),
     t = dayKey();
@@ -10751,6 +10802,8 @@ function rollDay() {
   y.setDate(y.getDate() - 1);
   g.streak = g.day === dayKey(y) ? g.streak + 1 : 1;
   g.day = t;
+  g.dl = levelNow();
+  g.c.smax = Math.max(g.c.smax || 0, g.streak);
   g.d = {};
   g.got = {};
   g.c.days = (g.c.days || 0) + 1;
@@ -10765,11 +10818,14 @@ function track(ev) {
   rollDay();
   moAdd(ev === 'stamp' ? 'msg' : ev);
   g.d[ev] = (g.d[ev] || 0) + 1;
+  if (ev === 'stamp') g.c.stp = (g.c.stp || 0) + 1;
   if (ev === 'msg' || ev === 'stamp') {
+    const hr = new Date().getHours();
+    if (hr >= 5 && hr < 9) g.c.morn = (g.c.morn || 0) + 1;
     g.c.msg = (g.c.msg || 0) + 1;
     if ((g.d.msg || 0) + (g.d.stamp || 0) <= 30) pay(golden() ? 2 : 1);
   } else g.c[ev] = (g.c[ev] || 0) + 1;
-  if (DAILY[ev] && todays().includes(ev) && g.d[ev] === DAILY[ev][1]) toast('目標クリア！「目標」で受け取ってね');
+  if (DAILY[ev] && todays().includes(ev) && g.d[ev] === dayNeed(ev)) toast('目標クリア！「目標」で受け取ってね');
   saveP();
   if (X) renderRail();
 }
@@ -10787,11 +10843,8 @@ function weekly(s) {
 }
 function claimable() {
   const g = G();
-  let n = todays().filter(k => (g.d[k] || 0) >= DAILY[k][1] && !g.got[k]).length;
-  for (const k in ACH) {
-    const a = achNext(k);
-    if (a && achVal(k) >= a.need) n++;
-  }
+  let n = todays().filter(k => (g.d[k] || 0) >= dayNeed(k) && !g.got[k]).length;
+  for (const k in ACH) if (achDone(k)) n++;
   for (const s of S.values()) n += weekly(s).filter(q => q.v >= q.need && !g.wk[q.id]).length;
   return n + cupTodo() + prizes().filter(q => !g.wk[q.id]).length;
 }
@@ -10800,18 +10853,12 @@ function claim(k) {
   let pt = 0;
   if (k.startsWith('d:')) {
     const i = k.slice(2);
-    if (todays().includes(i) && (g.d[i] || 0) >= DAILY[i][1] && !g.got[i]) {
+    if (todays().includes(i) && (g.d[i] || 0) >= dayNeed(i) && !g.got[i]) {
       g.got[i] = 1;
-      pt = DAILY[i][2];
+      pt = dayPt(i);
     }
-  } else if (k.startsWith('a:')) {
-    const i = k.slice(2),
-      a = ACH[i] && achNext(i);
-    if (a && achVal(i) >= a.need) {
-      g.ach[i] = a.i + 1;
-      pt = a.pt;
-    }
-  } else
+  } else if (k.startsWith('a:')) return achTake(k.slice(2));
+  else
     for (const s of S.values()) {
       const q = weekly(s).find(q => 'w:' + q.id === k);
       if (q && q.v >= q.need && !g.wk[q.id]) {
@@ -10825,6 +10872,8 @@ function claim(k) {
     if ('w:' + q.id === k && !g.wk[q.id]) {
       g.wk[q.id] = 1;
       if (q.big) once('cupb' + q.w);
+      if (q.w) cnt('cup');
+      if (q.first) cnt('cupw');
       if (q.big && q.first && once('cupw' + q.w)) giveTicket('cup' + q.w, '週の大会 優勝');
       pt = q.pt;
     }
@@ -10922,6 +10971,7 @@ const cleanEq = e => ({
   b: e && BB[e.b] ? e.b : '',
   ...(e && PT[e.p] ? { p: e.p } : {}),
   ...(e && NM[e.n] ? { n: e.n } : {}),
+  ...(e && Number.isInteger(e.ti) && e.ti > 0 && e.ti <= LV.length ? { ti: e.ti } : {}),
 });
 function eqOf(id) {
   if (id === me) return cleanEq(P.g?.eq);
@@ -11085,6 +11135,7 @@ const FUN = {
 };
 const TABS = [
   ['goals', '目標', '◎'],
+  ['titles', '称号', '♛'],
   ['games', 'ミニゲーム', '▶'],
   ['cups', '大会', '★'],
   ['shop', 'ショップ', '¥'],
@@ -11135,6 +11186,7 @@ function funHTML(v) {
     s = season();
   if (v === 'games') return gamesHTML();
   if (v === 'cups') return cupsHTML();
+  if (v === 'titles') return titlesHTML();
   if (v === 'mem') return memHTML();
   if (v === 'shop')
     return `<div class="lead row" style="justify-content:space-between"><span>使えるpt</span>${coin(g.bal)}</div>
@@ -11233,9 +11285,9 @@ function funHTML(v) {
               .join('')}</div></div>`
     }`;
   }
-  return `<div class="lead row" style="justify-content:space-between"><span>使えるpt<br><span style="font-size:13px">使っても称号は下がりません</span></span>${coin(g.bal)}</div>
+  return `${levelCard()}<div class="lead row" style="justify-content:space-between"><span>使えるpt<br><span style="font-size:13px">使っても称号やレベルは下がりません</span></span>${coin(g.bal)}</div>
     <div class="card"><h3>きょうの目標</h3>${todays()
-      .map(k => meterRow(DAILY[k][0], g.d[k] || 0, DAILY[k][1], DAILY[k][2], 'd:' + k, g.got[k]))
+      .map(k => meterRow(DAILY[k][0](dayNeed(k)), g.d[k] || 0, dayNeed(k), dayPt(k), 'd:' + k, g.got[k]))
       .join('')}</div>
     <div class="card"><h3>今週のみんなの目標</h3>${
       [...S.values()]
@@ -11248,15 +11300,7 @@ function funHTML(v) {
         )
         .join('') || '<p class="mute">たまり場に入ると、仲間と一緒に達成する目標が出ます。</p>'
     }</div>
-    <div class="card"><h3>ずっと続く目標</h3>${Object.keys(ACH)
-      .map(k => {
-        const a = achNext(k),
-          v = achVal(k);
-        return a
-          ? meterRow(`${ACH[k][0]} <span class="mute">${a.need}${ACH[k][2]}</span>`, v, a.need, a.pt, 'a:' + k, false)
-          : `<div class="gl"><b style="flex:1">${ACH[k][0]}</b><span class="cd">ぜんぶ達成！</span></div>`;
-      })
-      .join('')}</div>
+    ${goalCard()}
     <p class="mute">ptのため方：毎日ひらく、メッセージ1回 +1（1日30まで）、目標の達成。</p>`;
 }
 const trayHTML = () =>
@@ -11271,6 +11315,321 @@ function renderTray() {
   const t = $('.stamps');
   if (t) t.innerHTML = t.firstElementChild.outerHTML + trayHTML();
 }
+
+/* ---------- LEVEL: titles, goals and rewards without an end ----------
+   Clearing goals raises the level, and every level is a title one can wear. Goals carry a level themselves: all those up to one's
+   own level are open, whatever title is worn. After the thirty names a new round begins (真・…), and goals go on by formula. */
+const LV = [
+  '見習いプレイヤー',
+  'ルーキー',
+  'かけだし冒険者',
+  'たまり場の新星',
+  'いつものメンバー',
+  'ムードメーカー',
+  'お調子もの',
+  '頼れる仲間',
+  '寄り道の達人',
+  '一人前のゲーマー',
+  '連携の名手',
+  '笑いの司令塔',
+  '歴戦の勇者',
+  '作戦隊長',
+  'たまり場の顔',
+  '幸運の持ち主',
+  '不屈の挑戦者',
+  '神プレイ量産機',
+  '伝説のプレイヤー',
+  '殿堂入り',
+  '黄金のコントローラー',
+  '竜を従える者',
+  '時を忘れし者',
+  '星をわたる者',
+  '無敗の帝王',
+  '奇跡を起こす者',
+  'ゲームの神に愛された者',
+  '世界の主人公',
+  '創世の伝説',
+  'たまり場の神',
+];
+const LVP = ['', '真・', '極・', '超・', '天・', '幻・', '覇・', '聖・', '龍・', '零・'];
+const lvName = n => {
+  const r = Math.floor((n - 1) / LV.length);
+  return (LVP[r] ?? `∞${r - LVP.length + 1}・`) + LV[(n - 1) % LV.length];
+};
+/* kind: [goal in words, [ten steps], value when it is not a plain counter, true if it has an end] */
+const hrs = n => (n >= 60 ? ((n / 60) % 1 ? mins(n) : n / 60 + '時間') : n + '分');
+const ACH = {
+  msg: [n => `メッセージを${n}回送る`, [10, 50, 150, 400, 1000, 2000, 4000, 7000, 12000, 20000]],
+  file: [n => `写真やファイルを${n}回送る`, [1, 3, 10, 25, 50, 100, 200, 350, 500, 800]],
+  call: [n => `通話に${n}回入る`, [1, 3, 10, 25, 50, 100, 200, 350, 500, 800]],
+  days: [n => `${n}日ひらく`, [1, 3, 7, 14, 30, 60, 100, 180, 270, 365]],
+  react: [n => `リアクションを${n}回つける`, [3, 10, 30, 80, 200, 400, 800, 1500, 2500, 4000]],
+  stp: [n => `スタンプを${n}回送る`, [3, 10, 30, 80, 150, 300, 500, 800, 1200, 2000]],
+  gacha: [n => `ガチャを${n}回まわす`, [1, 10, 30, 80, 150, 300, 500, 800, 1200, 2000]],
+  mg: [n => `ミニゲームを${n}回あそぶ`, [1, 5, 20, 50, 120, 250, 450, 700, 1000, 1500]],
+  let: [n => `手紙を${n}通送る`, [1, 3, 8, 15, 30, 50, 80, 120, 180, 250]],
+  vote: [n => `投票を${n}回する`, [1, 3, 10, 20, 40, 70, 110, 160, 220, 300]],
+  dice: [n => `サイコロを${n}回ふる`, [1, 5, 20, 50, 100, 200, 350, 500, 750, 1000]],
+  plan: [n => `約束に${n}回かかわる`, [1, 3, 8, 15, 30, 50, 80, 120, 180, 250]],
+  coll: [n => `アイテムを${n}種類あつめる`, [3, 8, 15, 30, 50, 75, 100, 130, 160, 190], () => COLL.filter(has).length, true],
+  win: [n => `対戦で${n}回勝つ`, [1, 3, 10, 25, 50, 100, 180, 300, 450, 600]],
+  smax: [n => `${n}日続けてひらく`, [2, 3, 5, 7, 14, 21, 30, 60, 100, 180], g => Math.max(g.c.smax || 0, g.streak || 0)],
+  earn: [n => `ptを合計${n}かせぐ`, [100, 300, 800, 2000, 4000, 7000, 12000, 18000, 28000, 40000]],
+  cmin: [n => `合計${hrs(n)}通話する`, [10, 60, 300, 600, 1500, 3000, 6000, 12000, 20000, 30000]],
+  run: [n => `カートリッジ・ランで${n}点`, [100, 300, 600, 1000, 1500, 2000, 3000, 4000, 5500, 7000], g => g.hi?.run || 0],
+  shop: [n => `みんなのお店で${n}回売り買いする`, [1, 3, 6, 10, 18, 30, 45, 65, 90, 120]],
+  bud: [
+    n => `相棒と合計${n}なかよくなる`,
+    [5, 20, 60, 150, 300, 600, 1000, 1600, 2400, 3500],
+    g => Object.values(g.bf || {}).reduce((a, n) => a + (+n || 0), 0),
+  ],
+  friends: [n => `友達が${n}人になる`, [1, 2, 3, 4, 5, 6, 8, 10, 12, 15], () => P.friends.length, true],
+  cup: [n => `大会のごほうびを${n}回受け取る`, [1, 2, 4, 7, 12, 18, 26, 36, 50, 70]],
+  play: [n => `大会で合計${hrs(n)}プレイする`, [30, 60, 180, 360, 600, 1200, 2400, 3600, 6000, 9000]],
+  stack: [n => `カプセルタワーで${n}点`, [3, 6, 10, 15, 20, 26, 33, 40, 50, 60], g => g.hi?.stack || 0],
+  give: [n => `合計${n}pt募金する`, [10, 50, 150, 300, 600, 1000, 2000, 3500, 6000, 10000]],
+  cupw: [n => `大会で${n}回優勝する`, [1, 2, 3, 5, 8, 12, 17, 23, 30, 40]],
+  morn: [n => `朝5〜9時に${n}回メッセージを送る`, [1, 5, 15, 40, 80, 150, 300, 500, 800, 1200]],
+};
+const AK = Object.keys(ACH),
+  APT = [10, 15, 25, 40, 60, 90, 130, 180, 250, 350];
+/* the size of step i, going on past the tenth */
+function achNeed(k, i) {
+  const [, t, , end] = ACH[k];
+  if (k === 'coll' && t[i] > COLL.length) return i && t[i - 1] >= COLL.length ? 0 : COLL.length;
+  if (i < t.length) return t[i];
+  if (end) return 0;
+  const n = t[t.length - 1] * 1.5 ** (i - t.length + 1),
+    p = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1);
+  return Math.round(n / p) * p;
+}
+const achLv = (k, i) => 1 + 3 * i + (AK.indexOf(k) % 3),
+  achPt = i => APT[i] || Math.min(1000, 350 + 50 * (i - 9));
+const achVal = k => {
+  const g = G();
+  return ACH[k][2] ? ACH[k][2](g) : g.c[k] || 0;
+};
+const achNext = k => {
+  const i = G().ach[k] || 0,
+    need = achNeed(k, i);
+  return need ? { i, need, pt: achPt(i), lv: achLv(k, i) } : null;
+};
+const cleared = () => AK.reduce((n, k) => n + (G().ach[k] || 0), 0);
+const lvNeed = n => (n === 2 ? 3 : 5 * (n - 1)); // goals cleared to be level n; the first step is short
+const levelNow = () => {
+  const c = cleared();
+  return c < 3 ? 1 : Math.max(2, 1 + Math.floor(c / 5));
+};
+const achDone = k => {
+  const a = achNext(k);
+  return !!a && a.lv <= levelNow() && achVal(k) >= a.need;
+};
+/* counted deeds that are not announced through track() */
+function cnt(ev, n = 1) {
+  const g = G();
+  rollDay();
+  g.c[ev] = (g.c[ev] || 0) + n;
+  g.d[ev] = (g.d[ev] || 0) + n;
+  saveP();
+}
+
+/* --- today's goals: more of them, and bigger, at a higher level; fixed for the day --- */
+const DAILY = {
+  msg: [n => `メッセージを${n}回送る`, 5, 10],
+  react: [n => `リアクションを${n}回つける`, 3, 10],
+  stamp: [n => `スタンプを${n}回送る`, 3, 10],
+  dice: [n => `サイコロを${n}回ふる`, 1, 5],
+  call: [n => `通話に${n}回入る`, 1, 15],
+  plan: [n => `約束を立てるか、返事をする（${n}回）`, 1, 15],
+  vote: [n => `投票するか、投票をつくる（${n}回）`, 1, 10],
+  gacha: [n => `ガチャを${n}回まわす`, 1, 10],
+  mg: [n => `ミニゲームを${n}回あそぶ`, 1, 10],
+  let: [n => `手紙を${n}通送る`, 1, 15],
+  file: [n => `写真やファイルを${n}回送る`, 1, 10],
+  pat: [n => `相棒を${n}回なでる`, 3, 10],
+};
+const dayLv = () => G().dl || 1;
+const dayNeed = k => {
+    const l = Math.min(60, dayLv()),
+      b = DAILY[k][1];
+    if (k === 'call' || k === 'plan' || k === 'let' || k === 'vote') return b;
+    return b > 1 ? Math.min(k === 'pat' ? 10 : 999, Math.ceil(b * (1 + l / 15))) : 1 + Math.floor(l / 20);
+  },
+  dayPt = k => Math.round((DAILY[k][2] * (1 + Math.min(60, dayLv()) / 12)) / 5) * 5;
+const todays = () => {
+  const ks = Object.keys(DAILY).filter(k => k !== 'pat' || cleanEq(P.g?.eq).p || (G().d.pat || 0) > 0);
+  return pickN(ks, Math.min(8, 3 + Math.floor(dayLv() / 6)), dayKey());
+};
+
+/* --- rewards for a new title; the special ones are found nowhere else --- */
+const LVI = {
+  5: ['bb_lv5', BB, '冒険者の吹き出し', 'R'],
+  10: ['fr_lv10', FR_, '白銀の輪', 'R'],
+  15: ['nm_lv15', NM, '夜明けの名前', 'R'],
+  20: ['fr_lv20', FR_, '王者の輪', 'S'],
+  25: ['bb_lv25', BB, '竜の吹き出し', 'S'],
+  30: ['fr_lv30', FR_, '神の輪', 'S'],
+  45: ['nm_lv45', NM, '真・神の名前', 'S'],
+  60: ['bb_lv60', BB, '極・星空の吹き出し', 'S'],
+};
+for (const [k, o, n, q] of Object.values(LVI)) {
+  o[k] = [q, n];
+  if (o === NM) EX[k] = o[k];
+  COLL.push(k);
+  Object.defineProperty(SE, k, { value: 'level' }); // never in the shop, the capsules or the season sets
+}
+const lvReward = n => ({
+  pt: Math.min(500, n * 10),
+  tk: n % 5 === 0,
+  k: LVI[n]?.[0] || '',
+  fx: n % 3 === 0 && !LVI[n] ? Object.keys(FX).filter(k => !seaOf(k))[hash('lv' + n) % 8] : '',
+});
+/* new levels hand out their rewards once each, also those reached on another device */
+function lvUp(won) {
+  const g = G(),
+    now = levelNow(),
+    from = g.lv || 1;
+  for (let n = from + 1; n <= now; n++) {
+    const r = lvReward(n);
+    g.lv = n;
+    g.bal += r.pt;
+    won.pt += r.pt;
+    if (r.tk) {
+      giveTicket('lv' + n, 'LEVEL.' + n);
+      won.tk++;
+    }
+    if (r.k && !has(r.k)) {
+      setItem(r.k, 1);
+      won.it.push(r.k);
+    }
+    if (r.fx) {
+      setItem(r.fx, (g.items[r.fx] || 0) + 2);
+      won.it.push(r.fx);
+    }
+    won.lv = n;
+  }
+  if (won.lv && !g.eq.tm) {
+    g.eq.ti = now;
+    g.equ = Date.now();
+    sayEq();
+  }
+}
+const sayEq = () => {
+  for (const s of links()) s.prof?.set(p => ({ ...p, eq: cleanEq(G().eq) })).catch(() => {});
+};
+/* k: one goal, or 'all' for everything that is ready */
+function achTake(k) {
+  const g = G(),
+    won = { pt: 0, tk: 0, it: [], lv: 0, n: 0 };
+  for (let go = true, z = 0; go && z < 500; z++) {
+    go = false;
+    for (const i of k === 'all' ? AK : Object.hasOwn(ACH, k) ? [k] : []) {
+      if (!achDone(i)) continue;
+      const a = achNext(i);
+      g.ach[i] = a.i + 1;
+      pay(a.pt);
+      won.pt += a.pt;
+      won.n++;
+      lvUp(won);
+      go = k === 'all';
+    }
+  }
+  if (!won.n) return;
+  saveP();
+  beep(784, won.lv ? 5 : 3);
+  if (won.lv) lvPop(won);
+  else toast(`+${won.pt}pt もらった！`);
+  renderSide();
+  renderMain();
+}
+function lvPop(w) {
+  playFx('fx_fire');
+  const c = [wonPt(w.pt)];
+  if (w.tk) c.push(wonTk() + (w.tk > 1 ? `<b>×${w.tk}</b>` : ''));
+  for (const k of w.it.slice(0, 8))
+    c.push(wonIt(k) + (FX[k] ? '<span class="mute">2個</span>' : '<span class="mute">称号の限定アイテム</span>'));
+  pop(
+    'LEVEL UP！',
+    `<div class="lvb"><div class="lvn">LEVEL.${w.lv}</div><b>${esc(lvName(w.lv))}</b><p style="margin:6px 0 0">新しい称号と、新しい目標が手に入りました！</p></div><div class="its" style="margin-top:14px">${c.map((h, i) => `<div class="pop" style="animation-delay:${0.15 + i * 0.12}s"><div class="it">${h}</div></div>`).join('')}</div><button class="go wide" data-act="lvGo" style="margin-top:12px">称号をえらぶ</button>`,
+    'lv',
+  );
+}
+
+/* --- screens --- */
+const lvBand = n => Math.min(6, Math.floor((n - 1) / 5));
+const lvHTML = n => `<span class="lvt lv${n > 30 ? 6 : lvBand(n)}"><i>LEVEL.${n}</i> ${esc(lvName(n))}</span>`;
+const lvTag = id => {
+  const n = eqOf(id).ti;
+  return n ? lvHTML(n) : '';
+};
+function levelCard() {
+  const n = levelNow(),
+    c = cleared() - lvNeed(n),
+    all = lvNeed(n + 1) - lvNeed(n),
+    r = lvReward(n + 1);
+  return `<div class="card lvc"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div><div class="lvn">LEVEL.${n}</div><b>${esc(lvName(n))}</b></div><button data-act="lvGo">称号をえらぶ</button></div><div class="meter"><i style="width:${(c / all) * 100}%"></i></div><p class="mute" style="margin:0">あと${all - c}個 目標をクリアすると LEVEL.${n + 1}「${esc(lvName(n + 1))}」<br>ごほうび：${r.pt}pt${r.tk ? '・商品券' : ''}${r.k ? '・<b>' + esc(itemName(r.k)) + '（限定）</b>' : ''}${r.fx ? '・' + esc(itemName(r.fx)) + ' 2個' : ''}</p></div>`;
+}
+function goalCard() {
+  const n = levelNow(),
+    a = AK.map(k => ({ k, a: achNext(k), v: achVal(k) })).filter(e => e.a),
+    on = a.filter(e => e.a.lv <= n).sort((x, y) => Math.min(1, y.v / y.a.need) - Math.min(1, x.v / x.a.need)),
+    off = a.filter(e => e.a.lv > n).sort((x, y) => x.a.lv - y.a.lv),
+    ready = on.filter(e => e.v >= e.a.need).length;
+  return `<div class="card"><h3>LEVEL.${n} までの目標（${on.length}）</h3><p class="mute" style="margin-top:0">持っている中で、いちばん強い称号のレベルまでの目標が出ます。クリアした数 ${cleared()}個。</p>${ready > 1 ? `<button class="go wide" data-act="lvAll" style="margin-bottom:8px">${ready}個まとめて受け取る</button>` : ''}${on
+    .map(e =>
+      meterRow(`<span class="glv">LEVEL.${e.a.lv}</span> ${ACH[e.k][0](e.a.need)}`, e.v, e.a.need, e.a.pt, 'a:' + e.k, false),
+    )
+    .join('')}
+  ${off.length ? `<details><summary>レベルが上がると出る目標（${off.length}）</summary>${off.map(e => `<div class="gl off"><b style="flex:1"><span class="glv">LEVEL.${e.a.lv}</span> ${ACH[e.k][0](e.a.need)}</b><span class="mute">${e.a.pt}pt</span></div>`).join('')}</details>` : ''}</div>`;
+}
+function titlesHTML() {
+  const g = G(),
+    n = levelNow(),
+    cur = cleanEq(g.eq).ti || 0,
+    top = Math.max(30, Math.ceil((n + 1) / 30) * 30);
+  const row = i => {
+    const own = i <= n,
+      r = lvReward(i);
+    return `<div class="gl ${own ? '' : 'off'}"><div style="flex:1 1 190px">${own || i === n + 1 ? lvHTML(i) : `<span class="lvt"><i>LEVEL.${i}</i> ？？？</span>`}<br><span class="mute">${i === 1 ? 'はじめから' : `ごほうび ${r.pt}pt${r.tk ? '・商品券' : ''}${r.k ? '・' + esc(itemName(r.k)) + '（限定）' : ''}${r.fx ? '・演出2個' : ''}`}</span></div>${own ? `<button class="${cur === i ? '' : 'go'}" data-act="lvSet" data-n="${i}">${cur === i ? '✓ 使用中' : '付ける'}</button>` : `<span class="mute">目標 ${lvNeed(i)}個</span>`}</div>`;
+  };
+  const ids = Array.from({ length: top }, (_, i) => i + 1);
+  return `${levelCard()}<div class="card"><h3>名前の横に付ける称号</h3><div style="margin-bottom:10px">${cur ? lvHTML(cur) : '<span class="mute">付けていません</span>'}</div><div class="row"><button class="${g.eq.tm ? '' : 'go'}" data-act="lvSet" data-n="auto">${g.eq.tm ? '' : '✓ '}いちばん強いのを自動で</button><button data-act="lvSet" data-n="0">付けない</button></div><p class="mute" style="margin-bottom:0">弱い称号を付けても、目標は減りません。</p></div>
+  <div class="card"><h3>手に入れた称号（${n}）</h3>${ids
+    .filter(i => i <= n)
+    .reverse()
+    .map(row)
+    .join('')}</div>
+  <div class="card"><h3>これからの称号</h3>${ids
+    .filter(i => i > n)
+    .map(row)
+    .join('')}<p class="mute" style="margin-bottom:0">LEVEL.${top} の先も、ずっと続きます。</p></div>`;
+}
+function lvSet(v) {
+  const g = G(),
+    n = v === 'auto' ? levelNow() : Math.floor(+v);
+  if (!(n >= 0) || n > levelNow()) return;
+  g.eq.ti = n;
+  g.eq.tm = v === 'auto' ? 0 : 1;
+  g.equ = Date.now();
+  saveP();
+  sayEq();
+  toast(n ? `「LEVEL.${n} ${lvName(n)}」を付けました` : '称号を外しました');
+  renderSide();
+  renderMain();
+}
+/* someone from before levels existed, or a newcomer, wears the first title from the start */
+setInterval(() => {
+  if (!me || !P.name || bye) return;
+  const g = G();
+  if (g.eq.ti === undefined && !g.eq.tm) {
+    g.eq.ti = levelNow();
+    g.lv = g.lv || 1;
+    g.equ = Date.now();
+    saveP();
+    sayEq();
+    if (X && V.view === 'chat') renderAll();
+  }
+}, 5000);
 
 /* ---------- mini games ----------
    Matches: whoever starts one is the host. Players send moves to the host, the host sends back the whole state. */
@@ -13432,6 +13791,8 @@ function cupTake(x, c) {
   const p = cupPrize(x, c),
     g = G();
   if (!p || p.hold || !once(p.id)) return;
+  cnt('cup');
+  if (p.i === 0 && p.n > 1) cnt('cupw');
   let tk = false;
   if (c.k !== 'bokin') {
     once(cupWk(c));
@@ -13464,6 +13825,7 @@ function playEnd(x, c) {
   if (!e?.on) return 0;
   const n = Math.min(PLAY_MAX, Math.max(0, Math.floor((Math.min(Date.now(), c.e) - e.on) / 6e4)));
   cupPut(x, c, { on: 0, v: (+e.v || 0) + n });
+  if (n) cnt('play', n);
   return n;
 }
 /* minutes of talking count for every call cup of that hangout; sent in fives to keep it light */
@@ -13719,6 +14081,7 @@ document.addEventListener('submit', ev => {
     g.bal -= n;
     saveP();
     cupPut(x, c, { v: (+e?.v || 0) + n });
+    cnt('give', n);
     toast(`${n}pt 募金しました。ありがとう！`);
     renderSide();
   } else if (c.k === 'num') {
@@ -13949,7 +14312,10 @@ function answer(x, o, l, ok, why) {
     const left = l.left === null ? null : Math.max(0, l.left - 1);
     if (listOk(l)) put('shop', { ...l, left, sold: (+l.sold || 0) + 1 }, x);
     const g = G();
-    if (once('ss' + o.id)) g.bal += o.pt;
+    if (once('ss' + o.id)) {
+      g.bal += o.pt;
+      cnt('shop');
+    }
     if (l.k && g.sh?.[l.id]) g.sh[l.id] = { ...g.sh[l.id], n: left, u: Date.now() };
     saveP();
     beep(784, 3);
@@ -14043,6 +14409,7 @@ function buyTick(x) {
         playFx('fx_conf');
       }
       beep(784, 4);
+      cnt('shop');
     } else {
       g.bal += o.pt;
       toast(
@@ -14407,7 +14774,7 @@ const wareState = o => {
 function stallForm() {
   const g = G(),
     opts = KINDS.map(([n, o]) => {
-      const ks = Object.keys(o).filter(has);
+      const ks = Object.keys(o).filter(k => has(k) && seaOf(k) !== 'level');
       return ks.length
         ? `<optgroup label="${n}">${ks.map(k => `<option value="${k}">${esc(itemName(k))}${FX[k] ? '（' + g.items[k] + '個）' : ''}</option>`).join('')}</optgroup>`
         : '';
@@ -14669,6 +15036,7 @@ setInterval(() => {
   if (!o.length) return;
   moAdd('call');
   cupCall();
+  G().c.cmin = (G().c.cmin || 0) + 1;
   for (const u of o) moAdd('w_' + u);
   saveP();
   if (!C.srv.pair) petGive(C.srv, 1);
@@ -14762,7 +15130,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.23-9j';
+const APP_VER = '2026.12.23-9k';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -15430,6 +15798,11 @@ document.addEventListener('click', async e => {
     }
   } else if (a === 'screen') toggleScreen();
   else if (a === 'pip') openPip();
+  else if (a === 'lvGo') {
+    popX();
+    open(FUN, 'titles');
+  } else if (a === 'lvAll') achTake('all');
+  else if (a === 'lvSet') lvSet(b.dataset.n);
   else if (a === 'appDM') open(HOME, 'app');
   else if (a === 'mailOpen') mailOpen(id);
   else if (a === 'mailGet') mailGet(id);

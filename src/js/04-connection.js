@@ -602,6 +602,7 @@ async function connect(s) {
         }, 300);
       if (!c || c.self || c.userId === me) return;
       const uid = c.userId;
+      let look = false;
       if (v && typeof v.name === 'string') {
         const p = {
           name: str(v.name, 24) || '名無し',
@@ -609,6 +610,8 @@ async function connect(s) {
           eq: cleanEq(v.eq),
           ...(cleanMu(s.D.people[uid]?.mu).length ? { mu: s.D.people[uid].mu } : {}),
         };
+        const o = s.D.people[uid];
+        look = !o || o.name !== p.name || JSON.stringify(cleanEq(o.eq)) !== JSON.stringify(p.eq);
         s.D.people[uid] = p;
         save(s);
         const x = DM.get(uid);
@@ -622,6 +625,7 @@ async function connect(s) {
       else if (X === s && V.view === 'call') renderMain();
       if (X === s || X?.dm) renderSide();
       renderRail();
+      if (look && V.view === 'chat') renderChatList();
       renderTyping();
       redrawVer();
       {
