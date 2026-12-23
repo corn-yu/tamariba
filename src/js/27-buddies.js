@@ -175,9 +175,23 @@ function bdHop(t) {
       e.append(b);
     }
     b.textContent = t;
-    clearTimeout(e.t);
-    e.t = setTimeout(() => b.remove(), 2200);
+    keepInView(b);
   }
+  // then walk on
+  clearTimeout(e.t);
+  e.t = setTimeout(() => {
+    e.querySelector('em')?.remove();
+    e.classList.remove('hop');
+  }, 2200);
+}
+/* the words are centred over the buddy; near an edge of the chat they move inwards so that none are cut off */
+function keepInView(b) {
+  b.style.marginLeft = '0px';
+  const area = $('#main').getBoundingClientRect(),
+    r = b.getBoundingClientRect(),
+    gap = 8;
+  const dx = Math.max(0, area.left + gap - r.left) - Math.max(0, r.right - (area.right - gap));
+  b.style.marginLeft = dx + 'px';
 }
 function bdPat() {
   const k = cleanEq(P.g?.eq).p;
