@@ -142,7 +142,7 @@ const save = (x = X) => {
   x.dirty = true;
   bkDirty = true;
   clearTimeout(x.saveT);
-  x.saveT = setTimeout(() => flush(x), 300);
+  x.saveT = setTimeout(() => flush(x), 1000);
 };
 function loadD(k) {
   const d = Object.assign(blank(), lsGet(k) || {});

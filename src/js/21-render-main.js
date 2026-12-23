@@ -53,14 +53,46 @@ function msgHTML(m, prev) {
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 /* messages with a line between days; a run of messages from one person is drawn together */
 const dayName = t => (sameDay(t, Date.now()) ? 'きょう' : sameDay(t, Date.now() - 864e5) ? 'きのう' : fmt(t).split(' ')[0]);
-const threadHTML = a =>
-  a
-    .map(
-      (m, i) =>
-        (i && sameDay(a[i - 1].at, m.at) ? '' : `<div class="day"><span>${esc(dayName(m.at))}</span></div>`) +
-        msgHTML(m, a[i - 1]),
-    )
-    .join('');
+/* one entry for each element of the list */
+const threadParts = a =>
+  a.flatMap((m, i) => [
+    ...(i && sameDay(a[i - 1].at, m.at) ? [] : [`<div class="day"><span>${esc(dayName(m.at))}</span></div>`]),
+    msgHTML(m, a[i - 1]),
+  ]);
+/* Redraws only the entries that changed. Rebuilding a long conversation for every reaction or read mark froze phones for a moment. */
+function patchList(l, parts) {
+  const old = l.__p,
+    n = parts.length;
+  const all = () => {
+    l.innerHTML = parts.join('');
+    l.__p = l.children.length === n ? parts : null;
+  };
+  if (!old || l.children.length !== old.length) return all();
+  let a = 0,
+    z = 0;
+  while (a < n && a < old.length && old[a] === parts[a]) a++;
+  while (z < n - a && z < old.length - a && old[old.length - 1 - z] === parts[n - 1 - z]) z++;
+  if (a === n && n === old.length) return;
+  const t = document.createElement('template');
+  if (n === old.length) {
+    // same length: single entries changed, perhaps far apart
+    const ix = [];
+    for (let i = a; i < n - z; i++) if (old[i] !== parts[i]) ix.push(i);
+    t.innerHTML = ix.map(i => parts[i]).join('');
+    if (t.content.children.length !== ix.length) return all();
+    const at = ix.map(i => l.children[i]);
+    [...t.content.children].forEach((e, k) => at[k].replaceWith(e));
+  } else {
+    t.innerHTML = parts.slice(a, n - z).join('');
+    if (t.content.children.length !== n - z - a) return all();
+    const out = [...l.children].slice(a, old.length - z),
+      next = l.children[old.length - z] || null;
+    out.forEach(e => e.remove());
+    l.insertBefore(t.content, next);
+  }
+  l.__p = parts;
+}
+const PAGE = 60;
 function readers(m) {
   const o = [];
   for (const [u, r] of Object.entries(D.reads || {}))
@@ -91,18 +123,23 @@ function renderChatList() {
     .filter(m => m.ch === V.ch && typeof m.at === 'number')
     .sort(byOrd);
   const at = V.at ? all.findIndex(m => m.id === V.at) : -1,
-    a = at >= 0 ? all.slice(Math.max(0, at - 200), at + 200) : all.slice(-400);
+    // while reading older messages, new ones are added below without dropping those at the top
+    held = !bottom && !V.stick && !l.__up && l.__from ? all.findIndex(m => m.id === l.__from) : -1,
+    a = at >= 0 ? all.slice(Math.max(0, at - 60), at + 60) : all.slice(held >= 0 ? held : -(V.n || PAGE));
+  l.__from = at < 0 && a[0]?.id;
+  l.__more = at < 0 && all.length > a.length;
   renderPins();
   const lt = $('#latest');
   if (lt) lt.hidden = at < 0;
   const cn = esc(chans().find(c => c.id === V.ch)?.name);
-  const html = a.length
-    ? threadHTML(a)
-    : `<p class="empty">${X.dm ? `${cn} とのDMです。ここの内容は二人だけに届きます。` : `#${cn} にはまだメッセージがありません`}</p>`;
-  if (l.__h !== html) {
-    l.innerHTML = html;
-    l.__h = html;
-  }
+  patchList(
+    l,
+    a.length
+      ? threadParts(a)
+      : [
+          `<p class="empty">${X.dm ? `${cn} とのDMです。ここの内容は二人だけに届きます。` : `#${cn} にはまだメッセージがありません`}</p>`,
+        ],
+  );
   if (V.at) {
     if (V.stick) {
       V.stick = false;
@@ -121,6 +158,21 @@ function renderChatList() {
     updateTitle();
   }
 }
+/* older messages are added when the top is reached */
+document.addEventListener(
+  'scroll',
+  e => {
+    const l = e.target;
+    if (l.id !== 'msgs' || !l.__more || l.scrollTop > 300) return;
+    const h = l.scrollHeight - l.scrollTop;
+    V.n = (V.n || PAGE) + 100;
+    l.__up = true;
+    renderChatList();
+    l.__up = false;
+    l.scrollTop = l.scrollHeight - h;
+  },
+  { capture: true, passive: true },
+);
 function planHTML(p) {
   const past = p.ts < Date.now(),
     lab = { yes: '行ける', maybe: 'たぶん', no: 'むり' };
@@ -402,6 +454,7 @@ function renderAll() {
 function go(view, ch, at) {
   if (X?.dm && !X.home && !X.fun && view === 'call' && !ch) view = 'chat';
   V.at = at || null;
+  V.n = 0;
   V.re = null;
   V.view = view;
   if (ch) {

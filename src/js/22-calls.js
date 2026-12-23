@@ -674,6 +674,7 @@ async function joinCall(video, s = X, vc = V.vc) {
     C.camTrack = C.local.getVideoTracks()[0] || null;
     await s.prof.set(p => ({ ...p, inCall: vc })).catch(() => {});
     callChanged();
+    applyTheme();
     applySink();
     track('call');
     beep(523, 2);
@@ -778,6 +779,7 @@ function leaveCall() {
   }
   closeFloat();
   closeBig();
+  applyTheme(); // the falling decorations rest during a call
   syncMini();
   sayCv(s);
   s.prof.set(p => ({ ...p, inCall: false })).catch(() => {});

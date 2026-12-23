@@ -125,6 +125,9 @@ async function boot() {
   }
 }
 boot();
-window.addEventListener('beforeunload', () => {
+const flushAll = () => {
   for (const x of [...S.values(), ...DM.values()]) flush(x);
-});
+};
+window.addEventListener('beforeunload', flushAll);
+window.addEventListener('pagehide', flushAll);
+document.addEventListener('visibilitychange', () => document.hidden && flushAll());

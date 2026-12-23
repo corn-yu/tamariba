@@ -30,6 +30,28 @@ const stillWhy = () =>
     : calm()
       ? '<div class="card" style="border-color:var(--acc)"><p style="margin-top:0"><b>この機種は「動きを減らす」設定なので、動きが止まっています。</b></p><button class="go" data-act="moveOn">たまり場では動かす</button></div>'
       : '';
+/* A device that cannot keep up stops the falling decorations by itself, until the app is opened again.
+   Frames are counted for two seconds at a time; two slow rounds in a row decide. */
+let SLOW = false,
+  slowN = 0;
+function countFrames() {
+  if (SLOW || LITE || document.hidden || !$('#deco')?.children.length) return;
+  let n = 0;
+  const t0 = performance.now(),
+    f = t => {
+      n++;
+      if (document.hidden) return;
+      if (t - t0 < 2000) return requestAnimationFrame(f);
+      slowN = (n * 1000) / (t - t0) < 40 ? slowN + 1 : 0;
+      if (slowN >= 2) {
+        SLOW = true;
+        applyTheme();
+      }
+    };
+  requestAnimationFrame(f);
+}
+setTimeout(countFrames, 6000);
+setInterval(countFrames, 20e3);
 const liteCard = () =>
   `<div class="card" id="ltCard"><h3>軽いモード</h3><label class="row" style="font-weight:700"><input type="checkbox" id="liteChk" ${LITE ? 'checked' : ''} style="width:22px;height:22px"> ギガと電池を節約する</label><p class="mute" style="margin-bottom:0">カメラと画面共有の画質を下げ、送る写真を小さくします。写真は押したときだけ受け取り、飾りや動く文字は止まります。この機種だけに効きます。</p>${sysCalm() ? `<label class="row" style="font-weight:700;margin-top:12px"><input type="checkbox" id="moveChk" ${MOVE ? 'checked' : ''} style="width:22px;height:22px"> 動きを減らす設定の機種でも、たまり場では動かす</label>` : ''}</div>`;
 function setLite(v) {

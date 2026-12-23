@@ -1148,9 +1148,10 @@ body.shake .app {
   overflow: hidden;
   pointer-events: none;
   z-index: 6;
-  opacity: 0.55;
 }
 #deco i {
+  opacity: 0.55;
+  will-change: transform;
   position: absolute;
   top: -40px;
   animation: dfall linear infinite;
@@ -1158,10 +1159,6 @@ body.shake .app {
 #deco svg {
   display: block;
   width: 100%;
-}
-#deco[data-k='snow'] svg,
-#deco[data-k='petal'] svg {
-  filter: drop-shadow(0 0 1px #0006);
 }
 #deco[data-k='bubble'] i {
   animation-direction: reverse;
@@ -2289,7 +2286,7 @@ body.shake .app {
     0 0 0 2px #ffe14d,
     0 0 0 4px #ff7a1f,
     0 0 10px 5px #ff4a1f;
-  animation: frf 1.1s ease-in-out infinite alternate;
+  animation: frf 1.1s steps(6) infinite alternate;
 }
 @keyframes frf {
   to {
@@ -2351,12 +2348,12 @@ body.shake .app {
 .bub.bb_rainbow {
   background: linear-gradient(90deg, #ffd0d8, #ffe6b8, #fff8b8, #ccf5d0, #c8e6ff, #e4d2ff, #ffd0d8) 0 0/300% 100% !important;
   color: #2a1730 !important;
-  animation: slide 7s linear infinite;
+  animation: slide 7s steps(36) infinite;
 }
 .bub.bb_galaxy {
   background: linear-gradient(120deg, #1b0f4a, #5a1d8a, #0f4a8a, #1b0f4a) 0 0/300% 100% !important;
   color: #fff !important;
-  animation: slide 9s linear infinite;
+  animation: slide 9s steps(36) infinite;
 }
 @keyframes slide {
   to {
@@ -2396,12 +2393,12 @@ body.shake .app {
 .nm_gold {
   background-image: linear-gradient(100deg, #946600, #b88400 40%, #dba520 50%, #b88400 60%, #946600);
   background-size: 250% 100%;
-  animation: slide 5s linear infinite;
+  animation: slide 5s steps(36) infinite;
 }
 .nm_rainbow {
   background-image: linear-gradient(90deg, #e0303f, #d97a00, #3a9a3f, #2470d9, #9a3fd0, #e0303f);
   background-size: 200% 100%;
-  animation: slide 6s linear infinite;
+  animation: slide 6s steps(36) infinite;
 }
 aside .nm_gold {
   background-image: linear-gradient(100deg, #ffc93c, #ffe27a 40%, #fff6cf 50%, #ffe27a 60%, #ffc93c);
@@ -2581,7 +2578,7 @@ aside .nm_neon {
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  animation: slide 3.2s linear infinite;
+  animation: slide 3.2s steps(36) infinite;
   font-weight: 700;
 }
 .bdi {
@@ -2595,6 +2592,7 @@ aside .nm_neon {
 }
 .bdw {
   position: relative;
+  container-type: inline-size;
   height: 0;
   z-index: 3;
   pointer-events: none;
@@ -2647,28 +2645,28 @@ aside .nm_neon {
 }
 @keyframes bdw {
   0% {
-    left: 4%;
+    transform: translateX(4cqw);
   }
   22% {
-    left: 38%;
+    transform: translateX(38cqw);
   }
   30% {
-    left: 38%;
+    transform: translateX(38cqw);
   }
   50% {
-    left: calc(94% - 58px);
+    transform: translateX(calc(94cqw - 58px));
   }
   58% {
-    left: calc(94% - 58px);
+    transform: translateX(calc(94cqw - 58px));
   }
   80% {
-    left: 22%;
+    transform: translateX(22cqw);
   }
   88% {
-    left: 22%;
+    transform: translateX(22cqw);
   }
   100% {
-    left: 4%;
+    transform: translateX(4cqw);
   }
 }
 .env {
@@ -3489,4 +3487,9 @@ aside {
   background: var(--sun);
   color: #2a1730;
   font-weight: 800;
+}
+
+/* a message never affects the layout around it */
+#msgs > .m {
+  contain: layout style;
 }

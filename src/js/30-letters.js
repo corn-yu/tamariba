@@ -655,14 +655,14 @@ function applyTheme() {
       : v
         ? s.p
         : '';
-  const on = shape && g?.deco !== false && !LITE;
+  const on = shape && g?.deco !== false && !LITE && !SLOW && !C.local;
   if (w.dataset.k !== (on ? shape : '')) {
     w.dataset.k = on ? shape : '';
     w.innerHTML = on
       ? Array.from(
-          { length: 14 },
+          { length: 7 },
           (_, i) =>
-            `<i style="left:${(i * 7.3 + (hash('x' + i) % 5)) % 100}%;animation-duration:${11 + (hash('d' + i) % 12)}s;animation-delay:-${hash('e' + i) % 22}s;width:${12 + (hash('w' + i) % 12)}px">${SH[shape]}</i>`,
+            `<i style="left:${(i * 14.3 + (hash('x' + i) % 5)) % 100}%;animation-duration:${11 + (hash('d' + i) % 12)}s;animation-delay:-${hash('e' + i) % 22}s;width:${12 + (hash('w' + i) % 12)}px">${SH[shape]}</i>`,
         ).join('')
       : '';
   }
