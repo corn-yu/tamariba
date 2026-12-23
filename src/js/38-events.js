@@ -481,11 +481,20 @@ document.addEventListener('click', async e => {
     }
   } else if (a === 'screen') toggleScreen();
   else if (a === 'pip') openPip();
+  else if (a === 'appDM') open(HOME, 'app');
+  else if (a === 'mailOpen') mailOpen(id);
+  else if (a === 'mailGet') mailGet(id);
+  else if (a === 'tkAsk') tkAsk(id);
+  else if (a === 'tkOk') tkUse(id);
+  else if (a === 'tkShop') {
+    popX();
+    open(FUN, 'shop');
+  } else if (/^cp(New|Kind|Take|Start|End|Luck|Give|Num|Vote|Del)$/.test(a)) cupAct(a, b);
   else if (a === 'stKind') {
     V.stF = !!b.dataset.v;
     stallForm();
   } else if (a === 'stBuyOk') stallBuy(id, +b.dataset.pt);
-  else if (/^st(New|Edit|End|EndOk|Buy|Undo|Get|Drop)$/.test(a)) stallAct(a, id);
+  else if (/^st(New|Edit|End|EndOk|Buy|Undo|Get|Drop|Dep)$/.test(a)) stallAct(a, id);
   else if (a === 'bellPop') bellPop();
   else if (a === 'bellGo') bellGo(b.dataset.v === '1');
   else if (a === 'bellStop') bellStop('止めました');

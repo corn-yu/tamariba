@@ -487,7 +487,7 @@ function claimable() {
     if (a && achVal(k) >= a.need) n++;
   }
   for (const s of S.values()) n += weekly(s).filter(q => q.v >= q.need && !g.wk[q.id]).length;
-  return n + prizes().filter(q => !g.wk[q.id]).length;
+  return n + cupTodo() + prizes().filter(q => !g.wk[q.id]).length;
 }
 function claim(k) {
   const g = G();
@@ -518,6 +518,8 @@ function claim(k) {
   for (const q of prizes())
     if ('w:' + q.id === k && !g.wk[q.id]) {
       g.wk[q.id] = 1;
+      if (q.big) once('cupb' + q.w);
+      if (q.big && q.first && once('cupw' + q.w)) giveTicket('cup' + q.w, '週の大会 優勝');
       pt = q.pt;
     }
   if (pt) {
@@ -777,7 +779,8 @@ const FUN = {
 };
 const TABS = [
   ['goals', '目標', '◎'],
-  ['games', 'ミニゲーム・大会', '▶'],
+  ['games', 'ミニゲーム', '▶'],
+  ['cups', '大会', '★'],
   ['shop', 'ショップ', '¥'],
   ['gacha', 'ガチャ', '◉'],
   ['mine', '持ち物・着せかえ', '◆'],
@@ -787,9 +790,10 @@ const coin = n => `<b class="coin">${n}<small>pt</small></b>`;
 function renderFunSide() {
   const g = G(),
     s = season();
-  $('#side').innerHTML = `<div class="wal">${coin(g.bal)}<span>${g.streak}日連続</span></div>
+  $('#side').innerHTML =
+    `<div class="wal">${coin(g.bal)}<span>${tickets().length ? `<b>商品券 ${tickets().length}枚</b>・` : ''}${g.streak}日連続</span></div>
   ${TABS.map(([k, n, h]) => `<button class="nav ${V.view === k ? 'on' : ''}" data-go="${k}" style="min-height:46px"><span class="h">${h}</span>${n}${k === 'goals' ? badge(claimable()) : ''}</button>`).join('')}
-  <div class="sec"><span>いまの季節</span></div><p style="font-size:14px;margin:4px 10px;color:#e9dbe6">${s ? `<b style="color:var(--sun)">${s.n}</b><br>${Math.floor(s.z / 100)}月${s.z % 100}日まで。限定アイテムがショップとガチャに出ています。` : '次の季節イベントまで、通常のデザインです。'}</p>
+  <div class="sec"><span>いまの季節</span></div><p style="font-size:14px;margin:4px 10px;color:#e9dbe6">${s ? `<b style="color:var(--sun)">${s.n}</b><br>${Math.floor(s.z / 100)}月${s.z % 100}日まで。限定アイテムがショップとガチャに出ています。` : '次の季節イベントまで、通常のデザインです。'}${(e => (e ? `<br>次の手紙は${(e.d / 100) | 0}月${e.d % 100}日（${EV[e.id][1]}）。その日にDMを見てね。` : ''))(evNext())}</p>
   <div class="sec"><span>ゴールデンタイム</span></div><p style="font-size:14px;margin:4px 10px;color:#e9dbe6">${golden() ? `<b style="color:var(--sun)">いま開催中！</b> ${goldEnd()}までpt2倍` : '毎日どこかで2時間、ptが2倍。いつ始まるかはお楽しみ！'}</p><div class="fme">${meBtn()}<span>自分の設定</span></div>${inbar()}`;
 }
 const meterRow = (t, v, need, pt, id, done) =>
@@ -819,15 +823,16 @@ const itemCard = (k, foot) =>
 const buyBtn = k =>
   !FX[k] && has(k)
     ? '<span class="mute">持っています</span>'
-    : `<button class="${G().bal >= price(k) ? 'go' : ''}" data-act="buy" data-id="${k}">${price(k)}pt</button>`;
+    : `<button class="${G().bal >= price(k) ? 'go' : ''}" data-act="buy" data-id="${k}">${price(k)}pt</button>${tickets().length ? `<button class="tkb" data-act="tkAsk" data-id="${k}">商品券で</button>` : ''}`;
 function funHTML(v) {
   const g = G(),
     s = season();
   if (v === 'games') return gamesHTML();
+  if (v === 'cups') return cupsHTML();
   if (v === 'mem') return memHTML();
   if (v === 'shop')
     return `<div class="lead row" style="justify-content:space-between"><span>使えるpt</span>${coin(g.bal)}</div>
-    ${
+    ${tkCard()}${
       s
         ? `<div class="card"><h3>${s.n}限定（${(s.z / 100) | 0}月${s.z % 100}日まで）</h3><p class="mute" style="margin-top:0">次に手に入るのは来年です。ガチャでも、ほかのものより2倍出やすくなっています。</p>${g.gf?.[sgKey()] ? '' : `<div class="row" style="margin-bottom:12px"><button class="go" data-act="seaGift">季節のプレゼントを1つもらう</button></div>`}<div class="its">${setOf(
             s.id,

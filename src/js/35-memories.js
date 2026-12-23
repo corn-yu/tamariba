@@ -19,6 +19,7 @@ setInterval(() => {
   const o = inCallUsers().filter(u => u !== me);
   if (!o.length) return;
   moAdd('call');
+  cupCall();
   for (const u of o) moAdd('w_' + u);
   saveP();
   if (!C.srv.pair) petGive(C.srv, 1);

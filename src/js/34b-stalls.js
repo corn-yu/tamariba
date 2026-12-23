@@ -42,6 +42,8 @@ function mergeBag(o, a, b) {
   o.sh = { ...a.sh };
   for (const k in b.sh || {}) if (!((o.sh[k]?.u || 0) >= (b.sh[k].u || 0))) o.sh[k] = b.sh[k];
   o.ord = { ...b.ord, ...a.ord };
+  o.tk = { ...a.tk };
+  for (const k in b.tk || {}) if (!o.tk[k] || (b.tk[k].u && !o.tk[k].u)) o.tk[k] = b.tk[k];
 }
 const once = k => {
   const g = G();
@@ -92,20 +94,20 @@ const seenAt = new Map(),
 /* another device of the same person may be busy with it already */
 const myTurn = (key, dv) => {
   const t = seenAt.get(key) || (seenAt.set(key, Date.now()), Date.now());
-  return Date.now() - t > (dv === myDv() ? 1000 : 45e3);
+  return Date.now() - t > (dv === myDv() ? -1 : 45e3);
 };
 function answer(x, o, l, ok, why) {
   put('buys', { id: 'a_' + o.id, by: me, at: Date.now(), ok: ok ? 1 : 0, ...(why ? { why } : {}) }, x);
   if (ok) {
-    const left = l.left === null ? null : l.left - 1;
-    put('shop', { ...l, left, sold: (+l.sold || 0) + 1 }, x);
+    const left = l.left === null ? null : Math.max(0, l.left - 1);
+    if (listOk(l)) put('shop', { ...l, left, sold: (+l.sold || 0) + 1 }, x);
     const g = G();
     if (once('ss' + o.id)) g.bal += o.pt;
     if (l.k && g.sh?.[l.id]) g.sh[l.id] = { ...g.sh[l.id], n: left, u: Date.now() };
     saveP();
     beep(784, 3);
-    toast(`${nameOf(o.by)} が「${wareName(l)}」を買いました。+${o.pt}pt`);
-    stallNote(x, o.by, `「${wareName(l)}」が届きました`);
+    toast(`${nameOf(o.by)} が「${l.deleted ? str(o.n, 60) : wareName(l)}」を買いました。+${o.pt}pt`);
+    if (!o.done) stallNote(x, o.by, `「${wareName(l)}」が届きました`);
     renderSide();
   }
 }
@@ -114,6 +116,14 @@ function sellTick(x) {
     if (o.to !== me || x.D.buys['a_' + o.id]) continue;
     const l = x.D.shop[o.l];
     if (!myTurn('o' + o.id, l?.dv)) continue;
+    if (o.self && !o.x) {
+      // taken while we were away: the goods are gone already, so only the points and the stock are left to settle
+      if (o.done && l) {
+        answer(x, o, l, true);
+        return;
+      }
+      if (Date.now() - (+o.sat || 0) < 60e3) continue;
+    }
     if (!l || (l.f && !SF[l.id]) || (l.k && !l.deleted && !G().sh?.[l.id])) continue; // the file is on another device
     const why =
       !listOk(l) || l.by !== me
@@ -140,17 +150,41 @@ const WHY = {
   price: '値段が変わっていました',
   sold: '売り切れでした',
 };
+/* --- nobody at the stall: the buyer's app serves itself ---
+   Items need no handing over, and small files wait in storage. Orders placed in the same moment are ranked by time, so the last
+   piece goes to one person; buyers who cannot reach each other at all might still both get it, which friends will survive. */
+const canSelf = l => listOk(l) && (!!l.k || (typeof l.f?.dk === 'string' && Date.now() - (+l.f.da || 0) < 29 * DAY));
+const selfOrders = (x, l) =>
+  orders(x)
+    .filter(o => o.l === l.id && o.self && !o.x && !answerTo(x, o))
+    .sort((a, b) => a.sat - b.sat || (a.id < b.id ? -1 : 1));
+const leftOf = (x, l) => (l.left === null ? null : Math.max(0, l.left - selfOrders(x, l).length));
+function selfTick(x, o) {
+  if (o.done || o.x) return;
+  const l = x.D.shop[o.l],
+    age = Date.now() - (+o.sat || o.at);
+  if (!o.self) {
+    // the seller seemed to be there but gives no answer
+    if (canSelf(l) && (!x.online.has(o.to) || age > 20e3)) put('buys', { ...o, self: 1, sat: Date.now() }, x);
+    return;
+  }
+  if (age < 4000) return;
+  const i = selfOrders(x, l || { id: o.l }).findIndex(e => e.id === o.id),
+    ok = canSelf(l) && l.pt === o.pt && (l.left === null || (i >= 0 && i < l.left));
+  put('buys', { ...o, ...(ok ? { done: 1 } : { x: 1 }) }, x);
+}
 function buyTick(x) {
   const g = G();
   for (const o of orders(x)) {
     if (o.by !== me || g.gf?.['sb' + o.id]) continue;
     const a = answerTo(x, o),
       over = !a && Date.now() - o.at > ORDER_END;
-    if ((!a && !over) || !myTurn('b' + o.id, o.dv)) continue;
+    if (!a && !over && o.dv === myDv()) selfTick(x, o);
+    if ((!a && !over && !o.done && !(o.self && o.x)) || !myTurn('b' + o.id, o.dv)) continue;
     once('sb' + o.id);
     const l = x.D.shop[o.l],
       n = str(o.n, 100);
-    if (a?.ok) {
+    if (a?.ok || o.done) {
       const k = realItem(o.k) ? o.k : l && !l.deleted && realItem(l.k) ? l.k : '';
       if (k && !FX[k] && has(k)) {
         const b = Math.round(o.pt / 2);
@@ -164,7 +198,9 @@ function buyTick(x) {
       beep(784, 4);
     } else {
       g.bal += o.pt;
-      toast(`「${n}」は買えませんでした（${over ? '返事がありませんでした' : WHY[a.why] || WHY.end}）。${o.pt}pt 戻りました`);
+      toast(
+        `「${n}」は買えませんでした（${o.self && o.x ? WHY.sold : over ? '返事がありませんでした' : WHY[a?.why] || WHY.end}）。${o.pt}pt 戻りました`,
+      );
     }
     saveP();
     renderSide();
@@ -217,7 +253,7 @@ setInterval(() => {
 /* --- bought files: only the seller has them, and hands them only to someone whose order was accepted --- */
 const boughtFiles = x =>
   orders(x)
-    .filter(o => o.by === me && o.f && answerTo(x, o)?.ok)
+    .filter(o => o.by === me && o.f && (answerTo(x, o)?.ok || o.done))
     .sort((a, b) => b.at - a.at);
 /* A file travels in pieces that the buyer asks for one after another. Each is stored as it arrives, so even a very large file
    never sits in memory whole, and a broken connection goes on from the last piece. */
@@ -264,6 +300,7 @@ function fileTick(x) {
     if (F.urls[o.id]) continue;
     const g = GET.get(o.id);
     if (!g) lookWare(o);
+    else if (!g.busy && !g.full && wants(o) && o.f.dk && !g.i && Date.now() - (g.dep || 0) > 60e3) fetchDep(o, g);
     else if (!g.busy && !g.full && g.i < g.n && wants(o) && x.online.has(o.to) && Date.now() - g.at > 20e3) askPiece(x, o, g);
   }
 }
@@ -276,7 +313,7 @@ function partProg(md, pct) {
 }
 const progOf = id => {
   const g = GET.get(id);
-  return g ? Math.min(99, Math.floor(((g.i + g.pct) / g.n) * 100)) : 0;
+  return g ? Math.min(99, Math.floor((g.dp || (g.i + g.pct) / g.n) * 100)) : 0;
 };
 function drawProg(id) {
   const e = document.querySelector(`[data-ware="${id}"]`);
@@ -286,7 +323,8 @@ async function takePart(x, bytes, md, uid) {
   if (!fidOk(md.fid)) return;
   const o = x.D.buys[md.fid],
     g = GET.get(md.fid);
-  if (!o || !g || g.busy || o.by !== me || o.to !== uid || !answerTo(x, o)?.ok || !wants(o) || md.part !== g.i) return;
+  if (!o || !g || g.busy || o.by !== me || o.to !== uid || !(answerTo(x, o)?.ok || o.done) || !wants(o) || md.part !== g.i)
+    return;
   const need = g.i < g.n - 1 ? PIECE : wareSize(o) - PIECE * (g.n - 1);
   if (bytes.byteLength !== need) return;
   g.busy = true;
@@ -326,11 +364,90 @@ async function dropWare(o) {
   g.busy = false;
   if (V.view === 'stall') renderMain();
 }
+/* --- small files left in storage, sealed; the key travels with the listing, inside the hangout --- */
+const DEP_MAX = 20 * 1024 * 1024,
+  DEP_ALL = 60 * 1024 * 1024,
+  DEP_PART = 1900000,
+  DEP_LIFE = 30 * DAY;
+const DEP = lsGet('tamariba:dep') || {}; // listing -> {dk, n, at, size}: what this person has left there
+const saveDep = () => lsSet('tamariba:dep', DEP);
+async function putDep(id, blob) {
+  if (blob.size > DEP_MAX || Object.values(DEP).reduce((a, d) => a + (+d.size || 0), 0) + blob.size > DEP_ALL) return null;
+  const dk = rnd(24),
+    n = Math.ceil(blob.size / DEP_PART);
+  DEP[id] = { dk, n, at: Date.now(), size: blob.size };
+  saveDep();
+  try {
+    for (let i = 0; i < n; i++) {
+      const k = await bkKeys('ware:' + dk + ':' + i),
+        iv = crypto.getRandomValues(new Uint8Array(12)),
+        b = await blob.slice(i * DEP_PART, (i + 1) * DEP_PART).arrayBuffer(),
+        r = await bkCall('PUT', k, cat(iv, new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k.key, b))), true);
+      if (!r.ok) throw 0;
+    }
+    return { dk, dn: n, da: Date.now() };
+  } catch (e) {
+    dropDep(id);
+    return null;
+  }
+}
+async function dropDep(id) {
+  const d = DEP[id];
+  if (!d) return;
+  try {
+    for (let i = 0; i < d.n; i++) {
+      const r = await bkCall('DELETE', await bkKeys('ware:' + d.dk + ':' + i));
+      if (!r.ok && r.status !== 404) return; // tried again another day
+    }
+    delete DEP[id];
+    saveDep();
+  } catch (e) {}
+}
+async function fetchDep(o, g) {
+  const f = o.f;
+  g.dep = Date.now();
+  if (!Number.isInteger(f.dn) || f.dn < 1 || f.dn > 12 || typeof f.dk !== 'string') return;
+  g.busy = true;
+  const a = [];
+  try {
+    for (let i = 0; i < f.dn; i++) {
+      const k = await bkKeys('ware:' + f.dk.slice(0, 40) + ':' + i),
+        r = await bkCall('GET', k);
+      if (!r.ok) throw 0;
+      const b = new Uint8Array(await r.arrayBuffer());
+      a.push(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, k.key, b.slice(12)));
+      g.dp = (i + 1) / f.dn;
+      drawProg(o.id);
+    }
+    const b = new Blob(a, { type: str(f.type, 80) });
+    if (b.size !== wareSize(o)) throw 0;
+    if (!wants(o)) return;
+    await idb.put(o.id, b);
+    gotWare(o.id, b);
+    toast(`「${str(f.name, 60)}」を受け取りました`);
+  } catch (e) {
+    // gone or out of reach: the seller's own device is asked when it is there
+  } finally {
+    g.busy = false;
+    g.dp = 0;
+    if (V.view === 'stall') renderMain();
+  }
+}
+/* emptied three days after the last sale, or after a month */
+function tidyDep() {
+  for (const id in DEP) {
+    let l = null;
+    for (const x of S.values()) l = l || x.D.shop[id];
+    if (Date.now() - DEP[id].at > DEP_LIFE || (l && (l.deleted || l.left === 0) && Date.now() - (+l.u || 0) > 3 * DAY))
+      dropDep(id);
+  }
+}
+setTimeout(tidyDep, 40e3);
 const HELD = new Map(); // the seller's files, opened once
 async function giveWare(s, d, c) {
   if (!idOk(d.ord)) return;
   const o = s.D.buys[d.ord];
-  if (!o || o.by !== c.userId || o.to !== me || !fidOk(o.id) || !answerTo(s, o)?.ok) return;
+  if (!o || o.by !== c.userId || o.to !== me || !fidOk(o.id) || !(answerTo(s, o)?.ok || o.done)) return;
   const fid = SF[o.l];
   if (!fidOk(fid)) return;
   try {
@@ -387,7 +504,7 @@ function okStall(s, uid, col, it) {
 
 /* a copy passed on by somebody else never replaces what this device knows about its own stall and answers */
 const minePast = (x, col, it) =>
-  (col === 'shop' || col === 'buys') && !!it && it.by === me && !!x.D[col][it.id] && !(col === 'shop' && it.deleted);
+  ['shop', 'buys', 'cups'].includes(col) && !!it && it.by === me && !!x.D[col][it.id] && !(col !== 'buys' && it.deleted);
 
 /* --- screens --- */
 const pic = l =>
@@ -395,7 +512,8 @@ const pic = l =>
     ? thumb(l.k)
     : `<span class="wext">${esc((str(l.f.name, 100).split('.').pop() || '').slice(0, 5).toUpperCase() || 'FILE')}</span>`;
 const leftTxt = l => (l.left === null ? '数に限りなし' : l.left ? `のこり ${l.left}` : '売り切れ');
-function wareCard(l) {
+function wareCard(l0) {
+  const l = { ...l0, left: leftOf(X, l0) };
   const mine = l.by === me,
     od = !mine && myOrder(X, l.id),
     out = l.left === 0;
@@ -403,12 +521,12 @@ function wareCard(l) {
   if (mine)
     foot = `<span class="mute">売れた数 ${+l.sold || 0}</span><button data-act="stEdit" data-id="${esc(l.id)}">値段・在庫</button><button class="x" data-act="stEnd" data-id="${esc(l.id)}">売るのをやめる</button>`;
   else if (od)
-    foot = `<span class="mute">${od.x ? '取り消し中…' : isOn(l.by) ? '注文中…' : '注文済み。お店の人がアプリを開くと届きます'}</span>${od.x ? '' : `<button data-act="stUndo" data-id="${esc(od.id)}">取り消す</button>`}`;
+    foot = `<span class="mute">${od.x ? '取り消し中…' : isOn(l.by) || canSelf(l) ? '受け取っています…' : '注文済み。お店の人がアプリを開くと届きます'}</span>${od.x || od.self ? '' : `<button data-act="stUndo" data-id="${esc(od.id)}">取り消す</button>`}`;
   else if (l.f && boughtFiles(X).some(o => o.l === l.id)) foot = '<span class="mute">買いました。下から保存できます</span>';
   else if (l.k && !FX[l.k] && has(l.k)) foot = `<span class="mute">持っています（${l.pt}pt）</span>`;
   else
     foot = `<button class="${!out && G().bal >= l.pt ? 'go' : ''}" data-act="stBuy" data-id="${esc(l.id)}" ${out ? 'disabled' : ''}>${out ? '売り切れ' : l.pt + 'pt で買う'}</button>`;
-  return `<div class="it ${out ? 'sold' : ''}"><div class="pic">${pic(l)}</div><b style="overflow-wrap:anywhere">${esc(wareName(l))}</b>${l.f ? `<span class="mute">ファイル・${fsize(+l.f.size || 0)}</span>` : ''}${l.note ? `<span class="wnote">${esc(str(l.note, 100))}</span>` : ''}<span class="mute">${mine ? `<b>${l.pt}pt</b>` : esc(nameOf(l.by)) + ' のお店'}・${leftTxt(l)}</span>${foot}${!mine && isAdm(X) ? `<button class="x" data-act="stEnd" data-id="${esc(l.id)}">取り下げる（管理者）</button>` : ''}</div>`;
+  return `<div class="it ${out ? 'sold' : ''}"><div class="pic">${pic(l)}</div><b style="overflow-wrap:anywhere">${esc(wareName(l))}</b>${l.f ? `<span class="mute">ファイル・${fsize(+l.f.size || 0)}</span>` : ''}${l.note ? `<span class="wnote">${esc(str(l.note, 100))}</span>` : ''}<span class="mute">${mine ? `<b>${l.pt}pt</b>` : esc(nameOf(l.by)) + ' のお店'}・${leftTxt(l)}</span>${canSelf(l) ? '<span class="cd">いつでも受け取れる</span>' : l.f && !mine && !isOn(l.by) ? '<span class="mute">お店の人がいるときに届きます</span>' : ''}${mine && l.f && !l.f.dk && +l.f.size <= DEP_MAX && SF[l.id] ? `<button data-act="stDep" data-id="${esc(l.id)}">いない間も渡せるようにする</button>` : ''}${foot}${!mine && isAdm(X) ? `<button class="x" data-act="stEnd" data-id="${esc(l.id)}">取り下げる（管理者）</button>` : ''}</div>`;
 }
 function stallHTML() {
   const w = wares(X),
@@ -437,7 +555,7 @@ const wareState = o => {
   if (!wants(o) || g?.full)
     return `<button class="go" data-act="stGet" data-id="${esc(o.id)}">受け取る（${fsize(wareSize(o))}）</button>`;
   const p = `<b data-ware="${esc(o.id)}">${progOf(o.id)}%</b>`;
-  return `<span class="mute">${X.online.has(o.to) ? '受け取り中 ' + p : `${p}・${esc(nameOf(o.to))} がオンラインのときに続きが届きます`}</span><button class="x" data-act="stDrop" data-id="${esc(o.id)}">やめる</button>`;
+  return `<span class="mute">${X.online.has(o.to) || g.busy ? '受け取り中 ' + p : `${p}・${esc(nameOf(o.to))} がオンラインのときに続きが届きます`}</span><button class="x" data-act="stDrop" data-id="${esc(o.id)}">やめる</button>`;
 };
 function stallForm() {
   const g = G(),
@@ -460,9 +578,9 @@ function stallForm() {
     <label class="fl2">ひとこと（なくてもOK）<input id="stNote" maxlength="100" autocomplete="off"></label>
     <div class="row"><label class="fl2" style="flex:1 1 120px">値段（pt）<input id="stPt" type="number" inputmode="numeric" min="1" max="${PTMAX}" required value="50"></label>
     <label class="fl2" style="flex:1 1 120px">在庫<input id="stN" type="number" inputmode="numeric" min="1" max="999" required value="1"></label></div>
-    ${V.stF ? '<label class="belc" style="margin:0 0 12px"><input type="checkbox" id="stInf"> 数に限りなし</label>' : '<p class="mute" id="stHint" style="margin-top:0"></p>'}
+    ${V.stF ? '<label class="belc" style="margin:0 0 12px"><input type="checkbox" id="stInf"> 数に限りなし</label><label class="belc" style="margin:0 0 12px"><input type="checkbox" id="stDep" checked> 自分がいない間も渡せるようにする（20MBまで）</label>' : '<p class="mute" id="stHint" style="margin-top:0"></p>'}
     <button class="go wide">この内容で売る</button>
-    <p class="mute" style="margin-bottom:0">${V.stF ? 'ファイルは、買った人にだけ送られます。買う前の人には、名前と大きさだけ見えます。受け渡しには、あなたがこの機種でアプリを開いている必要があります。大きいファイルは時間がかかりますが、途中で切れても続きから送れます。' : '売っている間は、持ち物から外れます。やめると戻ってきます。'}</p></form>`,
+    <p class="mute" style="margin-bottom:0">${V.stF ? 'ファイルは、買った人にだけ送られます。買う前の人には、名前と大きさだけ見えます。20MBまでなら、暗号化して30日間あずけておけます。それより大きいと、渡すときにあなたがこの機種でアプリを開いている必要があります（途中で切れても続きから送れます）。' : '売っている間は、持ち物から外れます。やめると戻ってきます。'}</p></form>`,
     'stall',
   );
   stallPick();
@@ -528,9 +646,15 @@ async function openStall() {
     } catch (err) {
       return toast('ファイルを保存できませんでした');
     }
+    let dep = null;
+    if ($('#stDep')?.checked && file.size <= DEP_MAX) {
+      toast('あずけています…');
+      dep = await putDep(id, file);
+      if (!dep) setTimeout(() => toast('あずけられなかったので、あなたがアプリを開いている間だけ渡せます'), 2700);
+    }
     SF[id] = fid;
     lsSet('tamariba:sf', SF);
-    l = { ...base, left: n, f: { name: str(file.name, 100), size: file.size, type: str(file.type, 80) } };
+    l = { ...base, left: n, f: { name: str(file.name, 100), size: file.size, type: str(file.type, 80), ...(dep || {}) } };
   } else {
     const k = $('#stItem')?.value;
     if (!realItem(k) || !has(k)) return toast('そのアイテムは持っていません');
@@ -579,6 +703,23 @@ function editStall(id) {
 function stallAct(a, id) {
   const l = id && X.D.shop?.[id],
     g = G();
+  if (a === 'stDep') {
+    if (stBusy || !listOk(l) || l.by !== me || !SF[id]) return;
+    stBusy = true;
+    toast('あずけています…');
+    const x = X;
+    idb
+      .get(SF[id])
+      .then(b => b && putDep(id, b))
+      .then(d => {
+        const n = x.D.shop[id];
+        if (d && listOk(n)) put('shop', { ...n, f: { ...n.f, ...d } }, x);
+        toast(d ? 'これで、いない間も渡せます' : 'あずけられませんでした');
+      })
+      .catch(() => toast('あずけられませんでした'))
+      .finally(() => (stBusy = false));
+    return;
+  }
   if (a === 'stNew') {
     V.stF = false;
     stallForm();
@@ -599,7 +740,7 @@ function stallAct(a, id) {
     if (g.bal < l.pt) return toast(`あと${l.pt - g.bal}pt 足りません`);
     pop(
       '買う',
-      `<p style="margin-top:0"><b>${esc(wareName(l))}</b> を <b>${l.pt}pt</b> で買いますか？</p>${l.f && +l.f.size > FLIM ? `<p class="mute">大きいファイルです（${fsize(+l.f.size)}）。受け取り終わるまで、2人ともアプリを開いておいてください。Wi-Fiがおすすめです。</p>` : ''}<p class="mute">買ったあとの残り ${g.bal - l.pt}pt${isOn(l.by) ? '' : '。お店の人はいまオフラインです。アプリを開いたときに届きます。3日以内に返事がなければ、ptは戻ります'}</p><button class="go wide" data-act="stBuyOk" data-id="${esc(id)}" data-pt="${l.pt}">買う</button>`,
+      `<p style="margin-top:0"><b>${esc(wareName(l))}</b> を <b>${l.pt}pt</b> で買いますか？</p>${l.f && +l.f.size > FLIM ? `<p class="mute">大きいファイルです（${fsize(+l.f.size)}）。受け取り終わるまで、2人ともアプリを開いておいてください。Wi-Fiがおすすめです。</p>` : ''}<p class="mute">買ったあとの残り ${g.bal - l.pt}pt${isOn(l.by) || canSelf(l) ? '' : '。お店の人はいまオフラインです。アプリを開いたときに届きます。3日以内に返事がなければ、ptは戻ります'}</p><button class="go wide" data-act="stBuyOk" data-id="${esc(id)}" data-pt="${l.pt}">買う</button>`,
       'stall',
     );
   } else if (a === 'stGet' || a === 'stDrop') {
@@ -622,15 +763,25 @@ function stallAct(a, id) {
     }
   }
 }
-function stallBuy(id, pt) {
+async function stallBuy(id, pt) {
+  const x0 = X;
+  if (!x0.online.has(x0.D.shop[id]?.by) && !stBusy) {
+    // the seller may have changed something since: look into the letter box first
+    stBusy = true;
+    await cloudGet(x0, true).catch(() => {});
+    stBusy = false;
+    if (X !== x0) return;
+  }
   const l = X.D.shop[id],
     g = G();
   popX();
-  if (!me || !listOk(l) || l.by === me || l.left === 0 || myOrder(X, id)) return;
+  if (!me || !listOk(l) || l.by === me || myOrder(X, id)) return;
+  if (leftOf(X, l) === 0) return toast('売り切れました');
   if (l.pt !== pt) return toast('値段が変わりました。もう一度見てください');
   if (g.bal < l.pt) return toast(`あと${l.pt - g.bal}pt 足りません`);
   if (l.k && !FX[l.k] && has(l.k)) return;
   const o = {
+    ...(canSelf(l) && !X.online.has(l.by) ? { self: 1, sat: Date.now() } : {}),
     id: nid(),
     by: me,
     to: l.by,
@@ -645,6 +796,6 @@ function stallBuy(id, pt) {
   (g.ord = g.ord || {})[o.id] = { r: X.info.code, pt, at: o.at, dv: o.dv };
   saveP();
   put('buys', o);
-  stallNote(X, l.by, `「${wareName(l)}」が売れました。アプリを開くと渡せます`);
-  toast('注文しました');
+  stallNote(X, l.by, `「${wareName(l)}」が売れました。アプリを開くと${canSelf(l) ? 'ptが入ります' : '渡せます'}`);
+  toast(canSelf(l) ? '受け取っています…' : '注文しました');
 }

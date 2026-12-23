@@ -262,6 +262,10 @@ function renderMain() {
     $('#main .body').scrollTop = y;
     return;
   }
+  if (X.home && V.view === 'app') {
+    $('#main').innerHTML = head('たまり場') + `<div class="body" id="appm">${appHTML()}</div>`;
+    return;
+  }
   if (X.home) {
     const o = $('#frIn'),
       v = o ? o.value : '',

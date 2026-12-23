@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.23-9i' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.23-9j' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -3540,6 +3540,89 @@ aside {
   font-weight: 800;
   font-size: 20px;
 }
+
+/* vouchers, letters from the app, cups */
+.tkc {
+  border-color: #e0a100;
+  background: light-dark(#fff7d6, #3a3010);
+}
+.it .tkb {
+  background: #ffe27a;
+  color: #2a1730;
+  font-weight: 800;
+}
+.appa {
+  overflow: hidden;
+  background: #2a1730;
+}
+.appa img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.appc {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  height: auto;
+  text-align: start;
+  border-color: var(--acc);
+}
+.appc small {
+  display: block;
+  color: var(--mute);
+}
+.gbox2 {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  height: auto;
+  margin-top: 14px;
+  padding: 16px;
+  background: transparent;
+  border: 3px dashed var(--acc);
+  border-radius: 16px;
+}
+.gbox2 svg {
+  width: 110px;
+  animation: bob 1.2s steps(12) infinite;
+}
+.cup .cr {
+  margin-top: 12px;
+  border-top: 2px solid var(--line);
+}
+.cki {
+  color: var(--acc);
+}
+.ckl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vt {
+  padding: 8px 0;
+  flex-wrap: nowrap;
+}
+.vt input {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+}
+.end2 {
+  background: #2e9d52;
+  color: #fff;
+  font-weight: 800;
+}
+#toast {
+  pointer-events: none;
+}
+.it .pic > svg.tksv {
+  width: 100%;
+  height: auto;
+  max-height: 100px;
+}
 </style>
 </head>
 <body>
@@ -3611,7 +3694,7 @@ const BASE = [
   { id: 'boshu', name: 'ゲーム募集' },
   { id: 'meibamen', name: '名場面' },
 ];
-const COLS = ['meta', 'pet', 'pins', 'chans', 'msgs', 'plans', 'polls', 'reads', 'scores', 'raid', 'shop', 'buys'],
+const COLS = ['meta', 'pet', 'pins', 'chans', 'msgs', 'plans', 'polls', 'reads', 'scores', 'raid', 'shop', 'buys', 'cups'],
   OWN = ['react', 'rsvp', 'done', 'votes'];
 const COLORS = ['#ff4f6d', '#ff8a3c', '#e0b400', '#3cb371', '#2bb0c8', '#5b7cff', '#a05bff', '#e05bb5'];
 
@@ -3683,6 +3766,7 @@ const blank = () => ({
   raid: {},
   shop: {},
   buys: {},
+  cups: {},
   chans: {},
   msgs: {},
   plans: {},
@@ -3726,6 +3810,7 @@ function loadD(k) {
   // finished sales are forgotten after a while
   for (const c of ['shop', 'buys'])
     for (const i in d[c]) if ((c === 'buys' || d[c][i]?.deleted) && !(d[c][i]?.at > Date.now() - 45 * 864e5)) delete d[c][i];
+  for (const i in d.cups) if (!((d.cups[i]?.e || d.cups[i]?.at) > Date.now() - 45 * 864e5)) delete d.cups[i];
   for (const i in d.raid) if (!(Date.parse(d.raid[i]?.w) > Date.now() - 25 * 864e5)) delete d.raid[i];
   return d;
 }
@@ -3893,6 +3978,7 @@ function payload(x) {
     raid: d.raid,
     shop: d.shop,
     buys: d.buys,
+    cups: d.cups,
     games: d.games,
     people: d.people,
     subs: subsFor(x),
@@ -3996,7 +4082,7 @@ function refresh(x) {
     if (X.dm) {
       renderSide();
       dmStatus();
-      if (V.view === 'home' || (X.fun && V.view === 'games')) renderMain();
+      if (V.view === 'home' || (X.fun && ['games', 'cups'].includes(V.view))) renderMain();
     } else renderInbar();
   }
 }
@@ -4614,6 +4700,7 @@ async function connect(s) {
       }
       if (
         !COLS.includes(d.col) ||
+        (d.col === 'cups' && !okCups(s, c.userId, d.item)) ||
         (['shop', 'buys'].includes(d.col) && !okStall(s, c.userId, d.col, d.item)) ||
         (['scores', 'raid'].includes(d.col) && d.item?.by !== c.userId) ||
         (d.col === 'pet' && !['name', 'hat'].includes(d.item?.id) && (d.item?.by !== c.userId || d.item?.id !== 'pt' + c.userId))
@@ -6401,7 +6488,7 @@ function homeHTML() {
   const rq = Object.entries(P.reqs),
     out = Object.entries(P.out),
     fc = friendCode();
-  return `<div class="lead"><div style="font-size:14px">${esc(P.name)} の番号</div><div class="lv" style="font-size:clamp(30px,9vw,44px);letter-spacing:.02em">${P.num ? numFmt(P.num) : '準備中…'}</div><div class="row" style="margin-top:10px"><button class="go" data-act="copyNum" ${P.num ? '' : 'disabled'}>番号をコピー</button></div><p style="font-size:14px;margin:10px 0 0">友達にこの番号を教えると、申請を送ってもらえます。</p></div>
+  return `${appCard()}<div class="lead"><div style="font-size:14px">${esc(P.name)} の番号</div><div class="lv" style="font-size:clamp(30px,9vw,44px);letter-spacing:.02em">${P.num ? numFmt(P.num) : '準備中…'}</div><div class="row" style="margin-top:10px"><button class="go" data-act="copyNum" ${P.num ? '' : 'disabled'}>番号をコピー</button></div><p style="font-size:14px;margin:10px 0 0">友達にこの番号を教えると、申請を送ってもらえます。</p></div>
   ${rq.length ? `<div class="card"><h3>届いた友達申請</h3>${rq.map(([u, r]) => `<div class="row" style="margin:6px 0"><span style="flex:1 1 140px"><b>${esc(r.n)}</b><br><span class="mute">${numFmt(r.num)}</span></span><button class="go" data-act="frYes" data-id="${esc(u)}">友達になる</button><button data-act="frNo" data-id="${esc(u)}">断る</button></div>`).join('')}</div>` : ''}
   <form class="card" id="frForm"><h3>友達を追加</h3><div class="row"><input id="frIn" placeholder="10けたの番号か、招待コード" maxlength="300" autocomplete="off" style="flex:1 1 200px" aria-label="友達の番号か招待コード"><button class="go">追加</button></div><p class="mute" style="margin-bottom:0">番号で送ると、相手が承認したら友達になれます。招待コードなら承認なしで友達になれます。どちらも、二人が同時にアプリを開いているときにつながります。</p></form>
   ${out.length ? `<div class="card"><h3>返事待ち</h3>${out.map(([n, o]) => `<div class="row" style="margin:6px 0"><span style="flex:1 1 140px"><b>${o.n ? esc(o.n) : numFmt(n)}</b><br><span class="mute">${o.st === 'wait' ? '相手に届きました。承認を待っています' : '相手がたまり場を開くのを待っています'}</span></span><button data-act="frCancel" data-id="${esc(n)}">取り消す</button></div>`).join('')}</div>` : ''}
@@ -7155,7 +7242,9 @@ function renderSw(dn) {
 }
 function renderRail() {
   const dn =
-    [...DM.values()].filter(x => !P.block.includes(x.uid)).reduce((n, x) => n + totalUn(x), 0) + Object.keys(P.reqs).length;
+    [...DM.values()].filter(x => !P.block.includes(x.uid)).reduce((n, x) => n + totalUn(x), 0) +
+    Object.keys(P.reqs).length +
+    mailN();
   $('#rail').innerHTML =
     `<button class="rl dm ${X?.dm && !X.fun ? 'on' : ''}" data-act="dmHome" title="友達とDM" aria-label="友達とDM${dn ? '、未読' + dn : ''}">DM${badge(dn)}</button><hr>
   ${[...S.values()]
@@ -7193,7 +7282,7 @@ function renderDMSide() {
   $('#side').innerHTML = `<div class="srv">友達とDM</div>
   <button class="nav ${X.home ? 'on' : ''}" data-act="frHome"><span class="h">＋</span>友達を追加・自分の番号${badge(Object.keys(P.reqs).length)}</button>
   ${staBtn()}<div class="sec"><span>ダイレクトメッセージ</span></div>
-  ${xs.map(x => `<button class="nav ${X === x ? 'on' : ''}" data-act="dm" data-id="${esc(x.uid)}" style="min-height:46px">${ava(x.uid, isOn(x.uid))}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nmH(x.uid, x)}${bdTag(x.uid)}</span>${staTag(x.uid)}${isMu(x, 'dm') ? '<span class="h" title="通知オフ">通知オフ</span>' : ''}${P.block.includes(x.uid) ? '<span class="h" style="margin-inline-start:auto">ブロック中</span>' : badge(totalUn(x))}</button>`).join('') || '<p style="font-size:14px;color:#d8c4d4;padding:0 8px">まだDMはありません。</p>'}
+  ${appNav()}${xs.map(x => `<button class="nav ${X === x ? 'on' : ''}" data-act="dm" data-id="${esc(x.uid)}" style="min-height:46px">${ava(x.uid, isOn(x.uid))}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nmH(x.uid, x)}${bdTag(x.uid)}</span>${staTag(x.uid)}${isMu(x, 'dm') ? '<span class="h" title="通知オフ">通知オフ</span>' : ''}${P.block.includes(x.uid) ? '<span class="h" style="margin-inline-start:auto">ブロック中</span>' : badge(totalUn(x))}</button>`).join('') || '<p style="font-size:14px;color:#d8c4d4;padding:0 8px">まだDMはありません。</p>'}
   ${ppl.length ? `<div class="sec"><span>DMを始める</span></div>` + ppl.map(id => `<button class="nav" data-act="dm" data-id="${esc(id)}" style="min-height:46px">${ava(id, isOn(id))}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nameOf(id))}</span></button>`).join('') : xs.length ? '' : '<p style="font-size:14px;color:#d8c4d4;padding:0 8px">友達になるか、同じたまり場に入ると、ここに出ます。</p>'}${inbar()}`;
 }
 function renderSide() {
@@ -7229,7 +7318,7 @@ function renderSide() {
   <button class="nav ${V.view === 'plans' ? 'on' : ''}" data-go="plans"><span class="h">◷</span>遊ぶ約束${up ? `<span class="badge" style="background:var(--sun);color:var(--band)">${up}</span>` : ''}</button>
   <button class="nav ${V.view === 'play' ? 'on' : ''}" data-go="play"><span class="h">⚂</span>サイコロ・くじ・投票</button>
   <button class="nav ${V.view === 'pet' ? 'on' : ''}" data-go="pet"><span class="h">♥</span>みんなのペット</button>
-  <button class="nav ${V.view === 'stall' ? 'on' : ''}" data-go="stall"><span class="h">¥</span>みんなのお店${wares(X).filter(l => l.by !== me && l.left !== 0).length ? `<span class="badge" style="background:var(--sun);color:var(--band)">${wares(X).filter(l => l.by !== me && l.left !== 0).length}</span>` : ''}</button>
+  <button class="nav ${V.view === 'stall' ? 'on' : ''}" data-go="stall"><span class="h">¥</span>みんなのお店${wares(X).filter(l => l.by !== me && leftOf(X, l) !== 0).length ? `<span class="badge" style="background:var(--sun);color:var(--band)">${wares(X).filter(l => l.by !== me && leftOf(X, l) !== 0).length}</span>` : ''}</button>
   <button class="nav ${V.view === 'rank' ? 'on' : ''}" data-go="rank"><span class="h">★</span>称号ランキング</button>
   <button class="nav ${V.view === 'set' ? 'on' : ''}" data-go="set"><span class="h">⚙</span>たまり場の設定</button>
   <div class="sec"><span>メンバー ${ms.length}</span></div>
@@ -7498,6 +7587,10 @@ function renderMain() {
     }
     renderRail();
     $('#main .body').scrollTop = y;
+    return;
+  }
+  if (X.home && V.view === 'app') {
+    $('#main').innerHTML = head('たまり場') + `<div class="body" id="appm">${appHTML()}</div>`;
     return;
   }
   if (X.home) {
@@ -10700,7 +10793,7 @@ function claimable() {
     if (a && achVal(k) >= a.need) n++;
   }
   for (const s of S.values()) n += weekly(s).filter(q => q.v >= q.need && !g.wk[q.id]).length;
-  return n + prizes().filter(q => !g.wk[q.id]).length;
+  return n + cupTodo() + prizes().filter(q => !g.wk[q.id]).length;
 }
 function claim(k) {
   const g = G();
@@ -10731,6 +10824,8 @@ function claim(k) {
   for (const q of prizes())
     if ('w:' + q.id === k && !g.wk[q.id]) {
       g.wk[q.id] = 1;
+      if (q.big) once('cupb' + q.w);
+      if (q.big && q.first && once('cupw' + q.w)) giveTicket('cup' + q.w, '週の大会 優勝');
       pt = q.pt;
     }
   if (pt) {
@@ -10990,7 +11085,8 @@ const FUN = {
 };
 const TABS = [
   ['goals', '目標', '◎'],
-  ['games', 'ミニゲーム・大会', '▶'],
+  ['games', 'ミニゲーム', '▶'],
+  ['cups', '大会', '★'],
   ['shop', 'ショップ', '¥'],
   ['gacha', 'ガチャ', '◉'],
   ['mine', '持ち物・着せかえ', '◆'],
@@ -11000,9 +11096,10 @@ const coin = n => `<b class="coin">${n}<small>pt</small></b>`;
 function renderFunSide() {
   const g = G(),
     s = season();
-  $('#side').innerHTML = `<div class="wal">${coin(g.bal)}<span>${g.streak}日連続</span></div>
+  $('#side').innerHTML =
+    `<div class="wal">${coin(g.bal)}<span>${tickets().length ? `<b>商品券 ${tickets().length}枚</b>・` : ''}${g.streak}日連続</span></div>
   ${TABS.map(([k, n, h]) => `<button class="nav ${V.view === k ? 'on' : ''}" data-go="${k}" style="min-height:46px"><span class="h">${h}</span>${n}${k === 'goals' ? badge(claimable()) : ''}</button>`).join('')}
-  <div class="sec"><span>いまの季節</span></div><p style="font-size:14px;margin:4px 10px;color:#e9dbe6">${s ? `<b style="color:var(--sun)">${s.n}</b><br>${Math.floor(s.z / 100)}月${s.z % 100}日まで。限定アイテムがショップとガチャに出ています。` : '次の季節イベントまで、通常のデザインです。'}</p>
+  <div class="sec"><span>いまの季節</span></div><p style="font-size:14px;margin:4px 10px;color:#e9dbe6">${s ? `<b style="color:var(--sun)">${s.n}</b><br>${Math.floor(s.z / 100)}月${s.z % 100}日まで。限定アイテムがショップとガチャに出ています。` : '次の季節イベントまで、通常のデザインです。'}${(e => (e ? `<br>次の手紙は${(e.d / 100) | 0}月${e.d % 100}日（${EV[e.id][1]}）。その日にDMを見てね。` : ''))(evNext())}</p>
   <div class="sec"><span>ゴールデンタイム</span></div><p style="font-size:14px;margin:4px 10px;color:#e9dbe6">${golden() ? `<b style="color:var(--sun)">いま開催中！</b> ${goldEnd()}までpt2倍` : '毎日どこかで2時間、ptが2倍。いつ始まるかはお楽しみ！'}</p><div class="fme">${meBtn()}<span>自分の設定</span></div>${inbar()}`;
 }
 const meterRow = (t, v, need, pt, id, done) =>
@@ -11032,15 +11129,16 @@ const itemCard = (k, foot) =>
 const buyBtn = k =>
   !FX[k] && has(k)
     ? '<span class="mute">持っています</span>'
-    : `<button class="${G().bal >= price(k) ? 'go' : ''}" data-act="buy" data-id="${k}">${price(k)}pt</button>`;
+    : `<button class="${G().bal >= price(k) ? 'go' : ''}" data-act="buy" data-id="${k}">${price(k)}pt</button>${tickets().length ? `<button class="tkb" data-act="tkAsk" data-id="${k}">商品券で</button>` : ''}`;
 function funHTML(v) {
   const g = G(),
     s = season();
   if (v === 'games') return gamesHTML();
+  if (v === 'cups') return cupsHTML();
   if (v === 'mem') return memHTML();
   if (v === 'shop')
     return `<div class="lead row" style="justify-content:space-between"><span>使えるpt</span>${coin(g.bal)}</div>
-    ${
+    ${tkCard()}${
       s
         ? `<div class="card"><h3>${s.n}限定（${(s.z / 100) | 0}月${s.z % 100}日まで）</h3><p class="mute" style="margin-top:0">次に手に入るのは来年です。ガチャでも、ほかのものより2倍出やすくなっています。</p>${g.gf?.[sgKey()] ? '' : `<div class="row" style="margin-bottom:12px"><button class="go" data-act="seaGift">季節のプレゼントを1つもらう</button></div>`}<div class="its">${setOf(
             s.id,
@@ -11204,7 +11302,8 @@ const SOLO = {
 };
 const MEDAL = ['銅', '銀', '金'],
   MPT = [10, 20, 40],
-  PRIZE = [100, 60, 40];
+  PRIZE = [500, 200, 100],
+  PRIZE2 = [100, 60, 40]; // for a second hangout in the same week
 const wkKey = (o = 0) => {
   const d = new Date(weekStart());
   d.setDate(d.getDate() + o * 7);
@@ -12831,6 +12930,7 @@ function submitScore(kind, sc) {
     out.push('自己ベスト！');
   }
   track('mg');
+  cupSolo(kind, sc);
   if (kind === cupOf(w)) {
     if (g.best?.w !== w || sc > g.best.s) {
       g.best = { w, g: kind, s: sc };
@@ -12871,14 +12971,24 @@ function frRows(w) {
   if (b?.w === w) o.push({ by: me, sc: b.s });
   return o.sort((a, b) => b.sc - a.sc);
 }
+/* the best place of the week gets the full prize; other hangouts add a smaller one */
 function lastPrizes() {
   const w = wkKey(-1),
+    g = G(),
     o = [];
   for (const s of S.values()) {
     const r = rows(s, w),
       i = r.findIndex(x => x.by === me);
-    if (r.length >= 2 && i >= 0 && i < 3)
-      o.push({ id: 'r' + s.info.code + w, t: `先週の大会 ${i + 1}位（${s.info.title}）`, pt: PRIZE[i] });
+    if (r.length >= 2 && i >= 0 && i < 3) o.push({ id: 'r' + s.info.code + w, i, t: `先週の大会 ${i + 1}位（${s.info.title}）` });
+  }
+  o.sort((a, b) => a.i - b.i);
+  let big = !g.gf?.['cupb' + w];
+  for (const q of o) {
+    q.first = q.i === 0;
+    q.big = big && !g.wk[q.id];
+    if (q.big) big = false;
+    q.pt = (q.big ? PRIZE : PRIZE2)[q.i];
+    q.w = w;
   }
   return o;
 }
@@ -12902,10 +13012,10 @@ function gamesHTML() {
       : '<p class="mute" style="padding:0 12px">まだ記録がありません。一番のりのチャンス！</p>';
   const pz = prizes().filter(q => !g.wk[q.id]);
   return `${golden() ? `<div class="card" style="background:var(--sun);color:#2a1730"><b>ゴールデンタイム開催中！</b> ${goldEnd()}まで、メッセージ・ミニゲーム・メダルのptが2倍です。</div>` : ''}
-  ${pz.length ? `<div class="card"><h3>ごほうび</h3>${pz.map(q => `<div class="gl"><b style="flex:1">${esc(q.t)}</b><button class="go" data-act="claim" data-id="w:${esc(q.id)}">${q.pt}pt 受け取る</button></div>`).join('')}</div>` : ''}
+  ${pz.length ? `<div class="card"><h3>ごほうび</h3>${pz.map(q => `<div class="gl"><b style="flex:1">${esc(q.t)}</b><button class="go" data-act="claim" data-id="w:${esc(q.id)}">${q.pt}pt${q.first && q.big ? '＋商品券' : ''} 受け取る</button></div>`).join('')}</div>` : ''}
   ${[...S.values()].map(raidCard).join('')}
   <div class="lead"><div style="font-size:14px">今週の大会（あと${d}日）</div><div class="lv" style="font-size:30px;margin:4px 0 8px">${SOLO[k].n}</div><p style="margin:0 0 12px">${SOLO[k].d}</p><button class="go" data-act="solo" data-id="${k}" style="min-height:52px;font-size:18px">挑戦する</button>
-   <div class="row" style="margin-top:14px;font-size:14px">${SOLO[k].m.map((n, i) => `<span class="md${i} mdl ${g.wk['md' + w + i] ? 'on' : ''}">${MEDAL[i]} ${n}点 +${MPT[i]}pt</span>`).join('')}</div><p style="font-size:13px;margin:10px 0 0">月曜に結果発表。2人以上が参加したたまり場では、上位3人に ${PRIZE.join('・')}pt。来週は「${SOLO[nk].n}」です。</p></div>
+   <div class="row" style="margin-top:14px;font-size:14px">${SOLO[k].m.map((n, i) => `<span class="md${i} mdl ${g.wk['md' + w + i] ? 'on' : ''}">${MEDAL[i]} ${n}点 +${MPT[i]}pt</span>`).join('')}</div><p style="font-size:13px;margin:10px 0 0">月曜に結果発表。2人以上が参加したたまり場では、上位3人に ${PRIZE.join('・')}pt。優勝した人には商品券も！来週は「${SOLO[nk].n}」です。</p></div>
   ${[...S.values()].map(s => `<div class="card" style="padding:12px 0 0"><h3 style="padding:0 12px">${esc(s.info.title)} のランキング</h3>${tbl(rows(s, w))}</div>`).join('')}
   ${P.friends.length ? `<div class="card" style="padding:12px 0 0"><h3 style="padding:0 12px">友達ランキング</h3>${tbl(frRows(w))}</div>` : ''}
   <div class="card"><h3>みんなで協力・対戦</h3><p class="mute" style="margin-top:0">募集する場所を選ぶと、チャットに参加ボタンが出ます。勝つと+10pt、参加で+3pt（1日10回まで）。</p>${Object.entries(
@@ -12943,6 +13053,687 @@ function pickGame() {
 }
 const gameMsg = m =>
   `<span class="gmc"><b>${esc(GM[m.game]?.n || 'ミニゲーム')}</b><span>${esc(str(m.text, 100))}</span>${M?.id === m.gid ? '<button class="go" data-act="gOpen">ゲームを開く</button>' : m.by === me ? '<span class="mute">終わりました</span>' : Date.now() - m.at < 36e5 ? `<button class="go" data-act="gJoin" data-id="${esc(m.id)}">参加する</button>` : '<span class="mute">終わりました</span>'}</span>`;
+
+/* ---------- vouchers: one thing from the shop for free ----------
+   g.tk: {id: {n: where it came from, at, u: when it was used}} */
+const tickets = () => Object.entries(G().tk || {}).filter(([, t]) => t && !t.u);
+function giveTicket(id, n) {
+  const g = G();
+  g.tk = g.tk || {};
+  if (!g.tk[id]) g.tk[id] = { n, at: Date.now(), u: 0 };
+}
+const tkCard = () => {
+  const t = tickets();
+  return t.length
+    ? `<div class="card tkc"><h3>商品券 ${t.length}枚</h3><p style="margin:0">下の好きなものを、1枚で1つ無料でもらえます。「商品券で」を押してね。</p><p class="mute" style="margin:6px 0 0">${esc(t.map(([, e]) => str(e.n, 40)).join('、'))}</p></div>`
+    : '';
+};
+function tkAsk(k) {
+  if (!tickets().length || !inSeason(k) || (!FX[k] && has(k))) return;
+  pop(
+    '商品券を使う',
+    `<div class="it" style="max-width:220px;margin:0 auto 12px"><div class="pic">${thumb(k)}</div><b>${esc(itemName(k))}</b></div><p class="mute" style="text-align:center">残り ${tickets().length}枚のうち、1枚を使います。</p><button class="go wide" data-act="tkOk" data-id="${esc(k)}">商品券でもらう</button>`,
+    'tk',
+  );
+}
+function tkUse(k) {
+  const t = tickets().sort((a, b) => a[1].at - b[1].at)[0];
+  popX();
+  if (!t || !inSeason(k) || (!FX[k] && has(k))) return;
+  G().tk[t[0]].u = Date.now();
+  setItem(k, (G().items[k] || 0) + 1);
+  saveP();
+  beep(784, 4);
+  playFx('fx_conf');
+  toast(itemName(k) + ' を手に入れた！');
+  renderSide();
+  renderMain();
+}
+
+/* ---------- letters from the app itself ----------
+   On the day of an event the app appears among the DMs with a letter and a present, and leaves again two days later.
+   [month and day, title, the letter] */
+const MOON = { 2026: 925, 2027: 915, 2028: 1003, 2029: 922, 2030: 912 };
+const EV = {
+  newyear: [
+    101,
+    'お正月',
+    n =>
+      `${n}さん、あけましておめでとう！\n\n去年も、たまり場に遊びに来てくれてありがとう。\nここがにぎやかなのは、あなたがいるからです。\n\n今年も、たくさん笑って、たくさん遊ぼうね。`,
+  ],
+  valentine: [
+    214,
+    'バレンタイン',
+    n =>
+      `${n}さんへ\n\nいつもありがとうの気持ちを、チョコのかわりに手紙で送ります。\n\n友達の話を聞いてくれるところ、いっしょに笑ってくれるところ、とてもすてきです。\n今日は、あなたにもいいことがありますように。`,
+  ],
+  hina: [
+    303,
+    'ひなまつり',
+    n =>
+      `${n}さんへ\n\n今日はひなまつり。桃の花が、もうすぐ春だよと言っています。\n\nいつも遊びに来てくれてありがとう。\nこれからも元気で、楽しい毎日になりますように。`,
+  ],
+  sakura: [
+    401,
+    'お花見',
+    n =>
+      `${n}さんへ\n\n桜がきれいな季節になりました。\n新しいことが始まる人も、いつもどおりの人も、ここではいつでも集まれます。\n\nいつもありがとう。今日はのんびり、お花見気分でどうぞ。`,
+  ],
+  kodomo: [
+    505,
+    'こどもの日',
+    n =>
+      `${n}さんへ\n\n空を泳ぐこいのぼりみたいに、のびのび遊ぶ日です！\n\n大人も子どもも、夢中で遊んでいるときの顔はみんな最高。\nいつも楽しい時間をありがとう。`,
+  ],
+  rain: [
+    611,
+    '梅雨',
+    n =>
+      `${n}さんへ\n\n雨の日が増えてきましたね。\n外に行けない日は、たまり場の出番です。\n\nいつも来てくれてありがとう。雨の音を聞きながら、ゆっくり話そう。`,
+  ],
+  tanabata: [
+    707,
+    '七夕',
+    n =>
+      `${n}さんへ\n\n今夜、短冊に何を書きますか？\nこちらの願いごとは「${n}さんが、友達と楽しくすごせますように」です。\n\nいつもありがとう。星が見えるといいね。`,
+  ],
+  summer: [
+    801,
+    '夏まつり',
+    n =>
+      `${n}さんへ\n\n夏まつりの始まりです！\n花火に、かき氷に、夜ふかしのゲーム。\n\nいつもたまり場を盛り上げてくれてありがとう。\n水分をとって、元気に夏を楽しもうね。`,
+  ],
+  moon: [
+    0,
+    'お月見',
+    n =>
+      `${n}さんへ\n\n今夜は月がきれいです。\nはなれた場所にいても、見上げる月は同じ。通話しながらのお月見もいいですよ。\n\nいつもありがとう。おだんごのかわりに、プレゼントをどうぞ。`,
+  ],
+  halloween: [
+    1031,
+    'ハロウィン',
+    n =>
+      `${n}さんへ\n\nトリック・オア・トリート！\n……と言われる前に、こちらからお菓子がわりのプレゼントです。\n\nいつも遊んでくれてありがとう。今夜はちょっとだけ、いたずらしてもいいかも。`,
+  ],
+  autumn: [
+    1103,
+    '紅葉',
+    n =>
+      `${n}さんへ\n\n葉っぱが赤や黄色になってきました。\n食べものもおいしいし、ゲームもはかどる季節です。\n\nいつもありがとう。あたたかくして、秋を楽しんでね。`,
+  ],
+  xmas: [
+    1224,
+    'クリスマス',
+    n =>
+      `${n}さんへ\n\nメリークリスマス！\n\n今年、あなたが送ったメッセージや笑い声で、たまり場はとてもあたたかい場所になりました。\n本当にありがとう。\n\nプレゼントを用意しました。すてきな夜になりますように。`,
+  ],
+};
+const EV_DAYS = 3,
+  EV_PT = 150;
+/* the event going on now, if any: {id, y, at} */
+function evNow(t = Date.now()) {
+  const y0 = new Date(t).getFullYear();
+  for (const id in EV) {
+    const d = id === 'moon' ? MOON[y0] || 920 : EV[id][0],
+      a = new Date(y0, ((d / 100) | 0) - 1, d % 100).getTime();
+    if (t >= a && t < a + EV_DAYS * 864e5) return { id, y: y0, at: a };
+  }
+  return null;
+}
+function evNext() {
+  const now = Date.now();
+  let b = null;
+  for (const y of [new Date().getFullYear(), new Date().getFullYear() + 1])
+    for (const id in EV) {
+      const d = id === 'moon' ? MOON[y] || 920 : EV[id][0],
+        a = new Date(y, ((d / 100) | 0) - 1, d % 100).getTime();
+      if (a > now && (!b || a < b.at)) b = { id, at: a, d };
+    }
+  return b;
+}
+/* what the app has to say today */
+function appMail() {
+  const o = [],
+    e = evNow(),
+    g = G(),
+    w = wkKey(-1);
+  if (e && P.name) {
+    const id = 'ev_' + e.id + e.y;
+    o.push({
+      id,
+      t: EV[e.id][1] + 'の手紙',
+      at: e.at,
+      lt: 'lt_s_' + e.id,
+      s: e.id,
+      text: EV[e.id][2](P.name),
+      done: !!g.gf?.[id],
+      ev: true,
+    });
+  }
+  const c = lastPrizes().find(q => q.first && q.big),
+    id = 'cupw' + w;
+  if (c || g.gf?.[id])
+    o.push({
+      id,
+      t: '優勝おめでとう！',
+      at: weekStart(),
+      lt: 'lt_plain',
+      s: '',
+      text: `${P.name}さんへ\n\n先週の大会「${SOLO[cupOf(w)].n}」、優勝おめでとう！！\n\nいちばんになるまで挑戦したこと、ちゃんと見ていました。\n賞金と商品券を用意したので、受け取ってください。\n\nまた次の大会で会いましょう。`,
+      done: !c || !!g.wk[c.id],
+      cup: c?.id,
+    });
+  return o;
+}
+const mailN = () => appMail().filter(m => !m.done).length;
+const APPA = '<span class="ava appa"><img src="icon-192.png" alt=""></span>';
+const appNav = () => {
+  const m = appMail();
+  return m.length
+    ? `<button class="nav ${V.view === 'app' ? 'on' : ''}" data-act="appDM" style="min-height:46px">${APPA}<span>たまり場</span>${badge(mailN())}</button>`
+    : '';
+};
+const appCard = () =>
+  mailN()
+    ? `<button class="card appc" data-act="appDM">${APPA}<span><b>たまり場から手紙が届いています</b><small>プレゼント付き</small></span></button>`
+    : '';
+function appHTML() {
+  const m = appMail();
+  if (!m.length) return '<p class="empty">いまは手紙がありません。イベントの日にまた来ます！</p>';
+  return m
+    .map(
+      e =>
+        `<div class="day"><span>${esc(fmt(e.at).split(' ')[0])}</span></div><div class="m"><div class="who">たまり場</div><div class="mrow"><div class="mbody"><span class="bub">${esc(P.name)}さん、${esc(e.t)}です。</span></div></div></div><div class="m"><div class="mrow"><div class="mbody"><button class="env ${e.done ? 'opd' : ''}" data-act="mailOpen" data-id="${esc(e.id)}"><span class="ev">${ENVL}</span><span><b>${e.done ? 'もう一度読む' : '手紙が届いています'}</b><small>${e.done ? '受け取り済み' : 'プレゼント付き'}</small></span></button></div></div></div>`,
+    )
+    .join('');
+}
+function mailOpen(id, won) {
+  const e = appMail().find(m => m.id === id);
+  if (!e) return;
+  const n = won?.length || 0,
+    box = won
+      ? `<div class="its" style="margin-top:14px">${won.map((w, i) => `<div class="pop" style="animation-delay:${0.15 + i * 0.25}s"><div class="it">${w}</div></div>`).join('')}</div>${n && tickets().length ? '<button class="go wide" data-act="tkShop" style="margin-top:12px">ショップで商品券を使う</button>' : ''}`
+      : e.done
+        ? '<p class="mute" style="text-align:center">プレゼントは受け取り済みです。</p>'
+        : `<button class="gbox2" data-act="mailGet" data-id="${esc(id)}">${GIFTBOX}<b>プレゼントを開ける</b></button>`;
+  pop(
+    'たまり場からの手紙',
+    `<div class="paper ${LT[e.lt] ? e.lt : 'lt_plain'}"><div class="ptx">${esc(e.text)}</div><p style="text-align:end;margin:14px 0 0">たまり場より</p></div>${box}`,
+    'mail',
+  );
+}
+const GIFTBOX =
+  '<svg viewBox="0 0 120 110" aria-hidden="true"><path d="M60 34C40 4 14 14 26 30c6 8 22 6 34 4zM60 34c20-30 46-20 34-4-6 8-22 6-34 4z" fill="#ffc93c" stroke="#2a1730" stroke-width="4" stroke-linejoin="round"/><rect x="14" y="50" width="92" height="54" rx="6" fill="#ff5c72" stroke="#2a1730" stroke-width="4"/><rect x="8" y="34" width="104" height="22" rx="6" fill="#ff7f91" stroke="#2a1730" stroke-width="4"/><path d="M52 34h16v70H52z" fill="#ffc93c" stroke="#2a1730" stroke-width="4"/></svg>';
+const TKSVG =
+  '<svg class="tksv" viewBox="0 0 120 70" aria-hidden="true"><path d="M6 8h108v16a11 11 0 0 0 0 22v16H6V46a11 11 0 0 0 0-22z" fill="#ffe27a" stroke="#2a1730" stroke-width="4" stroke-linejoin="round"/><path d="M84 12v46" stroke="#2a1730" stroke-width="3" stroke-dasharray="5 5"/><text x="45" y="42" text-anchor="middle" font-size="17" font-weight="800" fill="#2a1730">商品券</text></svg>';
+const wonPt = n =>
+    `<div class="pic"><b class="coin" style="color:var(--acc);font-size:40px">${n}<small>pt</small></b></div><b>${n}pt</b>`,
+  wonTk = () => `<div class="pic">${TKSVG}</div><b>商品券</b><span class="mute">ショップから1つ無料</span>`,
+  wonIt = k => `<div class="pic">${thumb(k)}</div><b>${esc(itemName(k))}</b>`;
+function mailGet(id) {
+  const e = appMail().find(m => m.id === id),
+    g = G();
+  if (!e || e.done) return;
+  const won = [];
+  if (e.ev) {
+    if (!once(id)) return;
+    let pt = EV_PT;
+    const a = setOf(e.s).filter(i => !has(i) && !ST[i]);
+    if (a.length) {
+      const k = a[crypto.getRandomValues(new Uint32Array(1))[0] % a.length];
+      setItem(k, 1);
+      won.push(wonIt(k));
+    } else pt += 100;
+    g.bal += pt;
+    giveTicket(id, `${EV[e.s][1]} ${new Date(e.at).getFullYear()}`);
+    won.push(wonPt(pt), wonTk());
+  } else {
+    const q = lastPrizes().find(q => q.id === e.cup);
+    if (!q) return;
+    const before = tickets().length;
+    claim('w:' + q.id);
+    won.push(wonPt(q.pt));
+    if (tickets().length > before) won.push(wonTk());
+  }
+  saveP();
+  playFx(e.s && FX['fx_s_' + e.s] ? 'fx_s_' + e.s : 'fx_conf');
+  beep(784, 4);
+  renderSide();
+  if (X.home) renderMain();
+  mailOpen(id, won);
+}
+/* noticed while the app stays open over midnight, and once after it is opened */
+let mailSeen = -1;
+setInterval(() => {
+  if (!P.name || !me || bye) return;
+  const n = mailN();
+  if (n === mailSeen) return;
+  const up = n > mailSeen && n > 0;
+  mailSeen = n;
+  if (X) renderSide();
+  if (up) {
+    toast('たまり場から手紙が届いています。DMを見てね');
+    beep(659, 3);
+    if (X?.home && !document.activeElement?.closest('#main form')) renderMain();
+  }
+}, 4000);
+
+/* ---------- cups of a hangout: many kinds, started by anyone, plus one that begins by itself every week ----------
+   cups: a cup {id, by, at, k, t, goal, lo, g, s, e} and entries {id: cup + '_' + person, by, c, v, ...}.
+   Everyone works out the ranking from the same records, so it needs no referee. Prizes come from the app, once a week for each kind. */
+const CK = {
+  play: ['ゲームプレイ時間', '好きなゲームを遊んだ時間で競う。遊ぶ前に「プレイ開始」、終わったら「終了」を押す', '▶'],
+  bokin: ['ポイント募金', 'ptを募金箱に入れる。終わったら、募金した順位に合わせて全員に分けて配る', '¥'],
+  num: ['記録くらべ', 'キル数やタイムなど、本物のゲームの記録を自分で入力して競う', '#'],
+  vote: ['みんなの投票', '「一番うまかった人」などのお題で、メンバーに投票する', '✓'],
+  msg: ['おしゃべり王', '期間中、いちばん話した人の勝ち（1分に1回まで数える）', '…'],
+  react: ['人気者', '自分のメッセージにもらったリアクションの多さで競う', '♥'],
+  call: ['通話マラソン', 'たまり場で、だれかと通話した時間で競う', '♪'],
+  luck: ['運だめし', '1日1回、1〜100のくじを引く。合計が多い人の勝ち', '⚄'],
+  solo: ['ミニゲーム王', '選んだミニゲームの最高点で競う', '◉'],
+};
+const CPZ = [200, 100, 50],
+  CJOIN = 20,
+  CGOAL = 100,
+  POT_BONUS = 0.1,
+  POT_BMAX = 200,
+  PLAY_MAX = 180,
+  AUTO = ['play', 'luck', 'react', 'bokin', 'call', 'msg'];
+const cupOk = c =>
+  c && !c.deleted && !c.c && Object.hasOwn(CK, c.k) && idOk(c.id) && +c.s > 0 && +c.e > +c.s && c.e - c.s <= 15 * 864e5;
+/* every hangout has the same cup of the week for all its members, without anybody starting it */
+function autoCup(x, o = 0) {
+  const w = wkKey(o),
+    s = new Date(w + 'T00:00').getTime(),
+    e = new Date(wkKey(o + 1) + 'T00:00').getTime(),
+    n = Math.round(s / 6048e5) + (hash(x.info.code) % AUTO.length);
+  const k = AUTO[n % AUTO.length];
+  return { id: 'w' + w.replace(/-/g, ''), k, t: '', auto: true, by: '', at: s, s, e, goal: k === 'play' ? 5 : 0 };
+}
+const cupsOf = x => [
+  autoCup(x),
+  autoCup(x, -1),
+  ...Object.values(x.D.cups)
+    .filter(c => cupOk(c) && !isBan(x, c.by))
+    .sort((a, b) => b.s - a.s),
+];
+const cupGet = (x, id) => cupsOf(x).find(c => c.id === id);
+const cupX = r => S.get(r);
+const entOf = (x, c, u) => {
+  const e = x.D.cups[c.id + '_' + u];
+  return e && !e.deleted && e.by === u && e.c === c.id ? e : null;
+};
+const entsOf = (x, c) =>
+  Object.values(x.D.cups).filter(e => e && !e.deleted && e.c === c.id && e.id === c.id + '_' + e.by && !isBan(x, e.by));
+const cupName = c => (c.t ? str(c.t, 40) : CK[c.k][0]);
+const mins = n => (n >= 60 ? Math.floor(n / 60) + '時間' : '') + (n % 60 || n < 60 ? Math.floor(n % 60) + '分' : '');
+const cupVal = (c, v) =>
+  c.k === 'play' || c.k === 'call'
+    ? mins(v)
+    : c.k === 'bokin'
+      ? v + 'pt'
+      : c.k === 'vote'
+        ? v + '票'
+        : c.k === 'msg' || c.k === 'react'
+          ? v + '回'
+          : c.k === 'num'
+            ? v + str(c.u, 6)
+            : v + '点';
+/* [{u, v, at}] from first to last */
+function cupRank(x, c) {
+  const o = new Map(),
+    add = (u, v, at) => o.set(u, { u, v: (o.get(u)?.v || 0) + v, at: Math.max(o.get(u)?.at || 0, at) });
+  if (c.k === 'msg' || c.k === 'react') {
+    const seen = new Set();
+    for (const m of liveIn(x, 'msgs')) {
+      if (m.kind === 'system' || !(m.at >= c.s && m.at < c.e) || isBan(x, m.by)) continue;
+      if (c.k === 'msg') {
+        const k = m.by + ((m.at / 6e4) | 0);
+        if (!seen.has(k)) (seen.add(k), add(m.by, 1, m.at));
+      } else {
+        const n = Object.entries(m.react || {}).filter(
+          ([u, r]) => u !== m.by && Array.isArray(r?.v) && r.v.some(e => RX.includes(e)),
+        ).length;
+        if (n) add(m.by, n, m.at);
+      }
+    }
+  } else if (c.k === 'vote') {
+    for (const e of entsOf(x, c)) if (idOk(e.to) && e.to !== e.by) add(e.to, 1, +e.at || 0);
+  } else for (const e of entsOf(x, c)) if (Number.isFinite(e.v) && (e.v > 0 || c.k === 'num')) add(e.by, e.v, +e.at || 0);
+  return [...o.values()].sort((a, b) => (c.lo ? a.v - b.v : b.v - a.v) || a.at - b.at);
+}
+/* the collection box: everyone gets a share by rank, and the app adds a little */
+function potOf(r) {
+  const sum = r.reduce((a, e) => a + e.v, 0),
+    n = r.length,
+    tot = n > 1 ? sum + Math.min(POT_BMAX, Math.floor(sum * POT_BONUS)) : sum;
+  return { sum, tot, get: i => (n ? Math.floor((tot * (n - i)) / ((n * (n + 1)) / 2)) : 0) };
+}
+const cupWk = c => 'ck' + c.k + wkKey();
+/* what I can take from a finished cup: {pt, tk, i} */
+function cupPrize(x, c) {
+  const g = G(),
+    id = 'cx' + x.info.code + c.id;
+  if (Date.now() < c.e + 60e3 || g.gf?.[id]) return null;
+  const r = cupRank(x, c),
+    i = r.findIndex(e => e.u === me);
+  if (c.k === 'bokin') return i < 0 ? null : { id, pt: potOf(r).get(i), i, n: r.length };
+  if (r.length < 2 || i < 0 || Date.now() - c.e > 14 * 864e5) return null;
+  let pt = CPZ[i] || CJOIN;
+  if (c.k === 'play' && c.goal && r[i].v >= c.goal * 60) pt += CGOAL;
+  return { id, pt, i, n: r.length, tk: i === 0, hold: !!g.gf?.[cupWk(c)] };
+}
+const cupTodo = () => {
+  let n = 0;
+  for (const x of S.values()) for (const c of cupsOf(x)) if (cupPrize(x, c) && !cupPrize(x, c).hold) n++;
+  return n;
+};
+function cupTake(x, c) {
+  const p = cupPrize(x, c),
+    g = G();
+  if (!p || p.hold || !once(p.id)) return;
+  let tk = false;
+  if (c.k !== 'bokin') {
+    once(cupWk(c));
+    if (p.tk && once('cuph' + wkKey())) {
+      giveTicket(p.id, cupName(c) + ' 優勝');
+      tk = true;
+    }
+  }
+  g.bal += p.pt;
+  saveP();
+  playFx('fx_conf');
+  beep(784, 4);
+  pop(
+    p.i === 0 ? '優勝おめでとう！' : '結果発表',
+    `<p style="margin-top:0">「${esc(cupName(c))}」 <b>${p.i + 1}位</b>（${p.n}人中）</p><div class="its"><div class="pop"><div class="it">${wonPt(p.pt)}</div></div>${tk ? `<div class="pop" style="animation-delay:.25s"><div class="it">${wonTk()}</div></div>` : ''}</div>${tk ? '<button class="go wide" data-act="tkShop" style="margin-top:12px">ショップで商品券を使う</button>' : ''}`,
+    'cup',
+  );
+  renderSide();
+  renderMain();
+}
+/* --- my own entry --- */
+function cupPut(x, c, o) {
+  const e = entOf(x, c, me);
+  put('cups', { ...(e || {}), id: c.id + '_' + me, by: me, c: c.id, at: Date.now(), v: 0, ...(e ? { v: e.v } : {}), ...o }, x);
+}
+const cupOn = c => Date.now() >= c.s && Date.now() < c.e;
+const playMin = e => (e?.on ? Math.min(PLAY_MAX, Math.floor((Date.now() - e.on) / 6e4)) : 0);
+function playEnd(x, c) {
+  const e = entOf(x, c, me);
+  if (!e?.on) return 0;
+  const n = Math.min(PLAY_MAX, Math.max(0, Math.floor((Math.min(Date.now(), c.e) - e.on) / 6e4)));
+  cupPut(x, c, { on: 0, v: (+e.v || 0) + n });
+  return n;
+}
+/* minutes of talking count for every call cup of that hangout; sent in fives to keep it light */
+let callMin = 0;
+function cupCall() {
+  const x = C.srv;
+  if (!x || x.pair) return;
+  callMin++;
+  if (callMin < 5) return;
+  const n = callMin;
+  callMin = 0;
+  for (const c of cupsOf(x)) if (c.k === 'call' && cupOn(c)) cupPut(x, c, { v: (+entOf(x, c, me)?.v || 0) + n });
+}
+function cupSolo(kind, sc) {
+  for (const x of S.values())
+    for (const c of cupsOf(x))
+      if (c.k === 'solo' && c.g === kind && cupOn(c) && sc > (+entOf(x, c, me)?.v || 0)) cupPut(x, c, { v: sc });
+}
+setInterval(() => {
+  if (!me || bye) return;
+  for (const x of S.values())
+    for (const c of cupsOf(x)) {
+      if (c.k !== 'play') continue;
+      const e = entOf(x, c, me);
+      if (e?.on && (Date.now() - e.on >= PLAY_MAX * 6e4 || Date.now() >= c.e)) {
+        playEnd(x, c);
+        toast(
+          Date.now() >= c.e
+            ? '大会が終わったので、プレイ時間を記録しました'
+            : '3時間たったので止めました。続けるときは、もう一度「プレイ開始」を押してね',
+        );
+      }
+    }
+}, 20e3);
+/* the same rule as for stalls: people change only what is theirs */
+function okCups(s, uid, it) {
+  if (!it || typeof it !== 'object' || !idOk(it.id)) return false;
+  const cur = s.D.cups[it.id];
+  if (it.c || cur?.c) return it.by === uid && it.id === it.c + '_' + uid;
+  return cur ? (cur.by === uid && it.by === uid) || (!!it.deleted && isAdm(s, uid)) : it.by === uid && !/^w\d/.test(it.id);
+}
+
+/* --- screens --- */
+const cupLeft = c => {
+  const h = Math.ceil((c.e - Date.now()) / 36e5);
+  return h > 48
+    ? `あと${Math.ceil(h / 24)}日`
+    : h > 1
+      ? `あと${h}時間`
+      : `あと${Math.max(1, Math.ceil((c.e - Date.now()) / 6e4))}分`;
+};
+function cupDo(x, c) {
+  const e = entOf(x, c, me),
+    at = `data-r="${esc(x.info.code)}" data-id="${esc(c.id)}"`;
+  if (c.k === 'play') {
+    const t = (+e?.v || 0) + playMin(e);
+    return `${c.goal ? `<div class="meter"><i style="width:${Math.min(100, (t / (c.goal * 60)) * 100)}%"></i></div><p class="mute" style="margin:4px 0 8px">目標 ${c.goal}時間・いま ${mins(t)}${t >= c.goal * 60 ? '（達成！）' : ''}</p>` : ''}${e?.on ? `<button class="end2" data-act="cpEnd" ${at}>終了（${mins(playMin(e))}プレイ中）</button>` : `<button class="go" data-act="cpStart" ${at}>プレイ開始</button>`}`;
+  }
+  if (c.k === 'bokin') {
+    const r = cupRank(x, c),
+      p = potOf(r);
+    return `<p style="margin:0 0 8px">募金箱 <b style="font-size:22px">${p.sum}pt</b><span class="mute">（あなた ${+e?.v || 0}pt）</span></p><button class="go" data-act="cpGive" ${at}>募金する</button>`;
+  }
+  if (c.k === 'num') return `<button class="go" data-act="cpNum" ${at}>${e ? '記録を更新する' : '記録を入れる'}</button>`;
+  if (c.k === 'vote')
+    return `<button class="go" data-act="cpVote" ${at}>${e?.to ? `${esc(nameOf(e.to))} に投票中・変える` : '投票する'}</button>`;
+  if (c.k === 'luck')
+    return e?.d === dayKey()
+      ? `<p class="mute" style="margin:0">きょうは ${+e.l || 0} が出ました。また明日！</p>`
+      : `<button class="go" data-act="cpLuck" ${at}>きょうのくじを引く</button>`;
+  if (c.k === 'solo') return `<button class="go" data-act="solo" data-id="${esc(c.g)}">挑戦する</button>`;
+  if (c.k === 'call') return '<p class="mute" style="margin:0">音声チャンネルで、だれかと通話すると増えます（5分ごと）。</p>';
+  return `<p class="mute" style="margin:0">${c.k === 'msg' ? 'チャットで話すと増えます。' : 'メッセージにリアクションをもらうと増えます。'}</p>`;
+}
+function cupCard(x, c) {
+  const on = cupOn(c),
+    r = cupRank(x, c),
+    p = on ? null : cupPrize(x, c),
+    pot = c.k === 'bokin' ? potOf(r) : null,
+    got = G().gf?.['cx' + x.info.code + c.id];
+  return `<div class="card cup"><div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start"><div><h3 style="margin:0"><span class="cki">${CK[c.k][2]}</span> ${esc(cupName(c))}</h3><span class="mute">${esc(x.info.title)}・${c.auto ? (on ? '今週の大会' : '先週の大会') : esc(nameOf(c.by)) + ' が開催'}</span></div><span class="cd" style="white-space:nowrap">${on ? cupLeft(c) : '終了'}</span></div>
+  <p class="mute" style="margin:8px 0">${c.t ? CK[c.k][0] + '：' : ''}${c.k === 'solo' ? esc(SOLO[c.g]?.n || '') + 'の最高点で競う' : CK[c.k][1]}${c.lo ? '。小さい数字の勝ち' : ''}</p>
+  ${on ? cupDo(x, c) : ''}
+  ${
+    p
+      ? p.hold
+        ? '<p class="mute">この種類のごほうびは今週もう受け取りました。来週受け取れます。</p>'
+        : `<button class="go wide" data-act="cpTake" data-r="${esc(x.info.code)}" data-id="${esc(c.id)}">${p.i + 1}位！ ${p.pt}pt${p.tk && !G().gf?.['cuph' + wkKey()] ? '＋商品券' : ''} を受け取る</button>`
+      : got
+        ? '<p class="mute" style="margin:0">受け取り済み</p>'
+        : ''
+  }
+  ${
+    r.length
+      ? `<div class="cr">${r
+          .slice(0, 8)
+          .map(
+            (e, i) =>
+              `<div class="lb"><span class="n">${i + 1}</span><span class="row" style="gap:8px;flex-wrap:nowrap">${ava(e.u)}<b>${esc(nameOf(e.u))}${e.u === me ? '（あなた）' : ''}</b>${on && c.k === 'play' && entOf(x, c, e.u)?.on ? '<span class="cd">プレイ中</span>' : ''}</span><span class="p">${esc(cupVal(c, e.v))}${pot && r.length > 1 ? `<small class="mute"> → ${pot.get(i)}pt</small>` : ''}</span></div>`,
+          )
+          .join('')}</div>`
+      : `<p class="mute" style="margin:10px 0 0">${on ? 'まだだれも参加していません。' : '参加した人はいませんでした。'}</p>`
+  }
+  ${!c.auto && (c.by === me || isAdm(x)) && on && !(c.k === 'bokin' && r.length) ? `<button class="x" data-act="cpDel" data-r="${esc(x.info.code)}" data-id="${esc(c.id)}">この大会をやめる</button>` : ''}</div>`;
+}
+function cupsHTML() {
+  const a = [];
+  for (const x of S.values()) for (const c of cupsOf(x)) a.push([x, c]);
+  const on = a.filter(([, c]) => cupOn(c)),
+    off = a.filter(
+      ([x, c]) => !cupOn(c) && c.e < Date.now() && Date.now() - c.e < 14 * 864e5 && (cupPrize(x, c) || cupRank(x, c).length),
+    ),
+    todo = off.filter(([x, c]) => cupPrize(x, c)),
+    old = off.filter(([x, c]) => !cupPrize(x, c));
+  const show = l => l.map(([x, c]) => cupCard(x, c)).join('');
+  return `<div class="lead"><div class="row" style="justify-content:space-between"><b style="font-size:20px">みんなの大会</b>${S.size ? '<button class="go" data-act="cpNew">大会をひらく</button>' : ''}</div><p style="margin:10px 0 0;font-size:14px">2人以上参加すると、1位 ${CPZ[0]}pt＋商品券、2位 ${CPZ[1]}pt、3位 ${CPZ[2]}pt、ほかの人も ${CJOIN}pt。ごほうびは種類ごとに週1回、商品券は週1枚までです。毎週月曜に、新しい大会が自動で始まります。</p></div>
+  ${S.size ? '' : '<div class="card"><p style="margin:0">大会は、たまり場のメンバーで競います。まず「チャット」の＋から、たまり場を作ってね。</p></div>'}
+  ${show(todo)}${show(on)}${old.length ? `<details><summary>終わった大会（${old.length}）</summary>${show(old)}</details>` : ''}`;
+}
+function cupForm() {
+  const k = V.ck || 'play';
+  pop(
+    '大会をひらく',
+    `<form id="cpForm"><div class="ckl">${Object.entries(CK)
+      .map(([i, [n]]) => `<button type="button" class="${i === k ? 'go' : ''}" data-act="cpKind" data-id="${i}">${n}</button>`)
+      .join('')}</div><p class="mute" style="margin:10px 0">${CK[k][1]}。</p>
+    <label class="fl2">場所<select id="cpR">${[...S.values()].map(x => `<option value="${esc(x.info.code)}" ${chatX === x ? 'selected' : ''}>${esc(x.info.title)}</option>`).join('')}</select></label>
+    <label class="fl2">${k === 'vote' ? 'お題' : '名前'}${k === 'vote' || k === 'num' ? '' : '（なくてもOK）'}<input id="cpT" maxlength="40" autocomplete="off" ${k === 'vote' || k === 'num' ? 'required' : ''} placeholder="${{ vote: '例：きょう一番うまかった人', num: '例：スプラのキル数', play: '例：マイクラ耐久' }[k] || '例：年末大会'}"></label>
+    ${k === 'play' ? '<label class="fl2">目標の時間（達成すると +' + CGOAL + 'pt）<input id="cpG" type="number" inputmode="numeric" min="1" max="50" value="5"></label>' : ''}
+    ${k === 'num' ? '<div class="row"><label class="fl2" style="flex:1 1 140px">勝ちかた<select id="cpL"><option value="">大きい数字の勝ち</option><option value="1">小さい数字の勝ち（タイムなど）</option></select></label><label class="fl2" style="flex:1 1 90px">単位（なくてもOK）<input id="cpU" maxlength="6" placeholder="キル、秒" autocomplete="off"></label></div>' : ''}
+    ${
+      k === 'solo'
+        ? `<label class="fl2">ゲーム<select id="cpS">${Object.entries(SOLO)
+            .map(([i, o]) => `<option value="${i}">${o.n}</option>`)
+            .join('')}</select></label>`
+        : ''
+    }
+    <label class="fl2">いつまで？<select id="cpE"><option value="h1">1時間</option><option value="h3">3時間</option><option value="d1" selected>きょうの終わりまで</option><option value="d3">3日間</option><option value="d7">1週間</option></select></label>
+    <button class="go wide">ひらく</button></form>`,
+    'cup',
+  );
+}
+function cupStart() {
+  const k = V.ck || 'play',
+    x = cupX($('#cpR').value),
+    t = $('#cpT').value.trim().slice(0, 40),
+    w = $('#cpE').value;
+  if (!x || !me) return;
+  if (cupsOf(x).filter(c => !c.auto && cupOn(c)).length >= 6) return toast('同時にひらけるのは6つまでです');
+  const s = Date.now(),
+    d = new Date();
+  d.setHours(24, 0, 0, 0);
+  if (w[0] === 'd') d.setDate(d.getDate() + (+w.slice(1) - 1));
+  const c = {
+    id: nid(),
+    by: me,
+    at: s,
+    k,
+    t,
+    s,
+    e: w[0] === 'h' ? s + +w.slice(1) * 36e5 : d.getTime(),
+    ...(k === 'play' ? { goal: Math.min(50, Math.max(0, Math.floor(+$('#cpG').value || 0))) } : {}),
+    ...(k === 'num' ? { lo: $('#cpL').value ? 1 : 0, u: $('#cpU').value.trim().slice(0, 6) } : {}),
+    ...(k === 'solo' ? { g: Object.hasOwn(SOLO, $('#cpS').value) ? $('#cpS').value : 'run' } : {}),
+  };
+  put('cups', c, x);
+  post(
+    {
+      kind: 'system',
+      text: `${P.name} が大会「${cupName(c)}」をひらきました。あそび場の「大会」から参加できます`,
+      ch: homeCh(x),
+    },
+    x,
+  );
+  popX();
+  toast('大会をひらきました！');
+  renderMain();
+}
+function cupAct(a, b) {
+  const id = b.dataset.id,
+    x = cupX(b.dataset.r);
+  if (a === 'cpNew') return cupForm();
+  if (a === 'cpKind') {
+    if (Object.hasOwn(CK, id)) V.ck = id;
+    return cupForm();
+  }
+  const c = x && cupGet(x, id);
+  if (!c || !me) return;
+  const e = entOf(x, c, me);
+  if (a === 'cpTake') return cupTake(x, c);
+  if (!cupOn(c)) {
+    toast('この大会は終わりました');
+    return renderMain();
+  }
+  const f = (t, h) =>
+    pop(t, `<form id="cpDo" data-k="${c.k}" data-r="${esc(x.info.code)}" data-id="${esc(id)}">${h}</form>`, 'cup');
+  if (a === 'cpStart') {
+    if (!e?.on) cupPut(x, c, { on: Date.now() });
+    toast('プレイ開始！終わったら「終了」を押してね。アプリは閉じても大丈夫です');
+    renderMain();
+  } else if (a === 'cpEnd') {
+    toast(`${mins(playEnd(x, c))} 記録しました`);
+    renderMain();
+  } else if (a === 'cpLuck') {
+    if (e?.d === dayKey()) return;
+    const n = 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 100);
+    cupPut(x, c, { v: (+e?.v || 0) + n, d: dayKey(), l: n });
+    beep(784, n > 80 ? 4 : 2);
+    if (n > 80) playFx('fx_star');
+    toast(`${n} が出た！`);
+    renderMain();
+  } else if (a === 'cpGive')
+    f(
+      '募金する',
+      `<p style="margin-top:0">持っているpt：<b>${G().bal}</b></p><label class="fl2">いくら入れる？<input id="cpV" type="number" inputmode="numeric" min="1" max="${Math.min(3000, G().bal)}" required value="${Math.min(50, G().bal)}"></label><p class="mute">終わったら、たまったptを募金の順位で分けて全員に配ります。1位がいちばん多くもらえます。順位が低いと、入れたより少なくなることもあります。途中で取り戻すことはできません。</p><button class="go wide">募金する</button>`,
+    );
+  else if (a === 'cpNum')
+    f(
+      '記録を入れる',
+      `<p style="margin-top:0"><b>${esc(cupName(c))}</b>${e ? `・いまの記録 ${esc(cupVal(c, e.v))}` : ''}</p><label class="fl2">記録${c.u ? `（${esc(str(c.u, 6))}）` : ''}<input id="cpV" type="number" inputmode="decimal" step="any" min="0" max="999999999" required></label><p class="mute">正直に入れてね。スクショをチャットに送ると、みんなに見せられます。</p><button class="go wide">記録する</button>`,
+    );
+  else if (a === 'cpVote')
+    f(
+      '投票する',
+      `<p style="margin-top:0"><b>${esc(cupName(c))}</b></p>${
+        Object.keys(x.D.people)
+          .filter(u => u !== me && !isBan(x, u))
+          .map(
+            u =>
+              `<label class="row vt"><input type="radio" name="cpV" value="${esc(u)}" ${e?.to === u ? 'checked' : ''} required>${ava(u)}<b>${esc(nameOf(u))}</b></label>`,
+          )
+          .join('') || '<p>まだほかのメンバーがいません。</p>'
+      }<p class="mute">だれがだれに入れたかは表示しません。終わるまで変えられます。</p><button class="go wide">投票する</button>`,
+    );
+  else if (a === 'cpDel') put('cups', { id, by: c.by, at: c.at, deleted: true }, x);
+}
+document.addEventListener('submit', ev => {
+  const f = ev.target;
+  if (f.id !== 'cpForm' && f.id !== 'cpDo') return;
+  ev.preventDefault();
+  if (f.id === 'cpForm') return cupStart();
+  const x = cupX(f.dataset.r),
+    c = x && cupGet(x, f.dataset.id),
+    g = G();
+  popX();
+  if (!c || !me) return;
+  if (!cupOn(c)) return toast('この大会は終わりました');
+  const e = entOf(x, c, me);
+  if (c.k === 'bokin') {
+    const n = Math.floor(+f.querySelector('#cpV').value);
+    if (!(n > 0) || n > 3000) return;
+    if (n > g.bal) return toast(`あと${n - g.bal}pt 足りません`);
+    g.bal -= n;
+    saveP();
+    cupPut(x, c, { v: (+e?.v || 0) + n });
+    toast(`${n}pt 募金しました。ありがとう！`);
+    renderSide();
+  } else if (c.k === 'num') {
+    const n = Math.round(+f.querySelector('#cpV').value * 1000) / 1000;
+    if (!Number.isFinite(n) || n < 0 || n > 999999999) return;
+    cupPut(x, c, { v: n });
+    toast('記録しました');
+  } else if (c.k === 'vote') {
+    const u = f.querySelector('[name=cpV]:checked')?.value;
+    if (!u || u === me) return;
+    cupPut(x, c, { to: u });
+    toast('投票しました');
+  }
+  renderMain();
+});
 
 /* ---------- the pet everyone in a hangout raises ----------
    Each member keeps a running count of what they gave; growth is the sum, so nothing has to be decided centrally. */
@@ -13098,6 +13889,8 @@ function mergeBag(o, a, b) {
   o.sh = { ...a.sh };
   for (const k in b.sh || {}) if (!((o.sh[k]?.u || 0) >= (b.sh[k].u || 0))) o.sh[k] = b.sh[k];
   o.ord = { ...b.ord, ...a.ord };
+  o.tk = { ...a.tk };
+  for (const k in b.tk || {}) if (!o.tk[k] || (b.tk[k].u && !o.tk[k].u)) o.tk[k] = b.tk[k];
 }
 const once = k => {
   const g = G();
@@ -13148,20 +13941,20 @@ const seenAt = new Map(),
 /* another device of the same person may be busy with it already */
 const myTurn = (key, dv) => {
   const t = seenAt.get(key) || (seenAt.set(key, Date.now()), Date.now());
-  return Date.now() - t > (dv === myDv() ? 1000 : 45e3);
+  return Date.now() - t > (dv === myDv() ? -1 : 45e3);
 };
 function answer(x, o, l, ok, why) {
   put('buys', { id: 'a_' + o.id, by: me, at: Date.now(), ok: ok ? 1 : 0, ...(why ? { why } : {}) }, x);
   if (ok) {
-    const left = l.left === null ? null : l.left - 1;
-    put('shop', { ...l, left, sold: (+l.sold || 0) + 1 }, x);
+    const left = l.left === null ? null : Math.max(0, l.left - 1);
+    if (listOk(l)) put('shop', { ...l, left, sold: (+l.sold || 0) + 1 }, x);
     const g = G();
     if (once('ss' + o.id)) g.bal += o.pt;
     if (l.k && g.sh?.[l.id]) g.sh[l.id] = { ...g.sh[l.id], n: left, u: Date.now() };
     saveP();
     beep(784, 3);
-    toast(`${nameOf(o.by)} が「${wareName(l)}」を買いました。+${o.pt}pt`);
-    stallNote(x, o.by, `「${wareName(l)}」が届きました`);
+    toast(`${nameOf(o.by)} が「${l.deleted ? str(o.n, 60) : wareName(l)}」を買いました。+${o.pt}pt`);
+    if (!o.done) stallNote(x, o.by, `「${wareName(l)}」が届きました`);
     renderSide();
   }
 }
@@ -13170,6 +13963,14 @@ function sellTick(x) {
     if (o.to !== me || x.D.buys['a_' + o.id]) continue;
     const l = x.D.shop[o.l];
     if (!myTurn('o' + o.id, l?.dv)) continue;
+    if (o.self && !o.x) {
+      // taken while we were away: the goods are gone already, so only the points and the stock are left to settle
+      if (o.done && l) {
+        answer(x, o, l, true);
+        return;
+      }
+      if (Date.now() - (+o.sat || 0) < 60e3) continue;
+    }
     if (!l || (l.f && !SF[l.id]) || (l.k && !l.deleted && !G().sh?.[l.id])) continue; // the file is on another device
     const why =
       !listOk(l) || l.by !== me
@@ -13196,17 +13997,41 @@ const WHY = {
   price: '値段が変わっていました',
   sold: '売り切れでした',
 };
+/* --- nobody at the stall: the buyer's app serves itself ---
+   Items need no handing over, and small files wait in storage. Orders placed in the same moment are ranked by time, so the last
+   piece goes to one person; buyers who cannot reach each other at all might still both get it, which friends will survive. */
+const canSelf = l => listOk(l) && (!!l.k || (typeof l.f?.dk === 'string' && Date.now() - (+l.f.da || 0) < 29 * DAY));
+const selfOrders = (x, l) =>
+  orders(x)
+    .filter(o => o.l === l.id && o.self && !o.x && !answerTo(x, o))
+    .sort((a, b) => a.sat - b.sat || (a.id < b.id ? -1 : 1));
+const leftOf = (x, l) => (l.left === null ? null : Math.max(0, l.left - selfOrders(x, l).length));
+function selfTick(x, o) {
+  if (o.done || o.x) return;
+  const l = x.D.shop[o.l],
+    age = Date.now() - (+o.sat || o.at);
+  if (!o.self) {
+    // the seller seemed to be there but gives no answer
+    if (canSelf(l) && (!x.online.has(o.to) || age > 20e3)) put('buys', { ...o, self: 1, sat: Date.now() }, x);
+    return;
+  }
+  if (age < 4000) return;
+  const i = selfOrders(x, l || { id: o.l }).findIndex(e => e.id === o.id),
+    ok = canSelf(l) && l.pt === o.pt && (l.left === null || (i >= 0 && i < l.left));
+  put('buys', { ...o, ...(ok ? { done: 1 } : { x: 1 }) }, x);
+}
 function buyTick(x) {
   const g = G();
   for (const o of orders(x)) {
     if (o.by !== me || g.gf?.['sb' + o.id]) continue;
     const a = answerTo(x, o),
       over = !a && Date.now() - o.at > ORDER_END;
-    if ((!a && !over) || !myTurn('b' + o.id, o.dv)) continue;
+    if (!a && !over && o.dv === myDv()) selfTick(x, o);
+    if ((!a && !over && !o.done && !(o.self && o.x)) || !myTurn('b' + o.id, o.dv)) continue;
     once('sb' + o.id);
     const l = x.D.shop[o.l],
       n = str(o.n, 100);
-    if (a?.ok) {
+    if (a?.ok || o.done) {
       const k = realItem(o.k) ? o.k : l && !l.deleted && realItem(l.k) ? l.k : '';
       if (k && !FX[k] && has(k)) {
         const b = Math.round(o.pt / 2);
@@ -13220,7 +14045,9 @@ function buyTick(x) {
       beep(784, 4);
     } else {
       g.bal += o.pt;
-      toast(`「${n}」は買えませんでした（${over ? '返事がありませんでした' : WHY[a.why] || WHY.end}）。${o.pt}pt 戻りました`);
+      toast(
+        `「${n}」は買えませんでした（${o.self && o.x ? WHY.sold : over ? '返事がありませんでした' : WHY[a?.why] || WHY.end}）。${o.pt}pt 戻りました`,
+      );
     }
     saveP();
     renderSide();
@@ -13273,7 +14100,7 @@ setInterval(() => {
 /* --- bought files: only the seller has them, and hands them only to someone whose order was accepted --- */
 const boughtFiles = x =>
   orders(x)
-    .filter(o => o.by === me && o.f && answerTo(x, o)?.ok)
+    .filter(o => o.by === me && o.f && (answerTo(x, o)?.ok || o.done))
     .sort((a, b) => b.at - a.at);
 /* A file travels in pieces that the buyer asks for one after another. Each is stored as it arrives, so even a very large file
    never sits in memory whole, and a broken connection goes on from the last piece. */
@@ -13320,6 +14147,7 @@ function fileTick(x) {
     if (F.urls[o.id]) continue;
     const g = GET.get(o.id);
     if (!g) lookWare(o);
+    else if (!g.busy && !g.full && wants(o) && o.f.dk && !g.i && Date.now() - (g.dep || 0) > 60e3) fetchDep(o, g);
     else if (!g.busy && !g.full && g.i < g.n && wants(o) && x.online.has(o.to) && Date.now() - g.at > 20e3) askPiece(x, o, g);
   }
 }
@@ -13332,7 +14160,7 @@ function partProg(md, pct) {
 }
 const progOf = id => {
   const g = GET.get(id);
-  return g ? Math.min(99, Math.floor(((g.i + g.pct) / g.n) * 100)) : 0;
+  return g ? Math.min(99, Math.floor((g.dp || (g.i + g.pct) / g.n) * 100)) : 0;
 };
 function drawProg(id) {
   const e = document.querySelector(`[data-ware="${id}"]`);
@@ -13342,7 +14170,8 @@ async function takePart(x, bytes, md, uid) {
   if (!fidOk(md.fid)) return;
   const o = x.D.buys[md.fid],
     g = GET.get(md.fid);
-  if (!o || !g || g.busy || o.by !== me || o.to !== uid || !answerTo(x, o)?.ok || !wants(o) || md.part !== g.i) return;
+  if (!o || !g || g.busy || o.by !== me || o.to !== uid || !(answerTo(x, o)?.ok || o.done) || !wants(o) || md.part !== g.i)
+    return;
   const need = g.i < g.n - 1 ? PIECE : wareSize(o) - PIECE * (g.n - 1);
   if (bytes.byteLength !== need) return;
   g.busy = true;
@@ -13382,11 +14211,90 @@ async function dropWare(o) {
   g.busy = false;
   if (V.view === 'stall') renderMain();
 }
+/* --- small files left in storage, sealed; the key travels with the listing, inside the hangout --- */
+const DEP_MAX = 20 * 1024 * 1024,
+  DEP_ALL = 60 * 1024 * 1024,
+  DEP_PART = 1900000,
+  DEP_LIFE = 30 * DAY;
+const DEP = lsGet('tamariba:dep') || {}; // listing -> {dk, n, at, size}: what this person has left there
+const saveDep = () => lsSet('tamariba:dep', DEP);
+async function putDep(id, blob) {
+  if (blob.size > DEP_MAX || Object.values(DEP).reduce((a, d) => a + (+d.size || 0), 0) + blob.size > DEP_ALL) return null;
+  const dk = rnd(24),
+    n = Math.ceil(blob.size / DEP_PART);
+  DEP[id] = { dk, n, at: Date.now(), size: blob.size };
+  saveDep();
+  try {
+    for (let i = 0; i < n; i++) {
+      const k = await bkKeys('ware:' + dk + ':' + i),
+        iv = crypto.getRandomValues(new Uint8Array(12)),
+        b = await blob.slice(i * DEP_PART, (i + 1) * DEP_PART).arrayBuffer(),
+        r = await bkCall('PUT', k, cat(iv, new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k.key, b))), true);
+      if (!r.ok) throw 0;
+    }
+    return { dk, dn: n, da: Date.now() };
+  } catch (e) {
+    dropDep(id);
+    return null;
+  }
+}
+async function dropDep(id) {
+  const d = DEP[id];
+  if (!d) return;
+  try {
+    for (let i = 0; i < d.n; i++) {
+      const r = await bkCall('DELETE', await bkKeys('ware:' + d.dk + ':' + i));
+      if (!r.ok && r.status !== 404) return; // tried again another day
+    }
+    delete DEP[id];
+    saveDep();
+  } catch (e) {}
+}
+async function fetchDep(o, g) {
+  const f = o.f;
+  g.dep = Date.now();
+  if (!Number.isInteger(f.dn) || f.dn < 1 || f.dn > 12 || typeof f.dk !== 'string') return;
+  g.busy = true;
+  const a = [];
+  try {
+    for (let i = 0; i < f.dn; i++) {
+      const k = await bkKeys('ware:' + f.dk.slice(0, 40) + ':' + i),
+        r = await bkCall('GET', k);
+      if (!r.ok) throw 0;
+      const b = new Uint8Array(await r.arrayBuffer());
+      a.push(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, k.key, b.slice(12)));
+      g.dp = (i + 1) / f.dn;
+      drawProg(o.id);
+    }
+    const b = new Blob(a, { type: str(f.type, 80) });
+    if (b.size !== wareSize(o)) throw 0;
+    if (!wants(o)) return;
+    await idb.put(o.id, b);
+    gotWare(o.id, b);
+    toast(`「${str(f.name, 60)}」を受け取りました`);
+  } catch (e) {
+    // gone or out of reach: the seller's own device is asked when it is there
+  } finally {
+    g.busy = false;
+    g.dp = 0;
+    if (V.view === 'stall') renderMain();
+  }
+}
+/* emptied three days after the last sale, or after a month */
+function tidyDep() {
+  for (const id in DEP) {
+    let l = null;
+    for (const x of S.values()) l = l || x.D.shop[id];
+    if (Date.now() - DEP[id].at > DEP_LIFE || (l && (l.deleted || l.left === 0) && Date.now() - (+l.u || 0) > 3 * DAY))
+      dropDep(id);
+  }
+}
+setTimeout(tidyDep, 40e3);
 const HELD = new Map(); // the seller's files, opened once
 async function giveWare(s, d, c) {
   if (!idOk(d.ord)) return;
   const o = s.D.buys[d.ord];
-  if (!o || o.by !== c.userId || o.to !== me || !fidOk(o.id) || !answerTo(s, o)?.ok) return;
+  if (!o || o.by !== c.userId || o.to !== me || !fidOk(o.id) || !(answerTo(s, o)?.ok || o.done)) return;
   const fid = SF[o.l];
   if (!fidOk(fid)) return;
   try {
@@ -13443,7 +14351,7 @@ function okStall(s, uid, col, it) {
 
 /* a copy passed on by somebody else never replaces what this device knows about its own stall and answers */
 const minePast = (x, col, it) =>
-  (col === 'shop' || col === 'buys') && !!it && it.by === me && !!x.D[col][it.id] && !(col === 'shop' && it.deleted);
+  ['shop', 'buys', 'cups'].includes(col) && !!it && it.by === me && !!x.D[col][it.id] && !(col !== 'buys' && it.deleted);
 
 /* --- screens --- */
 const pic = l =>
@@ -13451,7 +14359,8 @@ const pic = l =>
     ? thumb(l.k)
     : `<span class="wext">${esc((str(l.f.name, 100).split('.').pop() || '').slice(0, 5).toUpperCase() || 'FILE')}</span>`;
 const leftTxt = l => (l.left === null ? '数に限りなし' : l.left ? `のこり ${l.left}` : '売り切れ');
-function wareCard(l) {
+function wareCard(l0) {
+  const l = { ...l0, left: leftOf(X, l0) };
   const mine = l.by === me,
     od = !mine && myOrder(X, l.id),
     out = l.left === 0;
@@ -13459,12 +14368,12 @@ function wareCard(l) {
   if (mine)
     foot = `<span class="mute">売れた数 ${+l.sold || 0}</span><button data-act="stEdit" data-id="${esc(l.id)}">値段・在庫</button><button class="x" data-act="stEnd" data-id="${esc(l.id)}">売るのをやめる</button>`;
   else if (od)
-    foot = `<span class="mute">${od.x ? '取り消し中…' : isOn(l.by) ? '注文中…' : '注文済み。お店の人がアプリを開くと届きます'}</span>${od.x ? '' : `<button data-act="stUndo" data-id="${esc(od.id)}">取り消す</button>`}`;
+    foot = `<span class="mute">${od.x ? '取り消し中…' : isOn(l.by) || canSelf(l) ? '受け取っています…' : '注文済み。お店の人がアプリを開くと届きます'}</span>${od.x || od.self ? '' : `<button data-act="stUndo" data-id="${esc(od.id)}">取り消す</button>`}`;
   else if (l.f && boughtFiles(X).some(o => o.l === l.id)) foot = '<span class="mute">買いました。下から保存できます</span>';
   else if (l.k && !FX[l.k] && has(l.k)) foot = `<span class="mute">持っています（${l.pt}pt）</span>`;
   else
     foot = `<button class="${!out && G().bal >= l.pt ? 'go' : ''}" data-act="stBuy" data-id="${esc(l.id)}" ${out ? 'disabled' : ''}>${out ? '売り切れ' : l.pt + 'pt で買う'}</button>`;
-  return `<div class="it ${out ? 'sold' : ''}"><div class="pic">${pic(l)}</div><b style="overflow-wrap:anywhere">${esc(wareName(l))}</b>${l.f ? `<span class="mute">ファイル・${fsize(+l.f.size || 0)}</span>` : ''}${l.note ? `<span class="wnote">${esc(str(l.note, 100))}</span>` : ''}<span class="mute">${mine ? `<b>${l.pt}pt</b>` : esc(nameOf(l.by)) + ' のお店'}・${leftTxt(l)}</span>${foot}${!mine && isAdm(X) ? `<button class="x" data-act="stEnd" data-id="${esc(l.id)}">取り下げる（管理者）</button>` : ''}</div>`;
+  return `<div class="it ${out ? 'sold' : ''}"><div class="pic">${pic(l)}</div><b style="overflow-wrap:anywhere">${esc(wareName(l))}</b>${l.f ? `<span class="mute">ファイル・${fsize(+l.f.size || 0)}</span>` : ''}${l.note ? `<span class="wnote">${esc(str(l.note, 100))}</span>` : ''}<span class="mute">${mine ? `<b>${l.pt}pt</b>` : esc(nameOf(l.by)) + ' のお店'}・${leftTxt(l)}</span>${canSelf(l) ? '<span class="cd">いつでも受け取れる</span>' : l.f && !mine && !isOn(l.by) ? '<span class="mute">お店の人がいるときに届きます</span>' : ''}${mine && l.f && !l.f.dk && +l.f.size <= DEP_MAX && SF[l.id] ? `<button data-act="stDep" data-id="${esc(l.id)}">いない間も渡せるようにする</button>` : ''}${foot}${!mine && isAdm(X) ? `<button class="x" data-act="stEnd" data-id="${esc(l.id)}">取り下げる（管理者）</button>` : ''}</div>`;
 }
 function stallHTML() {
   const w = wares(X),
@@ -13493,7 +14402,7 @@ const wareState = o => {
   if (!wants(o) || g?.full)
     return `<button class="go" data-act="stGet" data-id="${esc(o.id)}">受け取る（${fsize(wareSize(o))}）</button>`;
   const p = `<b data-ware="${esc(o.id)}">${progOf(o.id)}%</b>`;
-  return `<span class="mute">${X.online.has(o.to) ? '受け取り中 ' + p : `${p}・${esc(nameOf(o.to))} がオンラインのときに続きが届きます`}</span><button class="x" data-act="stDrop" data-id="${esc(o.id)}">やめる</button>`;
+  return `<span class="mute">${X.online.has(o.to) || g.busy ? '受け取り中 ' + p : `${p}・${esc(nameOf(o.to))} がオンラインのときに続きが届きます`}</span><button class="x" data-act="stDrop" data-id="${esc(o.id)}">やめる</button>`;
 };
 function stallForm() {
   const g = G(),
@@ -13516,9 +14425,9 @@ function stallForm() {
     <label class="fl2">ひとこと（なくてもOK）<input id="stNote" maxlength="100" autocomplete="off"></label>
     <div class="row"><label class="fl2" style="flex:1 1 120px">値段（pt）<input id="stPt" type="number" inputmode="numeric" min="1" max="${PTMAX}" required value="50"></label>
     <label class="fl2" style="flex:1 1 120px">在庫<input id="stN" type="number" inputmode="numeric" min="1" max="999" required value="1"></label></div>
-    ${V.stF ? '<label class="belc" style="margin:0 0 12px"><input type="checkbox" id="stInf"> 数に限りなし</label>' : '<p class="mute" id="stHint" style="margin-top:0"></p>'}
+    ${V.stF ? '<label class="belc" style="margin:0 0 12px"><input type="checkbox" id="stInf"> 数に限りなし</label><label class="belc" style="margin:0 0 12px"><input type="checkbox" id="stDep" checked> 自分がいない間も渡せるようにする（20MBまで）</label>' : '<p class="mute" id="stHint" style="margin-top:0"></p>'}
     <button class="go wide">この内容で売る</button>
-    <p class="mute" style="margin-bottom:0">${V.stF ? 'ファイルは、買った人にだけ送られます。買う前の人には、名前と大きさだけ見えます。受け渡しには、あなたがこの機種でアプリを開いている必要があります。大きいファイルは時間がかかりますが、途中で切れても続きから送れます。' : '売っている間は、持ち物から外れます。やめると戻ってきます。'}</p></form>`,
+    <p class="mute" style="margin-bottom:0">${V.stF ? 'ファイルは、買った人にだけ送られます。買う前の人には、名前と大きさだけ見えます。20MBまでなら、暗号化して30日間あずけておけます。それより大きいと、渡すときにあなたがこの機種でアプリを開いている必要があります（途中で切れても続きから送れます）。' : '売っている間は、持ち物から外れます。やめると戻ってきます。'}</p></form>`,
     'stall',
   );
   stallPick();
@@ -13584,9 +14493,15 @@ async function openStall() {
     } catch (err) {
       return toast('ファイルを保存できませんでした');
     }
+    let dep = null;
+    if ($('#stDep')?.checked && file.size <= DEP_MAX) {
+      toast('あずけています…');
+      dep = await putDep(id, file);
+      if (!dep) setTimeout(() => toast('あずけられなかったので、あなたがアプリを開いている間だけ渡せます'), 2700);
+    }
     SF[id] = fid;
     lsSet('tamariba:sf', SF);
-    l = { ...base, left: n, f: { name: str(file.name, 100), size: file.size, type: str(file.type, 80) } };
+    l = { ...base, left: n, f: { name: str(file.name, 100), size: file.size, type: str(file.type, 80), ...(dep || {}) } };
   } else {
     const k = $('#stItem')?.value;
     if (!realItem(k) || !has(k)) return toast('そのアイテムは持っていません');
@@ -13635,6 +14550,23 @@ function editStall(id) {
 function stallAct(a, id) {
   const l = id && X.D.shop?.[id],
     g = G();
+  if (a === 'stDep') {
+    if (stBusy || !listOk(l) || l.by !== me || !SF[id]) return;
+    stBusy = true;
+    toast('あずけています…');
+    const x = X;
+    idb
+      .get(SF[id])
+      .then(b => b && putDep(id, b))
+      .then(d => {
+        const n = x.D.shop[id];
+        if (d && listOk(n)) put('shop', { ...n, f: { ...n.f, ...d } }, x);
+        toast(d ? 'これで、いない間も渡せます' : 'あずけられませんでした');
+      })
+      .catch(() => toast('あずけられませんでした'))
+      .finally(() => (stBusy = false));
+    return;
+  }
   if (a === 'stNew') {
     V.stF = false;
     stallForm();
@@ -13655,7 +14587,7 @@ function stallAct(a, id) {
     if (g.bal < l.pt) return toast(`あと${l.pt - g.bal}pt 足りません`);
     pop(
       '買う',
-      `<p style="margin-top:0"><b>${esc(wareName(l))}</b> を <b>${l.pt}pt</b> で買いますか？</p>${l.f && +l.f.size > FLIM ? `<p class="mute">大きいファイルです（${fsize(+l.f.size)}）。受け取り終わるまで、2人ともアプリを開いておいてください。Wi-Fiがおすすめです。</p>` : ''}<p class="mute">買ったあとの残り ${g.bal - l.pt}pt${isOn(l.by) ? '' : '。お店の人はいまオフラインです。アプリを開いたときに届きます。3日以内に返事がなければ、ptは戻ります'}</p><button class="go wide" data-act="stBuyOk" data-id="${esc(id)}" data-pt="${l.pt}">買う</button>`,
+      `<p style="margin-top:0"><b>${esc(wareName(l))}</b> を <b>${l.pt}pt</b> で買いますか？</p>${l.f && +l.f.size > FLIM ? `<p class="mute">大きいファイルです（${fsize(+l.f.size)}）。受け取り終わるまで、2人ともアプリを開いておいてください。Wi-Fiがおすすめです。</p>` : ''}<p class="mute">買ったあとの残り ${g.bal - l.pt}pt${isOn(l.by) || canSelf(l) ? '' : '。お店の人はいまオフラインです。アプリを開いたときに届きます。3日以内に返事がなければ、ptは戻ります'}</p><button class="go wide" data-act="stBuyOk" data-id="${esc(id)}" data-pt="${l.pt}">買う</button>`,
       'stall',
     );
   } else if (a === 'stGet' || a === 'stDrop') {
@@ -13678,15 +14610,25 @@ function stallAct(a, id) {
     }
   }
 }
-function stallBuy(id, pt) {
+async function stallBuy(id, pt) {
+  const x0 = X;
+  if (!x0.online.has(x0.D.shop[id]?.by) && !stBusy) {
+    // the seller may have changed something since: look into the letter box first
+    stBusy = true;
+    await cloudGet(x0, true).catch(() => {});
+    stBusy = false;
+    if (X !== x0) return;
+  }
   const l = X.D.shop[id],
     g = G();
   popX();
-  if (!me || !listOk(l) || l.by === me || l.left === 0 || myOrder(X, id)) return;
+  if (!me || !listOk(l) || l.by === me || myOrder(X, id)) return;
+  if (leftOf(X, l) === 0) return toast('売り切れました');
   if (l.pt !== pt) return toast('値段が変わりました。もう一度見てください');
   if (g.bal < l.pt) return toast(`あと${l.pt - g.bal}pt 足りません`);
   if (l.k && !FX[l.k] && has(l.k)) return;
   const o = {
+    ...(canSelf(l) && !X.online.has(l.by) ? { self: 1, sat: Date.now() } : {}),
     id: nid(),
     by: me,
     to: l.by,
@@ -13701,8 +14643,8 @@ function stallBuy(id, pt) {
   (g.ord = g.ord || {})[o.id] = { r: X.info.code, pt, at: o.at, dv: o.dv };
   saveP();
   put('buys', o);
-  stallNote(X, l.by, `「${wareName(l)}」が売れました。アプリを開くと渡せます`);
-  toast('注文しました');
+  stallNote(X, l.by, `「${wareName(l)}」が売れました。アプリを開くと${canSelf(l) ? 'ptが入ります' : '渡せます'}`);
+  toast(canSelf(l) ? '受け取っています…' : '注文しました');
 }
 
 /* ---------- monthly memories ---------- */
@@ -13726,6 +14668,7 @@ setInterval(() => {
   const o = inCallUsers().filter(u => u !== me);
   if (!o.length) return;
   moAdd('call');
+  cupCall();
   for (const u of o) moAdd('w_' + u);
   saveP();
   if (!C.srv.pair) petGive(C.srv, 1);
@@ -13819,7 +14762,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.23-9i';
+const APP_VER = '2026.12.23-9j';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -14487,11 +15430,20 @@ document.addEventListener('click', async e => {
     }
   } else if (a === 'screen') toggleScreen();
   else if (a === 'pip') openPip();
+  else if (a === 'appDM') open(HOME, 'app');
+  else if (a === 'mailOpen') mailOpen(id);
+  else if (a === 'mailGet') mailGet(id);
+  else if (a === 'tkAsk') tkAsk(id);
+  else if (a === 'tkOk') tkUse(id);
+  else if (a === 'tkShop') {
+    popX();
+    open(FUN, 'shop');
+  } else if (/^cp(New|Kind|Take|Start|End|Luck|Give|Num|Vote|Del)$/.test(a)) cupAct(a, b);
   else if (a === 'stKind') {
     V.stF = !!b.dataset.v;
     stallForm();
   } else if (a === 'stBuyOk') stallBuy(id, +b.dataset.pt);
-  else if (/^st(New|Edit|End|EndOk|Buy|Undo|Get|Drop)$/.test(a)) stallAct(a, id);
+  else if (/^st(New|Edit|End|EndOk|Buy|Undo|Get|Drop|Dep)$/.test(a)) stallAct(a, id);
   else if (a === 'bellPop') bellPop();
   else if (a === 'bellGo') bellGo(b.dataset.v === '1');
   else if (a === 'bellStop') bellStop('止めました');

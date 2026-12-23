@@ -24,7 +24,9 @@ function renderSw(dn) {
 }
 function renderRail() {
   const dn =
-    [...DM.values()].filter(x => !P.block.includes(x.uid)).reduce((n, x) => n + totalUn(x), 0) + Object.keys(P.reqs).length;
+    [...DM.values()].filter(x => !P.block.includes(x.uid)).reduce((n, x) => n + totalUn(x), 0) +
+    Object.keys(P.reqs).length +
+    mailN();
   $('#rail').innerHTML =
     `<button class="rl dm ${X?.dm && !X.fun ? 'on' : ''}" data-act="dmHome" title="友達とDM" aria-label="友達とDM${dn ? '、未読' + dn : ''}">DM${badge(dn)}</button><hr>
   ${[...S.values()]
@@ -62,7 +64,7 @@ function renderDMSide() {
   $('#side').innerHTML = `<div class="srv">友達とDM</div>
   <button class="nav ${X.home ? 'on' : ''}" data-act="frHome"><span class="h">＋</span>友達を追加・自分の番号${badge(Object.keys(P.reqs).length)}</button>
   ${staBtn()}<div class="sec"><span>ダイレクトメッセージ</span></div>
-  ${xs.map(x => `<button class="nav ${X === x ? 'on' : ''}" data-act="dm" data-id="${esc(x.uid)}" style="min-height:46px">${ava(x.uid, isOn(x.uid))}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nmH(x.uid, x)}${bdTag(x.uid)}</span>${staTag(x.uid)}${isMu(x, 'dm') ? '<span class="h" title="通知オフ">通知オフ</span>' : ''}${P.block.includes(x.uid) ? '<span class="h" style="margin-inline-start:auto">ブロック中</span>' : badge(totalUn(x))}</button>`).join('') || '<p style="font-size:14px;color:#d8c4d4;padding:0 8px">まだDMはありません。</p>'}
+  ${appNav()}${xs.map(x => `<button class="nav ${X === x ? 'on' : ''}" data-act="dm" data-id="${esc(x.uid)}" style="min-height:46px">${ava(x.uid, isOn(x.uid))}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${nmH(x.uid, x)}${bdTag(x.uid)}</span>${staTag(x.uid)}${isMu(x, 'dm') ? '<span class="h" title="通知オフ">通知オフ</span>' : ''}${P.block.includes(x.uid) ? '<span class="h" style="margin-inline-start:auto">ブロック中</span>' : badge(totalUn(x))}</button>`).join('') || '<p style="font-size:14px;color:#d8c4d4;padding:0 8px">まだDMはありません。</p>'}
   ${ppl.length ? `<div class="sec"><span>DMを始める</span></div>` + ppl.map(id => `<button class="nav" data-act="dm" data-id="${esc(id)}" style="min-height:46px">${ava(id, isOn(id))}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(nameOf(id))}</span></button>`).join('') : xs.length ? '' : '<p style="font-size:14px;color:#d8c4d4;padding:0 8px">友達になるか、同じたまり場に入ると、ここに出ます。</p>'}${inbar()}`;
 }
 function renderSide() {
@@ -98,7 +100,7 @@ function renderSide() {
   <button class="nav ${V.view === 'plans' ? 'on' : ''}" data-go="plans"><span class="h">◷</span>遊ぶ約束${up ? `<span class="badge" style="background:var(--sun);color:var(--band)">${up}</span>` : ''}</button>
   <button class="nav ${V.view === 'play' ? 'on' : ''}" data-go="play"><span class="h">⚂</span>サイコロ・くじ・投票</button>
   <button class="nav ${V.view === 'pet' ? 'on' : ''}" data-go="pet"><span class="h">♥</span>みんなのペット</button>
-  <button class="nav ${V.view === 'stall' ? 'on' : ''}" data-go="stall"><span class="h">¥</span>みんなのお店${wares(X).filter(l => l.by !== me && l.left !== 0).length ? `<span class="badge" style="background:var(--sun);color:var(--band)">${wares(X).filter(l => l.by !== me && l.left !== 0).length}</span>` : ''}</button>
+  <button class="nav ${V.view === 'stall' ? 'on' : ''}" data-go="stall"><span class="h">¥</span>みんなのお店${wares(X).filter(l => l.by !== me && leftOf(X, l) !== 0).length ? `<span class="badge" style="background:var(--sun);color:var(--band)">${wares(X).filter(l => l.by !== me && leftOf(X, l) !== 0).length}</span>` : ''}</button>
   <button class="nav ${V.view === 'rank' ? 'on' : ''}" data-go="rank"><span class="h">★</span>称号ランキング</button>
   <button class="nav ${V.view === 'set' ? 'on' : ''}" data-go="set"><span class="h">⚙</span>たまり場の設定</button>
   <div class="sec"><span>メンバー ${ms.length}</span></div>

@@ -3526,3 +3526,86 @@ aside {
   font-weight: 800;
   font-size: 20px;
 }
+
+/* vouchers, letters from the app, cups */
+.tkc {
+  border-color: #e0a100;
+  background: light-dark(#fff7d6, #3a3010);
+}
+.it .tkb {
+  background: #ffe27a;
+  color: #2a1730;
+  font-weight: 800;
+}
+.appa {
+  overflow: hidden;
+  background: #2a1730;
+}
+.appa img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.appc {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  height: auto;
+  text-align: start;
+  border-color: var(--acc);
+}
+.appc small {
+  display: block;
+  color: var(--mute);
+}
+.gbox2 {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  height: auto;
+  margin-top: 14px;
+  padding: 16px;
+  background: transparent;
+  border: 3px dashed var(--acc);
+  border-radius: 16px;
+}
+.gbox2 svg {
+  width: 110px;
+  animation: bob 1.2s steps(12) infinite;
+}
+.cup .cr {
+  margin-top: 12px;
+  border-top: 2px solid var(--line);
+}
+.cki {
+  color: var(--acc);
+}
+.ckl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vt {
+  padding: 8px 0;
+  flex-wrap: nowrap;
+}
+.vt input {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+}
+.end2 {
+  background: #2e9d52;
+  color: #fff;
+  font-weight: 800;
+}
+#toast {
+  pointer-events: none;
+}
+.it .pic > svg.tksv {
+  width: 100%;
+  height: auto;
+  max-height: 100px;
+}

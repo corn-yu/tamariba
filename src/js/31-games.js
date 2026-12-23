@@ -28,7 +28,8 @@ const SOLO = {
 };
 const MEDAL = ['銅', '銀', '金'],
   MPT = [10, 20, 40],
-  PRIZE = [100, 60, 40];
+  PRIZE = [500, 200, 100],
+  PRIZE2 = [100, 60, 40]; // for a second hangout in the same week
 const wkKey = (o = 0) => {
   const d = new Date(weekStart());
   d.setDate(d.getDate() + o * 7);

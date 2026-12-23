@@ -301,6 +301,7 @@ function submitScore(kind, sc) {
     out.push('自己ベスト！');
   }
   track('mg');
+  cupSolo(kind, sc);
   if (kind === cupOf(w)) {
     if (g.best?.w !== w || sc > g.best.s) {
       g.best = { w, g: kind, s: sc };
@@ -341,14 +342,24 @@ function frRows(w) {
   if (b?.w === w) o.push({ by: me, sc: b.s });
   return o.sort((a, b) => b.sc - a.sc);
 }
+/* the best place of the week gets the full prize; other hangouts add a smaller one */
 function lastPrizes() {
   const w = wkKey(-1),
+    g = G(),
     o = [];
   for (const s of S.values()) {
     const r = rows(s, w),
       i = r.findIndex(x => x.by === me);
-    if (r.length >= 2 && i >= 0 && i < 3)
-      o.push({ id: 'r' + s.info.code + w, t: `先週の大会 ${i + 1}位（${s.info.title}）`, pt: PRIZE[i] });
+    if (r.length >= 2 && i >= 0 && i < 3) o.push({ id: 'r' + s.info.code + w, i, t: `先週の大会 ${i + 1}位（${s.info.title}）` });
+  }
+  o.sort((a, b) => a.i - b.i);
+  let big = !g.gf?.['cupb' + w];
+  for (const q of o) {
+    q.first = q.i === 0;
+    q.big = big && !g.wk[q.id];
+    if (q.big) big = false;
+    q.pt = (q.big ? PRIZE : PRIZE2)[q.i];
+    q.w = w;
   }
   return o;
 }
@@ -372,10 +383,10 @@ function gamesHTML() {
       : '<p class="mute" style="padding:0 12px">まだ記録がありません。一番のりのチャンス！</p>';
   const pz = prizes().filter(q => !g.wk[q.id]);
   return `${golden() ? `<div class="card" style="background:var(--sun);color:#2a1730"><b>ゴールデンタイム開催中！</b> ${goldEnd()}まで、メッセージ・ミニゲーム・メダルのptが2倍です。</div>` : ''}
-  ${pz.length ? `<div class="card"><h3>ごほうび</h3>${pz.map(q => `<div class="gl"><b style="flex:1">${esc(q.t)}</b><button class="go" data-act="claim" data-id="w:${esc(q.id)}">${q.pt}pt 受け取る</button></div>`).join('')}</div>` : ''}
+  ${pz.length ? `<div class="card"><h3>ごほうび</h3>${pz.map(q => `<div class="gl"><b style="flex:1">${esc(q.t)}</b><button class="go" data-act="claim" data-id="w:${esc(q.id)}">${q.pt}pt${q.first && q.big ? '＋商品券' : ''} 受け取る</button></div>`).join('')}</div>` : ''}
   ${[...S.values()].map(raidCard).join('')}
   <div class="lead"><div style="font-size:14px">今週の大会（あと${d}日）</div><div class="lv" style="font-size:30px;margin:4px 0 8px">${SOLO[k].n}</div><p style="margin:0 0 12px">${SOLO[k].d}</p><button class="go" data-act="solo" data-id="${k}" style="min-height:52px;font-size:18px">挑戦する</button>
-   <div class="row" style="margin-top:14px;font-size:14px">${SOLO[k].m.map((n, i) => `<span class="md${i} mdl ${g.wk['md' + w + i] ? 'on' : ''}">${MEDAL[i]} ${n}点 +${MPT[i]}pt</span>`).join('')}</div><p style="font-size:13px;margin:10px 0 0">月曜に結果発表。2人以上が参加したたまり場では、上位3人に ${PRIZE.join('・')}pt。来週は「${SOLO[nk].n}」です。</p></div>
+   <div class="row" style="margin-top:14px;font-size:14px">${SOLO[k].m.map((n, i) => `<span class="md${i} mdl ${g.wk['md' + w + i] ? 'on' : ''}">${MEDAL[i]} ${n}点 +${MPT[i]}pt</span>`).join('')}</div><p style="font-size:13px;margin:10px 0 0">月曜に結果発表。2人以上が参加したたまり場では、上位3人に ${PRIZE.join('・')}pt。優勝した人には商品券も！来週は「${SOLO[nk].n}」です。</p></div>
   ${[...S.values()].map(s => `<div class="card" style="padding:12px 0 0"><h3 style="padding:0 12px">${esc(s.info.title)} のランキング</h3>${tbl(rows(s, w))}</div>`).join('')}
   ${P.friends.length ? `<div class="card" style="padding:12px 0 0"><h3 style="padding:0 12px">友達ランキング</h3>${tbl(frRows(w))}</div>` : ''}
   <div class="card"><h3>みんなで協力・対戦</h3><p class="mute" style="margin-top:0">募集する場所を選ぶと、チャットに参加ボタンが出ます。勝つと+10pt、参加で+3pt（1日10回まで）。</p>${Object.entries(

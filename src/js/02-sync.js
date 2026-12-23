@@ -83,6 +83,7 @@ function payload(x) {
     raid: d.raid,
     shop: d.shop,
     buys: d.buys,
+    cups: d.cups,
     games: d.games,
     people: d.people,
     subs: subsFor(x),
@@ -186,7 +187,7 @@ function refresh(x) {
     if (X.dm) {
       renderSide();
       dmStatus();
-      if (V.view === 'home' || (X.fun && V.view === 'games')) renderMain();
+      if (V.view === 'home' || (X.fun && ['games', 'cups'].includes(V.view))) renderMain();
     } else renderInbar();
   }
 }
