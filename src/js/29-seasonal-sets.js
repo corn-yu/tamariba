@@ -203,6 +203,7 @@ function seaGift() {
   if (a.length) {
     const i = a[crypto.getRandomValues(new Uint32Array(1))[0] % a.length];
     g.items[i] = 1;
+    touchIt(i);
     toast(`「${itemName(i)}」をもらった！`);
   } else {
     g.bal += 100;

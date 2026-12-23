@@ -3493,3 +3493,36 @@ aside {
 #msgs > .m {
   contain: layout style;
 }
+
+/* stalls */
+.it.sold .pic {
+  opacity: 0.4;
+}
+.wnote {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.abtn {
+  display: inline-grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: var(--acc);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+#stPic {
+  height: 108px;
+}
+.wext {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 100px;
+  border: 3px solid var(--line);
+  border-radius: 8px 26px 8px 8px;
+  font-weight: 800;
+  font-size: 20px;
+}

@@ -38,7 +38,7 @@ const BASE = [
   { id: 'boshu', name: 'ゲーム募集' },
   { id: 'meibamen', name: '名場面' },
 ];
-const COLS = ['meta', 'pet', 'pins', 'chans', 'msgs', 'plans', 'polls', 'reads', 'scores', 'raid'],
+const COLS = ['meta', 'pet', 'pins', 'chans', 'msgs', 'plans', 'polls', 'reads', 'scores', 'raid', 'shop', 'buys'],
   OWN = ['react', 'rsvp', 'done', 'votes'];
 const COLORS = ['#ff4f6d', '#ff8a3c', '#e0b400', '#3cb371', '#2bb0c8', '#5b7cff', '#a05bff', '#e05bb5'];
 
@@ -108,6 +108,8 @@ const blank = () => ({
   subs: {},
   scores: {},
   raid: {},
+  shop: {},
+  buys: {},
   chans: {},
   msgs: {},
   plans: {},
@@ -148,6 +150,9 @@ function loadD(k) {
   const d = Object.assign(blank(), lsGet(k) || {});
   if (!d.games || !Array.isArray(d.games.list)) d.games = { list: [], u: 0 };
   for (const i in d.scores) if (!(Date.parse(d.scores[i]?.w) > Date.now() - 25 * 864e5)) delete d.scores[i];
+  // finished sales are forgotten after a while
+  for (const c of ['shop', 'buys'])
+    for (const i in d[c]) if ((c === 'buys' || d[c][i]?.deleted) && !(d[c][i]?.at > Date.now() - 45 * 864e5)) delete d[c][i];
   for (const i in d.raid) if (!(Date.parse(d.raid[i]?.w) > Date.now() - 25 * 864e5)) delete d.raid[i];
   return d;
 }

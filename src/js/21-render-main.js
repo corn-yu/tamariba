@@ -404,6 +404,13 @@ function renderMain() {
     m.innerHTML = head('♥ みんなのペット') + `<div class="body">${petHTML()}</div>`;
     return;
   }
+  if (v === 'stall') {
+    const t = stallHTML();
+    if (m.__s !== t || !m.querySelector('#stall'))
+      m.innerHTML = head('¥ みんなのお店') + `<div class="body" id="stall">${t}</div>`;
+    m.__s = t;
+    return;
+  }
   if (v === 'rank') {
     const ids = members(),
       ss = ids.map(i => [i, stats(i)]).sort((a, b) => b[1].pts - a[1].pts);

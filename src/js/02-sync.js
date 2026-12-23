@@ -81,6 +81,8 @@ function payload(x) {
     polls: d.polls,
     scores: d.scores,
     raid: d.raid,
+    shop: d.shop,
+    buys: d.buys,
     games: d.games,
     people: d.people,
     subs: subsFor(x),
@@ -89,7 +91,9 @@ function payload(x) {
 function mergeAll(x, d) {
   if (!d || typeof d !== 'object') return;
   takeRelayed(x, d.subs);
-  for (const col of COLS) if (d[col] && typeof d[col] === 'object') for (const k in d[col]) mergeItem(x, col, d[col][k]);
+  for (const col of COLS)
+    if (d[col] && typeof d[col] === 'object')
+      for (const k in d[col]) if (!minePast(x, col, d[col][k])) mergeItem(x, col, d[col][k]);
   takeGames(x, d.games);
   if (d.people && typeof d.people === 'object')
     for (const k in d.people) {

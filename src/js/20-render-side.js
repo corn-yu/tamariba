@@ -98,6 +98,7 @@ function renderSide() {
   <button class="nav ${V.view === 'plans' ? 'on' : ''}" data-go="plans"><span class="h">◷</span>遊ぶ約束${up ? `<span class="badge" style="background:var(--sun);color:var(--band)">${up}</span>` : ''}</button>
   <button class="nav ${V.view === 'play' ? 'on' : ''}" data-go="play"><span class="h">⚂</span>サイコロ・くじ・投票</button>
   <button class="nav ${V.view === 'pet' ? 'on' : ''}" data-go="pet"><span class="h">♥</span>みんなのペット</button>
+  <button class="nav ${V.view === 'stall' ? 'on' : ''}" data-go="stall"><span class="h">¥</span>みんなのお店${wares(X).filter(l => l.by !== me && l.left !== 0).length ? `<span class="badge" style="background:var(--sun);color:var(--band)">${wares(X).filter(l => l.by !== me && l.left !== 0).length}</span>` : ''}</button>
   <button class="nav ${V.view === 'rank' ? 'on' : ''}" data-go="rank"><span class="h">★</span>称号ランキング</button>
   <button class="nav ${V.view === 'set' ? 'on' : ''}" data-go="set"><span class="h">⚙</span>たまり場の設定</button>
   <div class="sec"><span>メンバー ${ms.length}</span></div>

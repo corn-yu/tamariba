@@ -33,6 +33,7 @@ function haveFile(fid, blob) {
   if (!F.urls[fid]) F.urls[fid] = URL.createObjectURL(blob);
   delete F.prog[fid];
   renderChatList();
+  if (V.view === 'stall') renderMain();
 }
 function checkFile(m) {
   if (F.urls[m.fid] || F.checked.has(m.fid)) return;
@@ -89,6 +90,7 @@ function setupFiles(s) {
     haveFile(f, blob);
   });
   A.freq.onMessage((d, c) => {
+    if (d?.ord) return giveWare(s, d, c);
     if (!d || !fidOk(d.fid)) return;
     /* a DM file goes only to the person in that DM */ if (
       !hasFid(s, d.fid) &&

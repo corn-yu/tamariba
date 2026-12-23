@@ -174,6 +174,7 @@ function mergeG(a, b) {
   /* one-use effects are counted, the rest are simply owned */
   o.items = maxMap(a.items, b.items);
   for (const k in FX) if ((b.fxu || 0) > (a.fxu || 0)) o.items[k] = b.items?.[k] || 0;
+  mergeBag(o, a, b);
   o.fxu = Math.max(a.fxu || 0, b.fxu || 0);
   o.c = maxMap(a.c, b.c);
   o.ach = maxMap(a.ach, b.ach);

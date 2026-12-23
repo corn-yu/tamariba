@@ -169,6 +169,7 @@ function letGet(id) {
     t = `もう持っていたので、${b}pt を受け取った！`;
   } else {
     g.items[k] = 1;
+    touchIt(k);
     t = itemName(k) + ' を受け取った！';
   }
   saveP();
@@ -546,6 +547,7 @@ function buy(k) {
   g.bal -= c;
   g.items[k] = (g.items[k] || 0) + 1;
   if (FX[k]) g.fxu = Date.now();
+  touchIt(k);
   saveP();
   beep(660, 2);
   toast(itemName(k) + ' を手に入れた！');
@@ -570,6 +572,7 @@ function drawOne(min) {
     dup = has(k);
   if (dup) g.bal += RB[q];
   else g.items[k] = 1;
+  touchIt(k);
   return { k, q, dup };
 }
 function gacha(n) {
@@ -833,7 +836,7 @@ function funHTML(v) {
             .join('')}</div></div>`
         : ''
     }
-    <div class="card"><h3>きょうの品ぞろえ</h3><p class="mute" style="margin-top:0">毎日0時に入れかわります。ガチャでは全部の種類が出ます。友達に贈りたいときは、チャットの「手紙」からどうぞ。</p><div class="its">${shopToday()
+    <div class="card"><h3>きょうの品ぞろえ</h3><p class="mute" style="margin-top:0">毎日0時に入れかわります。ガチャでは全部の種類が出ます。友達に贈りたいときは、チャットの「手紙」からどうぞ。たまり場の「みんなのお店」では、友達と売り買いできます。</p><div class="its">${shopToday()
       .map(k => itemCard(k, buyBtn(k)))
       .join('')}</div></div>
     <div class="card"><h3>みんなの画面に出る演出（使い切り）</h3><div class="its">${Object.keys(FX)
