@@ -37,7 +37,8 @@ function fillTiles(w, doc, pip) {
       w.append(t);
     }
     const hasV = !!(s && s.getVideoTracks().some(x => x.readyState === 'live' && x.enabled !== false));
-    t.classList.toggle('novid', !hasV);
+    const [why, hide] = picNote(u, s);
+    t.classList.toggle('novid', !hasV || hide);
     t.classList.toggle('screen', u === 'me' && !!C.screen);
     t.classList.toggle('talk', !!C.talk[u]);
     const vd = t.querySelector('video');
@@ -59,7 +60,7 @@ function fillTiles(w, doc, pip) {
       nm +
       callTag(u) +
       (s
-        ? ''
+        ? why && '・' + why
         : C.srv?.room.getPeers()[u]?.direct === false && Date.now() - (C.wait[u] || Date.now()) > 12e3
           ? '・回線の相性でつながりません'
           : '・接続中…');
@@ -744,11 +745,7 @@ async function flipCam() {
     nt.enabled = on;
     C.camTrack = nt;
     if (!C.screen) {
-      l.removeTrack(old);
-      l.addTrack(nt);
-      altSwap(old, nt);
-      const target = callPeers();
-      if (target.length) await C.srv.room.replaceTrack(old, nt, { target }).catch(() => {});
+      await camPut(old, nt);
     }
   } finally {
     C.flip = false;

@@ -176,13 +176,13 @@ function moreMenu() {
       b = P.block.includes(X.uid);
     pop(
       esc(nameOf(X.uid)),
-      `${isOn(X.uid) && !b ? `<button class="wb" data-act="poke" data-id="${id}">つつく</button>` : ''}<button class="wb" data-act="pinList">ピン留めを見る</button><button class="wb" data-act="mute">${mu ? '通知をオンに戻す' : 'このDMの通知をオフにする'}</button>${FR.has(X.uid) ? `<button class="wb" data-act="unfriend" data-id="${id}">友達をやめる</button>` : `<button class="wb" data-act="frAsk" data-id="${id}">友達に追加</button>`}<button class="wb" data-act="block" data-id="${id}">${b ? 'ブロックを解除' : 'ブロックする'}</button>`,
+      `${isOn(X.uid) && !b ? `<button class="wb" data-act="poke" data-id="${id}">つつく</button>` : ''}<button class="wb srm" data-act="search">検索</button><button class="wb" data-act="pinList">ピン留めを見る</button><button class="wb" data-act="mute">${mu ? '通知をオンに戻す' : 'このDMの通知をオフにする'}</button>${FR.has(X.uid) ? `<button class="wb" data-act="unfriend" data-id="${id}">友達をやめる</button>` : `<button class="wb" data-act="frAsk" data-id="${id}">友達に追加</button>`}<button class="wb" data-act="block" data-id="${id}">${b ? 'ブロックを解除' : 'ブロックする'}</button>`,
       'more',
     );
   } else
     pop(
       '# ' + esc(chans().find(c => c.id === V.ch)?.name),
-      `<button class="wb" data-act="pinList">ピン留めを見る</button><button class="wb" data-act="mute">${mu ? '通知をオンに戻す' : 'このチャンネルの通知をオフにする'}</button>${canCh() ? `<button class="wb" data-act="delCh" data-id="${esc(V.ch)}">チャンネルを削除</button>` : ''}`,
+      `<button class="wb srm" data-act="search">検索</button><button class="wb" data-act="pinList">ピン留めを見る</button><button class="wb" data-act="mute">${mu ? '通知をオンに戻す' : 'このチャンネルの通知をオフにする'}</button>${canCh() ? `<button class="wb" data-act="delCh" data-id="${esc(V.ch)}">チャンネルを削除</button>` : ''}`,
       'more',
     );
 }

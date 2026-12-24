@@ -287,6 +287,7 @@ document.addEventListener('click', async e => {
     redrawVer();
     checkVer(true);
   } else if (a === 'update') doUpdate();
+  else if (a === 'reload') reloadApp();
   else if (a === 'updLater') $('#upd')?.remove();
   else if (a === 'frHome') open(HOME, 'home');
   else if (a === 'copyNum' || a === 'copyFr') {

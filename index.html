@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -3917,6 +3917,51 @@ aside .nm_lv45 {
   white-space: nowrap;
   text-align: start;
 }
+
+.top .rld {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  padding: 0 8px;
+}
+.rld svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rld.spin svg {
+  animation: rldspin 0.8s linear infinite;
+}
+@keyframes rldspin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* narrow phones: room for the name; searching moves into the menu */
+.srm {
+  display: none;
+}
+@media (max-width: 480px) {
+  .top {
+    gap: 4px;
+    padding: 10px;
+  }
+  .top h1 {
+    margin-left: 6px;
+  }
+  .top > [data-act='search'] {
+    display: none;
+  }
+  .srm {
+    display: block;
+  }
+}
 </style>
 </head>
 <body>
@@ -4956,6 +5001,9 @@ async function connect(s) {
       old = s.cv.get(c.peerId);
     s.cv.set(c.peerId, vc);
     if (vc && !old) clearWay(s);
+    s.cm = s.cm || new Map();
+    if (Number.isInteger(d.cm) && d.cm >= 0 && d.cm <= 4) s.cm.set(c.peerId, d.cm);
+    else s.cm.delete(c.peerId);
     s.lt = s.lt || new Set();
     if (d.lt) s.lt.add(c.peerId);
     else s.lt.delete(c.peerId);
@@ -4980,6 +5028,7 @@ async function connect(s) {
   room.onPeerJoin(c => sayCv(s, c.peerId), { replay: true });
   room.onPeerLeave(c => {
     s.cv.delete(c.peerId);
+    s.cm?.delete(c.peerId);
     if (C.srv === s) {
       altEnd(c.peerId);
       delete C.remotes[c.peerId];
@@ -5234,7 +5283,12 @@ const callPeers = () => callDevs().map(e => e[0]);
 const sayCv = (s, target, need) =>
   s.A.cv
     ?.send(
-      { vc: C.srv === s && C.local ? C.vc : null, ...(LITE ? { lt: 1 } : {}), ...(need ? { need: 1 } : {}) },
+      {
+        vc: C.srv === s && C.local ? C.vc : null,
+        ...(C.srv === s && C.local ? { cm: camSt() } : {}),
+        ...(LITE ? { lt: 1 } : {}),
+        ...(need ? { need: 1 } : {}),
+      },
       target ? { target } : undefined,
     )
     .catch(() => {});
@@ -5711,13 +5765,13 @@ function moreMenu() {
       b = P.block.includes(X.uid);
     pop(
       esc(nameOf(X.uid)),
-      `${isOn(X.uid) && !b ? `<button class="wb" data-act="poke" data-id="${id}">つつく</button>` : ''}<button class="wb" data-act="pinList">ピン留めを見る</button><button class="wb" data-act="mute">${mu ? '通知をオンに戻す' : 'このDMの通知をオフにする'}</button>${FR.has(X.uid) ? `<button class="wb" data-act="unfriend" data-id="${id}">友達をやめる</button>` : `<button class="wb" data-act="frAsk" data-id="${id}">友達に追加</button>`}<button class="wb" data-act="block" data-id="${id}">${b ? 'ブロックを解除' : 'ブロックする'}</button>`,
+      `${isOn(X.uid) && !b ? `<button class="wb" data-act="poke" data-id="${id}">つつく</button>` : ''}<button class="wb srm" data-act="search">検索</button><button class="wb" data-act="pinList">ピン留めを見る</button><button class="wb" data-act="mute">${mu ? '通知をオンに戻す' : 'このDMの通知をオフにする'}</button>${FR.has(X.uid) ? `<button class="wb" data-act="unfriend" data-id="${id}">友達をやめる</button>` : `<button class="wb" data-act="frAsk" data-id="${id}">友達に追加</button>`}<button class="wb" data-act="block" data-id="${id}">${b ? 'ブロックを解除' : 'ブロックする'}</button>`,
       'more',
     );
   } else
     pop(
       '# ' + esc(chans().find(c => c.id === V.ch)?.name),
-      `<button class="wb" data-act="pinList">ピン留めを見る</button><button class="wb" data-act="mute">${mu ? '通知をオンに戻す' : 'このチャンネルの通知をオフにする'}</button>${canCh() ? `<button class="wb" data-act="delCh" data-id="${esc(V.ch)}">チャンネルを削除</button>` : ''}`,
+      `<button class="wb srm" data-act="search">検索</button><button class="wb" data-act="pinList">ピン留めを見る</button><button class="wb" data-act="mute">${mu ? '通知をオンに戻す' : 'このチャンネルの通知をオフにする'}</button>${canCh() ? `<button class="wb" data-act="delCh" data-id="${esc(V.ch)}">チャンネルを削除</button>` : ''}`,
       'more',
     );
 }
@@ -8241,7 +8295,7 @@ function renderSide() {
 /* ---------- render: main ---------- */
 const HB = '<button class="x" data-act="search">検索</button><button class="x" data-act="more" aria-label="その他">⋯</button>';
 const head = (t, extra = '') =>
-  `<div class="top"><button id="menuBtn" data-act="menu" aria-label="メニュー">☰</button><h1>${t}</h1>${extra}</div>`;
+  `<div class="top"><button id="menuBtn" data-act="menu" aria-label="メニュー">☰</button><h1>${t}</h1>${extra}<button class="x rld" data-act="reload" title="読み込み直す" aria-label="読み込み直す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.5 3.5v4.6h-4.6"/></svg></button></div>`;
 function msgHTML(m, prev) {
   if (m.kind === 'system') return `<div class="sys">${esc(str(m.text, 300))}</div>`;
   const mine = m.by === me;
@@ -8783,7 +8837,8 @@ function fillTiles(w, doc, pip) {
       w.append(t);
     }
     const hasV = !!(s && s.getVideoTracks().some(x => x.readyState === 'live' && x.enabled !== false));
-    t.classList.toggle('novid', !hasV);
+    const [why, hide] = picNote(u, s);
+    t.classList.toggle('novid', !hasV || hide);
     t.classList.toggle('screen', u === 'me' && !!C.screen);
     t.classList.toggle('talk', !!C.talk[u]);
     const vd = t.querySelector('video');
@@ -8805,7 +8860,7 @@ function fillTiles(w, doc, pip) {
       nm +
       callTag(u) +
       (s
-        ? ''
+        ? why && '・' + why
         : C.srv?.room.getPeers()[u]?.direct === false && Date.now() - (C.wait[u] || Date.now()) > 12e3
           ? '・回線の相性でつながりません'
           : '・接続中…');
@@ -9490,11 +9545,7 @@ async function flipCam() {
     nt.enabled = on;
     C.camTrack = nt;
     if (!C.screen) {
-      l.removeTrack(old);
-      l.addTrack(nt);
-      altSwap(old, nt);
-      const target = callPeers();
-      if (target.length) await C.srv.room.replaceTrack(old, nt, { target }).catch(() => {});
+      await camPut(old, nt);
     }
   } finally {
     C.flip = false;
@@ -10079,6 +10130,147 @@ function altSwap(old, nt) {
       .find(q => q.track === old)
       ?.replaceTrack(nt)
       .catch(() => {});
+}
+
+/* ---------- why is there no picture? ----------
+   A camera that is switched off, covered, or stopped by the phone looks the same to the others: black. So everyone says what their
+   camera is doing (with 'cv'), black pictures get a reason, and a picture that should come but does not is fetched another way. */
+const CAM = { none: 0, on: 1, off: 2, held: 3, screen: 4 };
+function camSt() {
+  const t = C.camTrack;
+  if (C.screen) return CAM.screen;
+  if (!t) return CAM.none;
+  if (!t.enabled) return CAM.off;
+  return t.muted || t.readyState !== 'live' ? CAM.held : CAM.on;
+}
+const camOf = u => C.srv?.cm?.get(u); // undefined: an older version that does not say
+const PIC = {}; // peer -> {n: packets, at: last growth, f: frames, dark, id}
+/* what to write next to the name; true in the second place: show the round letter instead of the picture */
+function picNote(u, s) {
+  if (u === 'me') return camSt() === CAM.held ? ['カメラが止められています', true] : ['', false];
+  const c = camOf(u),
+    p = PIC[u];
+  if (c === CAM.none) return ['声だけ', true];
+  if (c === CAM.off) return ['カメラOFF', true];
+  if (c === CAM.held) return ['カメラが止まっています', true];
+  if (!s?.getVideoTracks().length) return [c === CAM.on || c === CAM.screen ? '映像を待っています…' : '', true];
+  if (p && !p.f) return ['映像を待っています…', true];
+  if (p?.dark && c !== CAM.screen) return [c === CAM.on ? 'カメラに何も映っていません' : 'カメラOFFかも', c !== CAM.on];
+  return ['', false];
+}
+const picCv = document.createElement('canvas');
+picCv.width = picCv.height = 8;
+/* null: cannot tell yet */
+function isDark(v) {
+  if (!v || !v.videoWidth || v.readyState < 2) return null;
+  try {
+    const g = picCv.getContext('2d', { willReadFrequently: true });
+    g.drawImage(v, 0, 0, 8, 8);
+    const d = g.getImageData(0, 0, 8, 8).data;
+    for (let i = 0; i < d.length; i += 4) if (d[i] > 20 || d[i + 1] > 20 || d[i + 2] > 20) return false;
+    return true;
+  } catch (e) {
+    return null;
+  }
+}
+let picBusy = false,
+  camSaid = -1;
+async function picWatch() {
+  const s = C.srv;
+  if (!C.local || !s) {
+    camSaid = -1;
+    for (const k in PIC) delete PIC[k];
+    return;
+  }
+  camKeep();
+  const c = camSt();
+  if (c !== camSaid) {
+    camSaid = c;
+    sayCv(s);
+    if (inCallView()) renderVids();
+  }
+  if (picBusy) return;
+  picBusy = true;
+  try {
+    const l = callPeers();
+    for (const k in PIC) if (!l.includes(k)) delete PIC[k];
+    for (const p of l) {
+      const pc = pcOf(p);
+      let n = 0,
+        f = 0;
+      try {
+        (await pc?.getStats())?.forEach(r => {
+          if (r.type !== 'inbound-rtp' || r.kind !== 'video') return;
+          n += r.packetsReceived || 0;
+          f += r.framesDecoded || 0;
+        });
+      } catch (e) {}
+      if (C.srv !== s || !C.local) return;
+      const now = Date.now();
+      let w = PIC[p];
+      if (!w || w.pc !== pc || w.c !== camOf(p)) w = PIC[p] = { n: 0, f: 0, at: now, dark: w?.dark || false, pc, c: camOf(p) };
+      if (n !== w.n) w.at = now;
+      if (f !== w.f) w.fat = now;
+      w.n = n;
+      w.f = f;
+      const v = [...document.querySelectorAll('#vids .tile')].find(e => e.dataset.u === p)?.querySelector('video'),
+        d = isDark(v);
+      if (d !== null) w.dark = d;
+      /* their camera is on, but nothing comes (or nothing can be shown): take the spare line. A shared screen that does not change
+         sends almost nothing, so only a missing first picture counts there. */
+      const c = camOf(p),
+        lost = document.hidden
+          ? false
+          : c === CAM.on
+            ? now - w.at > 7000 || (!f && n > 0 && now - (w.t0 = w.t0 || now) > 9000)
+            : c === CAM.screen && !f && now - w.at > 9000;
+      if (!lost || now - (w.fix || 0) < 13e3) continue;
+      w.fix = now;
+      if (ALT.get(p)?.ok && now - ALT.get(p).at > 12e3) altEnd(p);
+      altStart(s, p);
+    }
+  } finally {
+    picBusy = false;
+  }
+}
+setInterval(picWatch, 1000);
+/* Phones stop the camera when another app takes it or the screen was locked, and do not always give it back. */
+let camHeld = 0,
+  camTry = 0;
+async function camKeep() {
+  const t = C.camTrack;
+  if (!t || C.screen || C.flip || document.hidden || !t.enabled || (!t.muted && t.readyState === 'live')) {
+    camHeld = 0;
+    if (t && !t.muted && t.readyState === 'live') camTry = 0;
+    return;
+  }
+  camHeld = camHeld || Date.now();
+  if (Date.now() - camHeld < 4000 * (camTry + 1) || camTry >= 4) return;
+  camHeld = 0;
+  camTry++;
+  const l = C.local;
+  C.flip = true;
+  try {
+    t.stop(); // phones open one camera at a time
+    const nt = (await navigator.mediaDevices.getUserMedia({ video: camAsk({ ideal: C.face }) })).getVideoTracks()[0];
+    if (C.local !== l || C.screen) return nt.stop();
+    await camPut(t, nt);
+  } catch (e) {
+    if (camTry === 1) toast('カメラが止まっています。ほかのアプリで使っていたら閉じて、「つなぎ直す」を押してね');
+  } finally {
+    C.flip = false;
+    if (inCallView()) renderMain();
+  }
+}
+/* put another camera track in place of the old one, for us and everyone in the call */
+async function camPut(old, nt) {
+  const l = C.local;
+  C.camTrack = nt;
+  l.removeTrack(old);
+  l.addTrack(nt);
+  altSwap(old, nt);
+  const target = callPeers();
+  if (target.length) await C.srv.room.replaceTrack(old, nt, { target }).catch(() => {});
 }
 
 /* ---------- backup ----------
@@ -16822,7 +17014,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.24-7';
+const APP_VER = '2026.12.24-8';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -16891,6 +17083,46 @@ async function doUpdate() {
   }
   updWait = 0;
   label('更新する');
+}
+/* the reload button: fetches the page anew (and with it a new version, if there is one) and comes back to the same place,
+   with whatever was being written */
+const BACK = 'tamariba-back';
+let reloading = false;
+async function reloadApp() {
+  if (reloading) return;
+  if (C.local && !confirm('通話中です。読み込み直すと通話から抜けます。いいですか？')) return;
+  reloading = true;
+  document.querySelectorAll('.rld').forEach(b => b.classList.add('spin'));
+  try {
+    const i = $('#msg');
+    if (i && !V.edit) X.drafts[V.ch] = i.value;
+    sessionStorage[BACK] = JSON.stringify({
+      k: X.fun ? 'fun' : X.home ? 'home' : keyOf(X),
+      v: V.view,
+      c: V.view === 'call' ? V.vc : V.ch,
+      d: X.drafts,
+      t: Date.now(),
+    });
+  } catch (e) {}
+  if (location.protocol !== 'file:')
+    await fetch(location.pathname, { cache: 'reload', signal: AbortSignal.timeout?.(6e3) })
+      .then(r => r.text())
+      .catch(() => {});
+  location.reload();
+}
+/* true when the place from before was found again */
+function comeBack() {
+  let d;
+  try {
+    d = JSON.parse(sessionStorage[BACK] || 'null');
+    delete sessionStorage[BACK];
+  } catch (e) {}
+  if (!d || Date.now() - d.t > 60e3) return false;
+  const x = d.k === 'fun' ? FUN : d.k === 'home' ? HOME : [...S.values(), ...DM.values()].find(q => keyOf(q) === d.k);
+  if (!x) return false;
+  if (d.d && typeof d.d === 'object') Object.assign(x.drafts, d.d);
+  open(x, d.v, d.c);
+  return true;
 }
 const verOf = id => {
   let v = '';
@@ -17306,6 +17538,7 @@ document.addEventListener('click', async e => {
     redrawVer();
     checkVer(true);
   } else if (a === 'update') doUpdate();
+  else if (a === 'reload') reloadApp();
   else if (a === 'updLater') $('#upd')?.remove();
   else if (a === 'frHome') open(HOME, 'home');
   else if (a === 'copyNum' || a === 'copyFr') {
@@ -18058,7 +18291,8 @@ async function boot() {
   if (P.name) await getId().catch(() => toast('起動に失敗しました。開き直してね'));
   if (P.name) for (const r of P.rooms) makeSrv(r);
   for (const u of P.dms) getDM(u, true);
-  if (S.size) open(S.get(P.last) || S.values().next().value);
+  if (P.name && comeBack());
+  else if (S.size) open(S.get(P.last) || S.values().next().value);
   else if (P.name) open(HOME, 'home');
   if (!onInvite() && !P.name) showSetup(null);
   if (P.name) {

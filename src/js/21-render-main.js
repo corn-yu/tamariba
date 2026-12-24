@@ -1,7 +1,7 @@
 /* ---------- render: main ---------- */
 const HB = '<button class="x" data-act="search">検索</button><button class="x" data-act="more" aria-label="その他">⋯</button>';
 const head = (t, extra = '') =>
-  `<div class="top"><button id="menuBtn" data-act="menu" aria-label="メニュー">☰</button><h1>${t}</h1>${extra}</div>`;
+  `<div class="top"><button id="menuBtn" data-act="menu" aria-label="メニュー">☰</button><h1>${t}</h1>${extra}<button class="x rld" data-act="reload" title="読み込み直す" aria-label="読み込み直す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.5 3.5v4.6h-4.6"/></svg></button></div>`;
 function msgHTML(m, prev) {
   if (m.kind === 'system') return `<div class="sys">${esc(str(m.text, 300))}</div>`;
   const mine = m.by === me;

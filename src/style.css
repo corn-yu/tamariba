@@ -3903,3 +3903,48 @@ aside .nm_lv45 {
   white-space: nowrap;
   text-align: start;
 }
+
+.top .rld {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 40px;
+  padding: 0 8px;
+}
+.rld svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rld.spin svg {
+  animation: rldspin 0.8s linear infinite;
+}
+@keyframes rldspin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* narrow phones: room for the name; searching moves into the menu */
+.srm {
+  display: none;
+}
+@media (max-width: 480px) {
+  .top {
+    gap: 4px;
+    padding: 10px;
+  }
+  .top h1 {
+    margin-left: 6px;
+  }
+  .top > [data-act='search'] {
+    display: none;
+  }
+  .srm {
+    display: block;
+  }
+}

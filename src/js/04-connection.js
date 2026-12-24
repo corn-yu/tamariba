@@ -444,6 +444,9 @@ async function connect(s) {
       old = s.cv.get(c.peerId);
     s.cv.set(c.peerId, vc);
     if (vc && !old) clearWay(s);
+    s.cm = s.cm || new Map();
+    if (Number.isInteger(d.cm) && d.cm >= 0 && d.cm <= 4) s.cm.set(c.peerId, d.cm);
+    else s.cm.delete(c.peerId);
     s.lt = s.lt || new Set();
     if (d.lt) s.lt.add(c.peerId);
     else s.lt.delete(c.peerId);
@@ -468,6 +471,7 @@ async function connect(s) {
   room.onPeerJoin(c => sayCv(s, c.peerId), { replay: true });
   room.onPeerLeave(c => {
     s.cv.delete(c.peerId);
+    s.cm?.delete(c.peerId);
     if (C.srv === s) {
       altEnd(c.peerId);
       delete C.remotes[c.peerId];
@@ -722,7 +726,12 @@ const callPeers = () => callDevs().map(e => e[0]);
 const sayCv = (s, target, need) =>
   s.A.cv
     ?.send(
-      { vc: C.srv === s && C.local ? C.vc : null, ...(LITE ? { lt: 1 } : {}), ...(need ? { need: 1 } : {}) },
+      {
+        vc: C.srv === s && C.local ? C.vc : null,
+        ...(C.srv === s && C.local ? { cm: camSt() } : {}),
+        ...(LITE ? { lt: 1 } : {}),
+        ...(need ? { need: 1 } : {}),
+      },
       target ? { target } : undefined,
     )
     .catch(() => {});

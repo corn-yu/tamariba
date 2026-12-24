@@ -8,7 +8,7 @@
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.24-7';
+const APP_VER = '2026.12.24-8';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -77,6 +77,46 @@ async function doUpdate() {
   }
   updWait = 0;
   label('更新する');
+}
+/* the reload button: fetches the page anew (and with it a new version, if there is one) and comes back to the same place,
+   with whatever was being written */
+const BACK = 'tamariba-back';
+let reloading = false;
+async function reloadApp() {
+  if (reloading) return;
+  if (C.local && !confirm('通話中です。読み込み直すと通話から抜けます。いいですか？')) return;
+  reloading = true;
+  document.querySelectorAll('.rld').forEach(b => b.classList.add('spin'));
+  try {
+    const i = $('#msg');
+    if (i && !V.edit) X.drafts[V.ch] = i.value;
+    sessionStorage[BACK] = JSON.stringify({
+      k: X.fun ? 'fun' : X.home ? 'home' : keyOf(X),
+      v: V.view,
+      c: V.view === 'call' ? V.vc : V.ch,
+      d: X.drafts,
+      t: Date.now(),
+    });
+  } catch (e) {}
+  if (location.protocol !== 'file:')
+    await fetch(location.pathname, { cache: 'reload', signal: AbortSignal.timeout?.(6e3) })
+      .then(r => r.text())
+      .catch(() => {});
+  location.reload();
+}
+/* true when the place from before was found again */
+function comeBack() {
+  let d;
+  try {
+    d = JSON.parse(sessionStorage[BACK] || 'null');
+    delete sessionStorage[BACK];
+  } catch (e) {}
+  if (!d || Date.now() - d.t > 60e3) return false;
+  const x = d.k === 'fun' ? FUN : d.k === 'home' ? HOME : [...S.values(), ...DM.values()].find(q => keyOf(q) === d.k);
+  if (!x) return false;
+  if (d.d && typeof d.d === 'object') Object.assign(x.drafts, d.d);
+  open(x, d.v, d.c);
+  return true;
 }
 const verOf = id => {
   let v = '';

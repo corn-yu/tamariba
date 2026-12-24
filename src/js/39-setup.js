@@ -92,7 +92,8 @@ async function boot() {
   if (P.name) await getId().catch(() => toast('起動に失敗しました。開き直してね'));
   if (P.name) for (const r of P.rooms) makeSrv(r);
   for (const u of P.dms) getDM(u, true);
-  if (S.size) open(S.get(P.last) || S.values().next().value);
+  if (P.name && comeBack());
+  else if (S.size) open(S.get(P.last) || S.values().next().value);
   else if (P.name) open(HOME, 'home');
   if (!onInvite() && !P.name) showSetup(null);
   if (P.name) {
