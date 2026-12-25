@@ -10,7 +10,29 @@ function mergeMap(a, b) {
   return o;
 }
 const idOk = i => typeof i === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(i) && i !== '__proto__';
+/* What others send may be broken or made to break things. Objects lose the names that decide how they turn into text, and the fields
+   every screen relies on are dropped unless they are of the right kind, so that one bad item cannot stop the whole app. */
+const TXT_F = ['id', 'by', 'ch', 'kind', 'text', 'name', 'title', 'q', 'fx', 'sid', 'mid', 'to', 'own'],
+  NUM_F = ['at', 'o', 'u', 'ts', 'od'],
+  ODD_KEYS = ['__proto__', 'constructor', 'prototype', 'toString', 'valueOf', 'toJSON', 'toLocaleString', 'hasOwnProperty'];
+function tame(v, deep = 0) {
+  if (v === null || typeof v !== 'object') return typeof v === 'number' && !Number.isFinite(v) ? 0 : v;
+  if (deep > 8) return null;
+  if (Array.isArray(v)) return v.slice(0, 3000).map(e => tame(e, deep + 1));
+  const o = {};
+  for (const k of Object.keys(v)) if (!ODD_KEYS.includes(k)) o[k] = tame(v[k], deep + 1);
+  return o;
+}
+function tameItem(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const o = tame(v);
+  for (const k of TXT_F) if (k in o && typeof o[k] !== 'string') delete o[k];
+  for (const k of NUM_F) if (k in o && typeof o[k] !== 'number') delete o[k];
+  return typeof o.id === 'string' && !ODD_KEYS.includes(o.id) ? o : null;
+}
 function mergeItem(x, col, inc) {
+  inc = tameItem(inc);
+  if (!inc) return false;
   if (!inc || typeof inc !== 'object' || !idOk(inc.id)) return false;
   const T = x.D[col],
     cur = T[inc.id];

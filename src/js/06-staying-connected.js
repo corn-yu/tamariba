@@ -55,11 +55,13 @@ setInterval(() => {
   const n = Date.now(),
     gap = n - lkT;
   lkT = n;
-  if (gap > 20e3 && !document.hidden) back(gap);
+  // the Windows app sits in the corner unseen, but must hear of calls: it reconnects while hidden, too
+  const away = document.hidden && !PC;
+  if (gap > 20e3 && !away) back(gap);
   recount();
   /* open for a while and nobody at all can be seen: try fresh sockets now and then */
   const known = P.friends.length > 0 || [...S.values()].some(s => Object.keys(s.D.people).length > 1),
     any = links().some(s => s.online.size);
-  if (document.hidden || !known || any) lone = n;
+  if (away || !known || any) lone = n;
   else if (n - lone > 40e3 && n - LK.kick > 90e3) kick();
 }, 3000);

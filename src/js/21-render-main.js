@@ -374,7 +374,7 @@ function renderMain() {
       <details class="dvb" id="dvb" ${V.dv ? 'open' : ''}><summary>音の設定・マイクのテスト</summary><div class="card" id="devs"></div></details><p class="mute">${TOUCH ? '通話中にチャットやミニゲームを開くと、小窓で顔が見えます。' : 'パソコンのChromeかEdgeなら、通話中に「その他」→「ゲーム中は小窓で表示」で、ゲームの上に小さな通話画面を出せます。'}カメラありは5〜6人くらいまで、それより多いときは「声だけ」がおすすめです。</p>`;
     } else {
       const mic = C.local.getAudioTracks()[0],
-        cam = C.local.getVideoTracks()[0];
+        cam = C.camTrack;
       h = `<div class="vids" id="vids"></div><div class="callbar">
       <button data-act="mic" class="big1b ${mic && !mic.enabled ? 'off' : ''}">${mic && !mic.enabled ? 'マイクOFF' : 'マイクON'}</button>
       ${cam ? `<button data-act="cam" class="big1b ${!cam.enabled ? 'off' : ''}">${cam.enabled ? 'カメラON' : 'カメラOFF'}</button>` : ''}
@@ -389,7 +389,7 @@ function renderMain() {
       ${
         V.cm
           ? `<div class="cmore"><div id="vols" style="flex-basis:100%">${volHTML()}</div>${cam && TOUCH ? `<button data-act="flip">${C.face === 'user' ? '外カメにする' : 'インカメにする'}</button>` : ''}
-      ${cam && navigator.mediaDevices?.getDisplayMedia ? `<button data-act="screen">${C.screen ? '画面共有をやめる' : 'ゲーム画面を共有'}</button>` : ''}
+      ${navigator.mediaDevices?.getDisplayMedia ? `<button data-act="screen">${C.screen ? '画面共有をやめる' : 'ゲーム画面を共有'}</button>` : ''}
       <button data-act="pip">${pipWin ? '小窓を表示中' : PC || window.documentPictureInPicture ? 'ゲーム中は小窓で表示' : '小窓で表示'}</button><button data-act="gather">${X.dm ? 'もう一度呼ぶ' : 'みんなを呼ぶ'}</button><button data-act="rejoin">つなぎ直す</button></div>`
           : ''
       }</div><details class="dvb" id="dvb" ${V.dv ? 'open' : ''}><summary>音の設定・声が聞こえないとき</summary><div class="card" id="devs"></div></details>`;

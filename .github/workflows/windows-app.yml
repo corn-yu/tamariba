@@ -28,10 +28,13 @@ jobs:
         continue-on-error: true
         run: |
           $o = "$env:RUNNER_TEMP\smoke"; New-Item -ItemType Directory -Force $o | Out-Null
-          Start-Process -Wait -FilePath "dist\tamariba-setup.exe" -ArgumentList '/S'
+          $i = Start-Process -PassThru -FilePath "dist\tamariba-setup.exe"
+          $null = $i.WaitForExit(180000)
+          Start-Sleep 8
+          $opened = [bool](Get-Process tamariba -ErrorAction SilentlyContinue)
           $lnk = @(Get-ChildItem ([Environment]::GetFolderPath('Desktop')), "$env:PUBLIC\Desktop" -Filter *.lnk -ErrorAction SilentlyContinue | ForEach-Object Name)
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter tamariba.exe | Select-Object -First 1
-          @{ shortcuts = $lnk; exe = $exe.FullName } | ConvertTo-Json | Set-Content -Encoding utf8 "$o\install.json"
+          @{ opened = $opened; code = $i.ExitCode; shortcuts = $lnk; exe = $exe.FullName } | ConvertTo-Json | Set-Content -Encoding utf8 "$o\install.json"
           Get-Process tamariba -ErrorAction SilentlyContinue | Stop-Process -Force
           $p = Start-Process -PassThru -FilePath $exe.FullName -ArgumentList "--smoke=$o"
           if (-not $p.WaitForExit(260000)) { $p.Kill() }

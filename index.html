@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.25-4' APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -3991,6 +3991,19 @@ aside .nm_lv45 {
 .insl li {
   margin: 8px 0;
 }
+
+/* already open in another tab */
+#cover {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  background: var(--band);
+  color: #fff4ea;
+}
 </style>
 </head>
 <body>
@@ -4138,7 +4151,8 @@ if (!P.dev) P.dev = rnd(12);
 const saveP = () => {
   if (bye) return;
   bkDirty = true;
-  lsSet('tamariba:profile', P);
+  // storage full: make room among the oldest messages rather than lose points and friends
+  for (let i = 0; i < 6 && !lsSet('tamariba:profile', P); i++) if (!roomFor()) break;
   devProf();
 };
 const blank = () => ({
@@ -4181,6 +4195,14 @@ function flush(x) {
     if (!i) toast('保存場所がいっぱいなので、古いメッセージから消しています');
   }
 }
+function roomFor() {
+  const x = [...S.values(), ...DM.values()].sort((a, b) => Object.keys(b.D.msgs).length - Object.keys(a.D.msgs).length)[0],
+    l = x ? Object.values(x.D.msgs).sort((p, q) => ord(q) - ord(p)) : [];
+  if (l.length < 20) return false;
+  l.slice(Math.floor(l.length * 0.7)).forEach(m => delete x.D.msgs[m.id]);
+  toast('保存場所がいっぱいなので、古いメッセージから消しています');
+  return lsSet(keyOf(x), x.D);
+}
 const save = (x = X) => {
   if (x.gone) return;
   x.dirty = true;
@@ -4190,6 +4212,15 @@ const save = (x = X) => {
 };
 function loadD(k) {
   const d = Object.assign(blank(), lsGet(k) || {});
+  // also what an earlier version already let in
+  for (const c of COLS) {
+    const o = {};
+    for (const i in d[c] || {}) {
+      const v = tameItem(d[c][i]);
+      if (v) o[i] = v;
+    }
+    d[c] = o;
+  }
   if (!d.games || !Array.isArray(d.games.list)) d.games = { list: [], u: 0 };
   for (const i in d.scores) if (!(Date.parse(d.scores[i]?.w) > Date.now() - 25 * 864e5)) delete d.scores[i];
   // finished sales are forgotten after a while
@@ -4290,7 +4321,29 @@ function mergeMap(a, b) {
   return o;
 }
 const idOk = i => typeof i === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(i) && i !== '__proto__';
+/* What others send may be broken or made to break things. Objects lose the names that decide how they turn into text, and the fields
+   every screen relies on are dropped unless they are of the right kind, so that one bad item cannot stop the whole app. */
+const TXT_F = ['id', 'by', 'ch', 'kind', 'text', 'name', 'title', 'q', 'fx', 'sid', 'mid', 'to', 'own'],
+  NUM_F = ['at', 'o', 'u', 'ts', 'od'],
+  ODD_KEYS = ['__proto__', 'constructor', 'prototype', 'toString', 'valueOf', 'toJSON', 'toLocaleString', 'hasOwnProperty'];
+function tame(v, deep = 0) {
+  if (v === null || typeof v !== 'object') return typeof v === 'number' && !Number.isFinite(v) ? 0 : v;
+  if (deep > 8) return null;
+  if (Array.isArray(v)) return v.slice(0, 3000).map(e => tame(e, deep + 1));
+  const o = {};
+  for (const k of Object.keys(v)) if (!ODD_KEYS.includes(k)) o[k] = tame(v[k], deep + 1);
+  return o;
+}
+function tameItem(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const o = tame(v);
+  for (const k of TXT_F) if (k in o && typeof o[k] !== 'string') delete o[k];
+  for (const k of NUM_F) if (k in o && typeof o[k] !== 'number') delete o[k];
+  return typeof o.id === 'string' && !ODD_KEYS.includes(o.id) ? o : null;
+}
 function mergeItem(x, col, inc) {
+  inc = tameItem(inc);
+  if (!inc) return false;
   if (!inc || typeof inc !== 'object' || !idOk(inc.id)) return false;
   const T = x.D[col],
     cur = T[inc.id];
@@ -5485,12 +5538,14 @@ setInterval(() => {
   const n = Date.now(),
     gap = n - lkT;
   lkT = n;
-  if (gap > 20e3 && !document.hidden) back(gap);
+  // the Windows app sits in the corner unseen, but must hear of calls: it reconnects while hidden, too
+  const away = document.hidden && !PC;
+  if (gap > 20e3 && !away) back(gap);
   recount();
   /* open for a while and nobody at all can be seen: try fresh sockets now and then */
   const known = P.friends.length > 0 || [...S.values()].some(s => Object.keys(s.D.people).length > 1),
     any = links().some(s => s.online.size);
-  if (document.hidden || !known || any) lone = n;
+  if (away || !known || any) lone = n;
   else if (n - lone > 40e3 && n - LK.kick > 90e3) kick();
 }, 3000);
 
@@ -8715,7 +8770,7 @@ function renderMain() {
       <details class="dvb" id="dvb" ${V.dv ? 'open' : ''}><summary>音の設定・マイクのテスト</summary><div class="card" id="devs"></div></details><p class="mute">${TOUCH ? '通話中にチャットやミニゲームを開くと、小窓で顔が見えます。' : 'パソコンのChromeかEdgeなら、通話中に「その他」→「ゲーム中は小窓で表示」で、ゲームの上に小さな通話画面を出せます。'}カメラありは5〜6人くらいまで、それより多いときは「声だけ」がおすすめです。</p>`;
     } else {
       const mic = C.local.getAudioTracks()[0],
-        cam = C.local.getVideoTracks()[0];
+        cam = C.camTrack;
       h = `<div class="vids" id="vids"></div><div class="callbar">
       <button data-act="mic" class="big1b ${mic && !mic.enabled ? 'off' : ''}">${mic && !mic.enabled ? 'マイクOFF' : 'マイクON'}</button>
       ${cam ? `<button data-act="cam" class="big1b ${!cam.enabled ? 'off' : ''}">${cam.enabled ? 'カメラON' : 'カメラOFF'}</button>` : ''}
@@ -8730,7 +8785,7 @@ function renderMain() {
       ${
         V.cm
           ? `<div class="cmore"><div id="vols" style="flex-basis:100%">${volHTML()}</div>${cam && TOUCH ? `<button data-act="flip">${C.face === 'user' ? '外カメにする' : 'インカメにする'}</button>` : ''}
-      ${cam && navigator.mediaDevices?.getDisplayMedia ? `<button data-act="screen">${C.screen ? '画面共有をやめる' : 'ゲーム画面を共有'}</button>` : ''}
+      ${navigator.mediaDevices?.getDisplayMedia ? `<button data-act="screen">${C.screen ? '画面共有をやめる' : 'ゲーム画面を共有'}</button>` : ''}
       <button data-act="pip">${pipWin ? '小窓を表示中' : PC || window.documentPictureInPicture ? 'ゲーム中は小窓で表示' : '小窓で表示'}</button><button data-act="gather">${X.dm ? 'もう一度呼ぶ' : 'みんなを呼ぶ'}</button><button data-act="rejoin">つなぎ直す</button></div>`
           : ''
       }</div><details class="dvb" id="dvb" ${V.dv ? 'open' : ''}><summary>音の設定・声が聞こえないとき</summary><div class="card" id="devs"></div></details>`;
@@ -9662,34 +9717,54 @@ function leaveCall() {
   dmStatus();
   if (V.view === 'call') renderMain();
 }
+/* without a camera there is no picture to exchange, so everyone is sent the whole stream anew */
+function resendAll() {
+  altEndAll();
+  for (const p of callPeers()) {
+    C.re[p] = 0;
+    resend(p);
+  }
+}
 async function toggleScreen() {
-  const t = callPeers,
-    room = C.srv.room;
+  const l = C.local;
+  if (!l || C.pick) return;
+  const swap = async (a, b) => {
+    if (a) l.removeTrack(a);
+    if (b) l.addTrack(b);
+    if (a && b) {
+      altSwap(a, b);
+      await C.srv.room.replaceTrack(a, b, { target: callPeers() }).catch(() => {});
+    } else resendAll();
+    if (inCallView()) renderMain();
+    renderPip();
+  };
   if (C.screen) {
     const st = C.screen.getVideoTracks()[0];
     C.screen.getTracks().forEach(x => x.stop());
     C.screen = null;
-    C.local.removeTrack(st);
-    C.local.addTrack(C.camTrack);
-    altSwap(st, C.camTrack);
-    await room.replaceTrack(st, C.camTrack, { target: t() }).catch(() => {});
-    inCallView() && renderMain();
-    return;
+    return swap(st, C.camTrack);
   }
+  let got;
+  C.pick = true;
   try {
-    C.screen = await navigator.mediaDevices.getDisplayMedia({ video: LITE ? scrAsk() : true, audio: false });
+    // larger than full HD only makes the computer and the line slower
+    got = await navigator.mediaDevices.getDisplayMedia({
+      video: LITE ? scrAsk() : { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 30, max: 60 } },
+      audio: false,
+    });
   } catch (e) {
     return;
+  } finally {
+    C.pick = false;
   }
-  const st = C.screen.getVideoTracks()[0];
-  C.local.removeTrack(C.camTrack);
-  C.local.addTrack(st);
-  altSwap(C.camTrack, st);
-  await room.replaceTrack(C.camTrack, st, { target: t() }).catch(() => {});
+  const st = got.getVideoTracks()[0];
+  if (C.local !== l || !st) return got.getTracks().forEach(x => x.stop()); // left the call meanwhile
+  st.contentHint = 'motion'; // games: smooth rather than sharp
+  C.screen = got;
   st.onended = () => {
-    if (C.screen) toggleScreen();
+    if (C.screen === got) toggleScreen();
   };
-  inCallView() && renderMain();
+  await swap(C.camTrack, st);
 }
 
 /* ---------- small call window ----------
@@ -17083,7 +17158,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.25-3';
+const APP_VER = '2026.12.25-4';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -17451,6 +17526,7 @@ if (PC) {
     PC.call(was); // the key works only during a call
   }, 400);
   PC.on('mic', micKey);
+  PC.on('wake', () => setTimeout(() => back(60e3), 3000)); // the computer slept; give the network a moment
   PC.on('open', d => {
     if (d?.key) openKey(d.key, d.ch);
   });
@@ -18548,7 +18624,76 @@ async function boot() {
     toast('番号が新しくなりました。友達とDMはそのままです');
   }
 }
-boot();
+/* Two tabs would overwrite each other's points and messages, so only one is in use. The newer one may take over. */
+const ONE = 'tamariba-one';
+function onlyOne() {
+  if (!navigator.locks || location.protocol === 'file:') return Promise.resolve(true);
+  return new Promise(ok => {
+    const ab = new AbortController(),
+      t = setTimeout(() => ab.abort(), 1500); // a page just being reloaded lets go within moments
+    let mine = false;
+    navigator.locks
+      .request(ONE, { signal: ab.signal }, () => {
+        mine = true;
+        clearTimeout(t);
+        ok(true);
+        return new Promise(() => {});
+      })
+      .catch(e => {
+        if (mine) stepBack();
+        else ok(e?.name !== 'AbortError');
+      });
+  });
+}
+function cover() {
+  const c = document.createElement('div');
+  c.id = 'cover';
+  c.innerHTML =
+    '<div><h2>たまり場は、別のタブで開いています</h2><p>データが混ざらないように、使えるのは1つだけです。</p><button class="go">こっちで使う</button></div>';
+  c.querySelector('button').onclick = () => {
+    c.querySelector('button').disabled = true;
+    navigator.locks.request(ONE, { steal: true }, () => new Promise(() => {})).catch(() => {});
+    setTimeout(() => location.reload(), 900); // time for the other tab to save
+  };
+  document.body.append(c);
+}
+function stepBack() {
+  try {
+    leaveCall();
+  } catch (e) {}
+  saveP();
+  flushAll();
+  bye = true;
+  for (const x of [...S.values(), ...DM.values()]) x.gone = true;
+  for (const s of links())
+    try {
+      s.room?.leave();
+    } catch (e) {}
+  if (MU.on) muP.pause();
+  cover();
+}
+/* A screen that cannot be drawn must not take the rest with it */
+const shaky = new Set();
+const sturdy = (f, name, other) =>
+  function (...a) {
+    try {
+      return f.apply(this, a);
+    } catch (e) {
+      if (!shaky.has(name + e.message)) console.error('[draw]', name, e);
+      shaky.add(name + e.message);
+      return other?.(e);
+    }
+  };
+renderMain = sturdy(renderMain, 'main', () => {
+  $('#main').innerHTML =
+    head('表示できませんでした', '') +
+    '<div class="card" style="margin:16px"><p style="margin-top:0">この画面に、うまく読めないデータがありました。ほかの画面はそのまま使えます。</p><button class="go" data-act="reload">読み込み直す</button></div>';
+});
+renderSide = sturdy(renderSide, 'side');
+renderRail = sturdy(renderRail, 'rail');
+msgHTML = sturdy(msgHTML, 'msg', () => '');
+renderChatList = sturdy(renderChatList, 'chat');
+onlyOne().then(ok => (ok ? boot() : cover()));
 const flushAll = () => {
   for (const x of [...S.values(), ...DM.values()]) flush(x);
 };

@@ -815,32 +815,52 @@ function leaveCall() {
   dmStatus();
   if (V.view === 'call') renderMain();
 }
+/* without a camera there is no picture to exchange, so everyone is sent the whole stream anew */
+function resendAll() {
+  altEndAll();
+  for (const p of callPeers()) {
+    C.re[p] = 0;
+    resend(p);
+  }
+}
 async function toggleScreen() {
-  const t = callPeers,
-    room = C.srv.room;
+  const l = C.local;
+  if (!l || C.pick) return;
+  const swap = async (a, b) => {
+    if (a) l.removeTrack(a);
+    if (b) l.addTrack(b);
+    if (a && b) {
+      altSwap(a, b);
+      await C.srv.room.replaceTrack(a, b, { target: callPeers() }).catch(() => {});
+    } else resendAll();
+    if (inCallView()) renderMain();
+    renderPip();
+  };
   if (C.screen) {
     const st = C.screen.getVideoTracks()[0];
     C.screen.getTracks().forEach(x => x.stop());
     C.screen = null;
-    C.local.removeTrack(st);
-    C.local.addTrack(C.camTrack);
-    altSwap(st, C.camTrack);
-    await room.replaceTrack(st, C.camTrack, { target: t() }).catch(() => {});
-    inCallView() && renderMain();
-    return;
+    return swap(st, C.camTrack);
   }
+  let got;
+  C.pick = true;
   try {
-    C.screen = await navigator.mediaDevices.getDisplayMedia({ video: LITE ? scrAsk() : true, audio: false });
+    // larger than full HD only makes the computer and the line slower
+    got = await navigator.mediaDevices.getDisplayMedia({
+      video: LITE ? scrAsk() : { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 30, max: 60 } },
+      audio: false,
+    });
   } catch (e) {
     return;
+  } finally {
+    C.pick = false;
   }
-  const st = C.screen.getVideoTracks()[0];
-  C.local.removeTrack(C.camTrack);
-  C.local.addTrack(st);
-  altSwap(C.camTrack, st);
-  await room.replaceTrack(C.camTrack, st, { target: t() }).catch(() => {});
+  const st = got.getVideoTracks()[0];
+  if (C.local !== l || !st) return got.getTracks().forEach(x => x.stop()); // left the call meanwhile
+  st.contentHint = 'motion'; // games: smooth rather than sharp
+  C.screen = got;
   st.onended = () => {
-    if (C.screen) toggleScreen();
+    if (C.screen === got) toggleScreen();
   };
-  inCallView() && renderMain();
+  await swap(C.camTrack, st);
 }

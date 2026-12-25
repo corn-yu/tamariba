@@ -10,6 +10,6 @@ if (process.isMainFrame)
     call: on => ipcRenderer.send('call', !!on),
     attention: () => ipcRenderer.send('attention'),
     on: (k, f) => {
-      if (['mic', 'open'].includes(k)) ipcRenderer.on(k, (e, d) => f(d));
+      if (['mic', 'open', 'wake'].includes(k)) ipcRenderer.on(k, (e, d) => f(d));
     },
   });

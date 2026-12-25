@@ -129,7 +129,76 @@ async function boot() {
     toast('番号が新しくなりました。友達とDMはそのままです');
   }
 }
-boot();
+/* Two tabs would overwrite each other's points and messages, so only one is in use. The newer one may take over. */
+const ONE = 'tamariba-one';
+function onlyOne() {
+  if (!navigator.locks || location.protocol === 'file:') return Promise.resolve(true);
+  return new Promise(ok => {
+    const ab = new AbortController(),
+      t = setTimeout(() => ab.abort(), 1500); // a page just being reloaded lets go within moments
+    let mine = false;
+    navigator.locks
+      .request(ONE, { signal: ab.signal }, () => {
+        mine = true;
+        clearTimeout(t);
+        ok(true);
+        return new Promise(() => {});
+      })
+      .catch(e => {
+        if (mine) stepBack();
+        else ok(e?.name !== 'AbortError');
+      });
+  });
+}
+function cover() {
+  const c = document.createElement('div');
+  c.id = 'cover';
+  c.innerHTML =
+    '<div><h2>たまり場は、別のタブで開いています</h2><p>データが混ざらないように、使えるのは1つだけです。</p><button class="go">こっちで使う</button></div>';
+  c.querySelector('button').onclick = () => {
+    c.querySelector('button').disabled = true;
+    navigator.locks.request(ONE, { steal: true }, () => new Promise(() => {})).catch(() => {});
+    setTimeout(() => location.reload(), 900); // time for the other tab to save
+  };
+  document.body.append(c);
+}
+function stepBack() {
+  try {
+    leaveCall();
+  } catch (e) {}
+  saveP();
+  flushAll();
+  bye = true;
+  for (const x of [...S.values(), ...DM.values()]) x.gone = true;
+  for (const s of links())
+    try {
+      s.room?.leave();
+    } catch (e) {}
+  if (MU.on) muP.pause();
+  cover();
+}
+/* A screen that cannot be drawn must not take the rest with it */
+const shaky = new Set();
+const sturdy = (f, name, other) =>
+  function (...a) {
+    try {
+      return f.apply(this, a);
+    } catch (e) {
+      if (!shaky.has(name + e.message)) console.error('[draw]', name, e);
+      shaky.add(name + e.message);
+      return other?.(e);
+    }
+  };
+renderMain = sturdy(renderMain, 'main', () => {
+  $('#main').innerHTML =
+    head('表示できませんでした', '') +
+    '<div class="card" style="margin:16px"><p style="margin-top:0">この画面に、うまく読めないデータがありました。ほかの画面はそのまま使えます。</p><button class="go" data-act="reload">読み込み直す</button></div>';
+});
+renderSide = sturdy(renderSide, 'side');
+renderRail = sturdy(renderRail, 'rail');
+msgHTML = sturdy(msgHTML, 'msg', () => '');
+renderChatList = sturdy(renderChatList, 'chat');
+onlyOne().then(ok => (ok ? boot() : cover()));
 const flushAll = () => {
   for (const x of [...S.values(), ...DM.values()]) flush(x);
 };

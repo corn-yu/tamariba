@@ -3976,3 +3976,16 @@ aside .nm_lv45 {
 .insl li {
   margin: 8px 0;
 }
+
+/* already open in another tab */
+#cover {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  background: var(--band);
+  color: #fff4ea;
+}

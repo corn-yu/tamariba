@@ -114,7 +114,8 @@ if (!P.dev) P.dev = rnd(12);
 const saveP = () => {
   if (bye) return;
   bkDirty = true;
-  lsSet('tamariba:profile', P);
+  // storage full: make room among the oldest messages rather than lose points and friends
+  for (let i = 0; i < 6 && !lsSet('tamariba:profile', P); i++) if (!roomFor()) break;
   devProf();
 };
 const blank = () => ({
@@ -157,6 +158,14 @@ function flush(x) {
     if (!i) toast('保存場所がいっぱいなので、古いメッセージから消しています');
   }
 }
+function roomFor() {
+  const x = [...S.values(), ...DM.values()].sort((a, b) => Object.keys(b.D.msgs).length - Object.keys(a.D.msgs).length)[0],
+    l = x ? Object.values(x.D.msgs).sort((p, q) => ord(q) - ord(p)) : [];
+  if (l.length < 20) return false;
+  l.slice(Math.floor(l.length * 0.7)).forEach(m => delete x.D.msgs[m.id]);
+  toast('保存場所がいっぱいなので、古いメッセージから消しています');
+  return lsSet(keyOf(x), x.D);
+}
 const save = (x = X) => {
   if (x.gone) return;
   x.dirty = true;
@@ -166,6 +175,15 @@ const save = (x = X) => {
 };
 function loadD(k) {
   const d = Object.assign(blank(), lsGet(k) || {});
+  // also what an earlier version already let in
+  for (const c of COLS) {
+    const o = {};
+    for (const i in d[c] || {}) {
+      const v = tameItem(d[c][i]);
+      if (v) o[i] = v;
+    }
+    d[c] = o;
+  }
   if (!d.games || !Array.isArray(d.games.list)) d.games = { list: [], u: 0 };
   for (const i in d.scores) if (!(Date.parse(d.scores[i]?.w) > Date.now() - 25 * 864e5)) delete d.scores[i];
   // finished sales are forgotten after a while

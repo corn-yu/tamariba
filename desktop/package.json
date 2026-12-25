@@ -1,7 +1,7 @@
 {
   "name": "tamariba",
   "productName": "たまり場",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "ゲーム仲間とチャット・約束・通話",
   "author": "corn-yu",
   "homepage": "https://corn-yu.github.io/tamariba/",
@@ -22,11 +22,29 @@
   },
   "build": {
     "appId": "io.github.corn-yu.tamariba",
-    "directories": { "output": "dist" },
-    "files": ["*.js", "*.html", "assets/**", "package.json", "!*.test.js"],
-    "asarUnpack": ["**/node_modules/koffi/**", "**/node_modules/@koromix/**"],
-    "electronLanguages": ["ja", "en-US"],
-    "win": { "target": "nsis", "icon": "assets/icon.ico", "executableName": "tamariba" },
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "*.js",
+      "*.html",
+      "assets/**",
+      "package.json",
+      "!*.test.js"
+    ],
+    "asarUnpack": [
+      "**/node_modules/koffi/**",
+      "**/node_modules/@koromix/**"
+    ],
+    "electronLanguages": [
+      "ja",
+      "en-US"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.ico",
+      "executableName": "tamariba"
+    },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
@@ -35,8 +53,14 @@
       "shortcutName": "たまり場",
       "artifactName": "tamariba-setup.${ext}",
       "deleteAppDataOnUninstall": false,
-      "language": "1041"
+      "language": "1041",
+      "runAfterFinish": false,
+      "include": "installer.nsh"
     },
-    "publish": { "provider": "github", "owner": "corn-yu", "repo": "tamariba" }
+    "publish": {
+      "provider": "github",
+      "owner": "corn-yu",
+      "repo": "tamariba"
+    }
   }
 }

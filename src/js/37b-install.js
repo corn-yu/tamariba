@@ -130,6 +130,7 @@ if (PC) {
     PC.call(was); // the key works only during a call
   }, 400);
   PC.on('mic', micKey);
+  PC.on('wake', () => setTimeout(() => back(60e3), 3000)); // the computer slept; give the network a moment
   PC.on('open', d => {
     if (d?.key) openKey(d.key, d.ch);
   });

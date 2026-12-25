@@ -1,5 +1,5 @@
 // たまり場の Windows アプリ。中身はいつも公開中のページなので、ページの更新はそのまま届く。
-const { app, BrowserWindow, Tray, Menu, Notification, desktopCapturer, globalShortcut, ipcMain, nativeImage, session, shell } = require('electron');
+const { app, BrowserWindow, Tray, Menu, Notification, desktopCapturer, globalShortcut, ipcMain, powerMonitor, nativeImage, session, shell } = require('electron');
 const fs = require('node:fs'),
   path = require('node:path');
 const { Timer } = require('./timer'),
@@ -16,7 +16,7 @@ if (SMOKE) app.setPath('userData', path.join(SMOKE, 'user'));
 app.commandLine.appendSwitch('disable-features', 'IntensiveWakeUpThrottling');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
-if (SMOKE) for (const s of ['use-fake-device-for-media-stream', 'use-fake-ui-for-media-stream']) app.commandLine.appendSwitch(s);
+if (SMOKE) app.commandLine.appendSwitch('use-fake-device-for-media-stream');
 
 let win = null,
   tray = null,
@@ -180,40 +180,79 @@ function tell({ title, body, tag, data }) {
   n.show();
 }
 
-/* ---------- 画面共有：どの画面を見せるか選ぶ窓 ---------- */
+/* ---------- 画面共有：どの画面を見せるか選ぶ窓 ----------
+   通話に入ったときに隠して用意しておき、押されたらすぐ出す。名前は一瞬でわかるので先に並べ、時間のかかる縮小写真はあとから入れる */
+let picker = null;
+function readyPicker() {
+  if (picker || !win) return picker;
+  const w = new BrowserWindow({
+    parent: win,
+    modal: true,
+    show: false,
+    width: 780,
+    height: 580,
+    title: '見せる画面を選ぶ',
+    icon: asset('icon.ico'),
+    backgroundColor: '#2a1730',
+    autoHideMenuBar: true,
+    minimizable: false,
+    webPreferences: { preload: path.join(__dirname, 'pick-preload.js'), contextIsolation: true, sandbox: true },
+  });
+  // looking for the windows takes longest the first time, so that is done ahead as well
+  picker = { w, loaded: new Promise(ok => w.webContents.once('did-finish-load', ok)), early: sources(['screen', 'window'], NONE).catch(() => []) };
+  w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  w.on('closed', () => {
+    if (picker?.w === w) picker = null;
+    if (inCall && !quitting) setTimeout(readyPicker, 500);
+  });
+  w.loadFile(path.join(__dirname, 'pick.html'));
+  return picker;
+}
+const NONE = { width: 0, height: 0 };
+const sources = (types, size) => desktopCapturer.getSources({ types, thumbnailSize: size, fetchWindowIcons: false });
 async function pickScreen() {
-  const src = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 200 } });
-  if (SMOKE) return src[0];
-  return new Promise(ok => {
-    const w = new BrowserWindow({
-      parent: win,
-      modal: true,
-      width: 760,
-      height: 560,
-      title: '見せる画面を選ぶ',
-      autoHideMenuBar: true,
-      minimizable: false,
-      webPreferences: { preload: path.join(__dirname, 'pick-preload.js'), contextIsolation: true, sandbox: true },
-    });
-    let got = null;
+  const p = readyPicker();
+  if (!p) return null;
+  const w = p.w;
+  w.show();
+  let got = null,
+    all = new Map();
+  const over = new Promise(ok => {
     const h = (e, id) => {
       if (e.sender !== w.webContents) return;
-      got = src.find(s => s.id === id) || null;
+      got = all.get(id) || null;
       w.close();
     };
     ipcMain.on('picked', h);
-    w.on('closed', () => {
+    w.once('closed', () => {
       ipcMain.off('picked', h);
-      ok(got);
+      ok();
     });
-    w.webContents.on('did-finish-load', () =>
-      w.webContents.send(
-        'sources',
-        src.filter(s => s.name !== w.getTitle()).map(s => ({ id: s.id, name: s.id.startsWith('screen') ? '画面全体' + (src.filter(q => q.id.startsWith('screen')).length > 1 ? `（${s.name}）` : '') : s.name, img: s.thumbnail.isEmpty() ? '' : s.thumbnail.toDataURL() })),
-      ),
-    );
-    w.loadFile(path.join(__dirname, 'pick.html'));
   });
+  const send = async (l, whole) => {
+    await p.loaded;
+    if (w.isDestroyed()) return;
+    const many = l.filter(s => s.id.startsWith('screen')).length > 1,
+      own = [w.getTitle()];
+    const o = l
+      .filter(s => !own.includes(s.name))
+      .map(s => ({
+        id: s.id,
+        name: s.id.startsWith('screen') ? (many ? `画面全体（${s.name}）` : '画面全体') : s.name,
+        img: s.thumbnail.isEmpty() ? '' : 'data:image/jpeg;base64,' + s.thumbnail.toJPEG(70).toString('base64'),
+      }));
+    for (const s of l) all.set(s.id, s);
+    w.webContents.send('sources', o, !!whole);
+  };
+  (async () => {
+    await send(await p.early);
+    await send(await sources(['screen', 'window'], NONE), true);
+    const size = { width: 240, height: 150 };
+    await send(await sources(['screen'], size));
+    await send(await sources(['window'], size));
+  })().catch(() => {});
+  await over;
+  return got;
 }
 
 /* ---------- ページとのやりとり ---------- */
@@ -239,6 +278,8 @@ on('notify', d => tell(d));
 on('call', v => {
   inCall = v;
   hotkey();
+  if (v) setTimeout(readyPicker, 1500);
+  else picker?.w.close();
 });
 on('badge', n => {
   tray?.setToolTip(n ? `たまり場（新着${n}）` : 'たまり場');
@@ -285,6 +326,7 @@ else {
     });
     timer = new Timer({ dir: SMOKE || path.join(process.env.LOCALAPPDATA || app.getPath('userData'), 'Tamariba'), site: ORIGIN, front });
     timer.start();
+    powerMonitor.on('resume', () => win?.webContents.send('wake'));
     tray = new Tray(asset(process.platform === 'win32' ? 'icon.ico' : 'icon.png'));
     tray.setToolTip('たまり場');
     tray.setContextMenu(

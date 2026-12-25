@@ -83,10 +83,30 @@ module.exports = async ({ app, win, dir, timer, front, state }) => {
     await shot(w, 'mini');
     return { top: w.isAlwaysOnTop(), video: await w.webContents.executeJavaScript("document.querySelector('#pv video').videoWidth"), pc: await w.webContents.executeJavaScript('typeof window.tbPC') };
   });
+  await step('oldWay', async () => {
+    const t = Date.now();
+    const l = await require('electron').desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 200 } });
+    return [l.length, Date.now() - t];
+  });
   await step('screen', async () => {
-    await js("document.querySelector('.callbar [data-act=screen]').click()");
+    const t = Date.now(),
+      find = () => BrowserWindow.getAllWindows().find(w => w.getTitle() === '見せる画面を選ぶ' && w.isVisible()),
+      r = {};
+    js("document.querySelector('.callbar [data-act=screen]').click()").catch(() => {});
+    let w;
+    while (!(w = find()) && Date.now() - t < 20e3) await zz(10);
+    r.window = Date.now() - t;
+    const pj = c => w.webContents.executeJavaScript(c);
+    while (!(await pj("document.querySelectorAll('#l button').length")) && Date.now() - t < 20e3) await zz(10);
+    r.names = Date.now() - t;
+    r.n = await pj("document.querySelectorAll('#l button').length");
+    while ((await pj("document.querySelectorAll('#l img:not([src])').length")) && Date.now() - t < 12e3) await zz(50);
+    r.pictures = Date.now() - t;
+    await shot(w, 'picker');
+    pj("document.querySelector('#l button').click()").catch(() => {});
     await zz(3000);
-    return js("document.querySelector('#vids .tile.me').classList.contains('screen')");
+    r.on = await js("document.querySelector('#vids .tile.me').classList.contains('screen')");
+    return r;
   });
   await step('notify', () => js("tbPC.notify('テスト',{body:'とどいた？'});tbPC.badge(3);true"));
   await step('tray', async () => {
