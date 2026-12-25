@@ -257,7 +257,7 @@ async function pickScreen() {
 }
 
 /* ---------- アプリの更新 ----------
-   新しい版は裏で受け取っておく。ページの「更新する」を押すと、入れ替えて開き直す。押さなくても、終わらせたときに入れ替わる */
+   新しい版は裏で受け取っておく。ページの「更新する」を押すと、入れ替えて開き直す。押すまでは入れ替えない */
 let updater = null;
 const upd = { v: '', st: '', pct: 0 }; // st: '' なし / get 受け取り中 / ready 入れ替えられる / bad 失敗
 function updSay(o) {
@@ -266,6 +266,8 @@ function updSay(o) {
 }
 function updates() {
   updater = require('electron-updater').autoUpdater;
+  // 終わらせたときに裏で入れ替えると、すぐ開き直した人のアプリを途中で閉じてしまう。入れ替えるのは「更新する」を押したときだけ
+  updater.autoInstallOnAppQuit = false;
   if (SMOKE) {
     const w = k => m => fs.appendFileSync(path.join(SMOKE, 'updater.txt'), `${k} ${m?.stack || m}\n`);
     updater.logger = { info: w('i'), warn: w('w'), error: w('e'), debug: w('d') };
