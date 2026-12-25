@@ -1,0 +1,39 @@
+i Checking for update
+i Generated new staging user ID: 3e43dc18-46d1-51d3-9ea5-514653c6ff21
+i Found version 9.9.9 (url: tamariba-setup.exe)
+i Downloading update from tamariba-setup.exe
+d updater cache dir: C:\Users\runneradmin\AppData\Local\tamariba-updater
+w disableWebInstaller is set to false, you should set it to true if you do not plan on using a web installer. This will default to true in a future version.
+i Download block maps (old: "http://127.0.0.1:8123/tamariba-setup.exe.blockmap", new: http://127.0.0.1:8123/tamariba-setup.exe.blockmap)
+i No cached blockmap for the old installer, downloading it from "http://127.0.0.1:8123/tamariba-setup.exe.blockmap"
+d lZ9pDflxgGAXQM0jdPaTzHd5 duplicated in blockmap (same size), it doesn't lead to broken differential downloader, just corresponding block will be skipped)
+d [
+  {
+    "kind": 0,
+    "start": 0,
+    "end": 1105180
+  },
+  {
+    "kind": 0,
+    "start": 387697,
+    "end": 397277
+  },
+  {
+    "kind": 0,
+    "start": 1114760,
+    "end": 113857100
+  }
+]
+i Full: 111,188.57 KB, To download: 0 KB (0%)
+w sha512 checksum mismatch after differential download (old blockmap was downloaded from the server): cached "installer.exe" is likely out of sync with the old blockmap, e.g. because one of them was replaced or evicted independently of the other
+e Cannot download differentially, fallback to full download: Error: sha512 checksum mismatch, expected Kn3Rb43BNNVrOs8DpcFiCRgRkjLK7Ix+ABJfeGC5lyqny7anzt7pZmu6cT+1USbk64aPIIpRgY6aQ5cTDP+hCg==, got IUbLQKIWonRfX6+CRHZerKrreb8Lylb23Yk3vXutpRrQFKgUErsxqYcgzUI1rEnTEcyKkmjG1J3fszeYj6ivCA==
+    at newError (C:\Users\runneradmin\AppData\Local\Programs\tamariba\resources\app.asar\node_modules\builder-util-runtime\out\error.js:5:19)
+    at DigestTransform.validate (C:\Users\runneradmin\AppData\Local\Programs\tamariba\resources\app.asar\node_modules\builder-util-runtime\out\httpExecutor.js:431:40)
+    at WriteStream.<anonymous> (C:\Users\runneradmin\AppData\Local\Programs\tamariba\resources\app.asar\node_modules\electron-updater\out\differentialDownloader\DifferentialDownloader.js:132:41)
+    at WriteStream.emit (node:events:514:28)
+    at emitCloseNT (node:internal/streams/destroy:148:10)
+    at process.processTicksAndRejections (node:internal/process/task_queues:89:21)
+i New version 9.9.9 has been downloaded to C:\Users\runneradmin\AppData\Local\tamariba-updater\pending\tamariba-setup.exe
+i Install on explicit quitAndInstall
+i Install: isSilent: true, isForceRunAfter: false
+i Executing: C:\Users\runneradmin\AppData\Local\tamariba-updater\pending\tamariba-setup.exe with args: --updated,/S

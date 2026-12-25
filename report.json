@@ -1,0 +1,68 @@
+{
+ "ver": "1.0.5",
+ "electron": "45.8.2",
+ "os": "10.0.26100",
+ "errors": [],
+ "page": true,
+ "noNode": true,
+ "begin": true,
+ "settings": true,
+ "autostart": [
+  true,
+  false
+ ],
+ "front": {
+  "path": "C:\\Windows\\System32\\notepad.exe",
+  "title": "Untitled - Notepad",
+  "desc": "Notepad"
+ },
+ "timer": {
+  "app": "tamariba-timer",
+  "v": 1,
+  "h": "90761456560e",
+  "now": null,
+  "g": [],
+  "recent": [
+   {
+    "id": "notepad",
+    "n": "Notepad"
+   }
+  ],
+  "off": []
+ },
+ "timerOther": true,
+ "server": 200,
+ "call": true,
+ "hotkey": [
+  true,
+  true
+ ],
+ "micKey": [
+  "マイクON",
+  "マイクOFF"
+ ],
+ "mini": {
+  "frameless": true,
+  "top": true,
+  "video": 640,
+  "pc": "undefined"
+ },
+ "oldWay": [
+  4,
+  52
+ ],
+ "screen": {
+  "window": 18,
+  "names": 38,
+  "n": 4,
+  "pictures": 141,
+  "on": true
+ },
+ "notify": true,
+ "tray": [
+  false,
+  false,
+  true
+ ],
+ "done": true
+}

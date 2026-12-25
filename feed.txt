@@ -1,0 +1,17 @@
+HTTP/1.0 200 OK
+Server: SimpleHTTP/0.6
+Server: Python/3.12.10
+Date: Fri, 25 Dec 2026 23:19:59 GMT
+Content-Type: application/octet-stream
+Content-Length: 333
+Last-Modified: Fri, 25 Dec 2026 23:19:56 GMT
+
+version: 9.9.9
+files:
+  - url: tamariba-setup.exe
+    sha512: Kn3Rb43BNNVrOs8DpcFiCRgRkjLK7Ix+ABJfeGC5lyqny7anzt7pZmu6cT+1USbk64aPIIpRgY6aQ5cTDP+hCg==
+    size: 113857100
+path: tamariba-setup.exe
+sha512: Kn3Rb43BNNVrOs8DpcFiCRgRkjLK7Ix+ABJfeGC5lyqny7anzt7pZmu6cT+1USbk64aPIIpRgY6aQ5cTDP+hCg==
+releaseDate: '2026-12-25T23:19:56.573Z'
+
