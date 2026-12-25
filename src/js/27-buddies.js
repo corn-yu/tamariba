@@ -1,154 +1,199 @@
 /* ---------- buddies: small animals that walk along the chat and sit next to your name ---------- */
 const PT = {
-  pt_cat: ['N', 'みけねこ', 'cat', '#f6b26b', ['にゃー', 'ゴロゴロ…', 'ねむいにゃ']],
-  pt_dog: ['N', 'まめしば', 'dog', '#d99a5b', ['わん！', 'あそぼ！', 'しっぽフリフリ']],
-  pt_chick: ['N', 'ひよこ', 'chick', '#ffd84d', ['ぴよ', 'ぴよぴよ！', 'ごはん？']],
-  pt_frog: ['N', 'あまがえる', 'frog', '#7ccf5a', ['けろ', '雨すき', 'ぴょん']],
-  pt_slime: ['N', 'ぷるスライム', 'slime', '#6cc7f2', ['ぷる…', 'ぷるぷる', 'のびーる']],
-  pt_rabbit: ['R', 'しろうさぎ', 'rabbit', '#fff4f4', ['ぴょん！', 'もぐもぐ', 'さみしかった']],
-  pt_ham: ['R', 'ハムスター', 'ham', '#f3c98b', ['ひまわりの種！', 'カラカラ…', 'ほっぺ満タン']],
-  pt_peng: ['R', 'こペンギン', 'peng', '#3d4f78', ['ぺたぺた', 'つめたいの好き', 'すいーっ']],
-  pt_fox: ['R', 'こぎつね', 'fox', '#f08a3c', ['こん！', 'ばけちゃうぞ', 'ふわふわ']],
-  pt_bear: ['R', 'ねむねむくま', 'bear', '#a9744f', ['はちみつ…', 'すぴー', 'ぎゅー']],
-  pt_axo: ['R', 'ウーパールーパー', 'axo', '#ffc2d1', ['うぱ？', 'ぷかぷか…', 'えら、ふさふさ']],
-  pt_ghost: ['S', 'ひかるおばけ', 'ghost', '#dcd2ff', ['ばあ！', 'ふわ〜', 'こわくないよ']],
-  pt_dragon: ['S', 'ちびドラゴン', 'dragon', '#5cc9a7', ['がおー（小声）', '火、出ちゃった', 'つよくなる！']],
+  pt_cat: ['N', 'みけねこ', 'cat', '#fff3e2', ['にゃー', 'ゴロゴロ…', 'ねむいにゃ']],
+  pt_dog: ['N', 'まめしば', 'dog', '#f0bd86', ['わん！', 'あそぼ！', 'しっぽフリフリ']],
+  pt_chick: ['N', 'ひよこ', 'chick', '#ffe88f', ['ぴよ', 'ぴよぴよ！', 'ごはん？']],
+  pt_frog: ['N', 'あまがえる', 'frog', '#b4e09a', ['けろ', '雨すき', 'ぴょん']],
+  pt_slime: ['N', 'ぷるスライム', 'slime', '#aee0f7', ['ぷる…', 'ぷるぷる', 'のびーる']],
+  pt_rabbit: ['R', 'しろうさぎ', 'rabbit', '#fffafa', ['ぴょん！', 'もぐもぐ', 'さみしかった']],
+  pt_ham: ['R', 'ハムスター', 'ham', '#f8d9ac', ['ひまわりの種！', 'カラカラ…', 'ほっぺ満タン']],
+  pt_peng: ['R', 'こペンギン', 'peng', '#8094c2', ['ぺたぺた', 'つめたいの好き', 'すいーっ']],
+  pt_fox: ['R', 'こぎつね', 'fox', '#f8b57c', ['こん！', 'ばけちゃうぞ', 'ふわふわ']],
+  pt_bear: ['R', 'ねむねむくま', 'bear', '#cfa683', ['はちみつ…', 'すぴー', 'ぎゅー']],
+  pt_axo: ['R', 'ウーパールーパー', 'axo', '#ffd3de', ['うぱ？', 'ぷかぷか…', 'えら、ふさふさ']],
+  pt_ghost: ['S', 'ひかるおばけ', 'ghost', '#f1ecff', ['ばあ！', 'ふわ〜', 'こわくないよ']],
+  pt_dragon: ['S', 'ちびドラゴン', 'dragon', '#a9e0ca', ['がおー（小声）', '火、出ちゃった', 'つよくなる！']],
 };
-function buddy(k) {
-  const d = PT[k];
-  if (!d) return '';
-  const t = d[2],
-    c = d[3],
-    o = '#2a1730',
-    S = `stroke="${o}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"`,
-    w = '#fffaf0',
-    pink = '#ff9fb0',
-    P2 = (a, f = c) => `<path d="${a}" fill="${f}" ${S}/>`;
-  const eye = (x = 39, y = 42, r = 3.6) =>
-      `<circle cx="${x}" cy="${y}" r="${r}" fill="${o}"/><circle cx="${100 - x}" cy="${y}" r="${r}" fill="${o}"/><circle cx="${x + 1.3}" cy="${y - 1.4}" r="1.2" fill="#fff"/><circle cx="${101.3 - x}" cy="${y - 1.4}" r="1.2" fill="#fff"/>`,
-    ck = `<ellipse cx="31" cy="50" rx="4.500" ry="3" fill="${pink}"/><ellipse cx="69" cy="50" rx="4.500" ry="3" fill="${pink}"/>`,
-    mo = `<path d="M45 49q2.500 4 5 0q2.500 4 5 0" fill="none" ${S}/>`;
+/* --- drawing: big head, low eyes, thin lines in the colour of the body itself, soft colours --- */
+const hexOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)),
+  mixC = (a, b, t) =>
+    '#' +
+    hexOf(a)
+      .map((v, i) =>
+        Math.round(v + (hexOf(b)[i] - v) * t)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join(''),
+  INK = '#5b3d46';
+/* t: which animal, c: its colour, se: season, mood: '' / 'sad' / 'nap'. A picture 100 wide and 92 high, without the <svg> around it */
+function critter(t, c, se, mood) {
+  const o = mixC(c, INK, 0.62),
+    S = `stroke="${o}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"`,
+    w = '#fffdf8',
+    pink = '#ffa9b8',
+    F = (a, f = c) => `<path d="${a}" fill="${f}" ${S}/>`,
+    two = a => a + `<g transform="translate(100 0) scale(-1 1)">${a}</g>`,
+    line = (a, n = 2) =>
+      `<path d="${a}" fill="none" stroke="${INK}" stroke-width="${n}" stroke-linecap="round" stroke-linejoin="round"/>`,
+    rope = (a, f, n) =>
+      `<path d="${a}" fill="none" stroke="${o}" stroke-width="${n + 4.6}" stroke-linecap="round"/><path d="${a}" fill="none" stroke="${f}" stroke-width="${n}" stroke-linecap="round"/>`;
+  const eyes = (x = 36, y = 47) =>
+      mood === 'sad'
+        ? two(line(`M${x - 4} ${y}q4 3.500 8 0`)) + `<path d="M${x - 3} ${y + 5}q-3 5 0 6q3-1 0-6z" fill="#8fd0f5"/>`
+        : mood === 'nap'
+          ? two(line(`M${x - 4} ${y}q4 4 8 0`))
+          : [x, 100 - x]
+              .map(
+                q =>
+                  `<ellipse cx="${q}" cy="${y}" rx="3.700" ry="4.500" fill="${INK}"/><circle cx="${q - 1.2}" cy="${y - 1.7}" r="1.600" fill="#fff"/><circle cx="${q + 1.3}" cy="${y + 1.8}" r=".8" fill="#fff" opacity=".85"/>`,
+              )
+              .join(''),
+    cheeks = (x = 27, y = 55) => two(`<ellipse cx="${x}" cy="${y}" rx="5" ry="3" fill="${pink}" opacity=".8"/>`),
+    mouth = (y = 53) =>
+      mood === 'sad' ? line(`M47 ${y + 2.5}q3-2.500 6 0`) : line(`M45.500 ${y}q2.200 2.800 4.500 0q2.300 2.800 4.500 0`, 1.8),
+    smile = (y = 53, r = 4) =>
+      mood === 'sad' ? line(`M${50 - r} ${y + 2}q${r}-3 ${2 * r} 0`) : line(`M${50 - r} ${y}q${r} 3.600 ${2 * r} 0`),
+    nose = y => `<ellipse cx="50" cy="${y}" rx="2" ry="1.400" fill="${INK}"/>`,
+    HEAD = 'M50 14c24 0 35 13 35 29S72 68 50 68 15 59 15 43s11-29 35-29z',
+    feet = two(`<ellipse cx="41" cy="86.500" rx="6.500" ry="4" fill="${c}" ${S}/>`),
+    body = feet + F('M50 58c13 0 20 8 20 17s-7 12-20 12-20-3-20-12 7-17 20-17z'),
+    arms = two(F('M35 69q-7 3-6 8q5 2 9-3'));
   let b = '';
-  const se = SE[k];
   if (t === 'daruma')
     b =
-      P2('M50 8c26 0 38 18 38 42S74 88 50 88 12 74 12 50 24 8 50 8z') +
-      `<path d="M50 24q-9-8-18-2q-10 8-7 22q4 18 25 18t25-18q3-14-7-22q-9-6-18 2z" fill="${w}" ${S}/><path d="M30 32q8-7 15-1M55 31q7-6 15 1" fill="none" stroke="${o}" stroke-width="5" stroke-linecap="round"/><path d="M34 72h32M50 66v14M22 66q4 8 10 12M78 66q-4 8-10 12" stroke="#ffd23f" stroke-width="4" stroke-linecap="round" fill="none"/>` +
-      eye(38, 43) +
-      `<path d="M43 52q7 5 14 0" fill="none" ${S}/>` +
-      ck;
+      F('M50 14c25 0 36 17 36 38S73 89 50 89 14 73 14 52s11-38 36-38z') +
+      `<path d="M50 28q-8-7-17-2q-9 7-6 19q4 14 23 14t23-14q3-12-6-19q-9-5-17 2z" fill="${w}" ${S}/>` +
+      line('M32 35q5-4 10-1M58 34q5-3 10 1', 2.6) +
+      eyes(38, 44) +
+      cheeks(31, 51) +
+      smile(50, 3.5) +
+      `<path d="M38 74h24M50 67v14M24 66q4 8 9 11M76 66q-4 8-9 11" stroke="#ffd86b" stroke-width="3" stroke-linecap="round" fill="none"/>`;
   else if (t === 'slime')
     b =
-      P2('M50 14Q58 30 74 42q14 12 10 30q-3 12-34 12t-34-12q-4-18 10-30Q42 30 50 14z') +
-      `<path d="M30 52q4-10 12-16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>` +
-      eye(40, 58) +
-      `<path d="M45 66q5 5 10 0" fill="none" ${S}/><ellipse cx="30" cy="66" rx="5" ry="3" fill="${pink}"/><ellipse cx="70" cy="66" rx="5" ry="3" fill="${pink}"/>`;
+      F('M50 20Q55 32 70 42q17 12 14 29q-3 16-34 16t-34-16q-3-17 14-29Q45 32 50 20z') +
+      `<path d="M28 58q3-8 10-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85"/>` +
+      eyes(38, 64) +
+      cheeks(29, 71) +
+      smile(69, 3.5);
   else if (t === 'ghost')
     b =
-      P2('M50 10c22 0 30 18 30 36v34q-6 8-10 0q-5 8-10 0q-5 8-10 0q-5 8-10 0q-5 8-10 0q-4 8-10 0V46c0-18 8-36 30-36z') +
-      P2('M20 50q-10 2-10 12q8 0 12-4M80 50q10 2 10 12q-8 0-12-4') +
-      eye(40, 40, 4.5) +
-      `<ellipse cx="50" cy="53" rx="5" ry="6" fill="${o}"/><ellipse cx="32" cy="50" rx="5" ry="3" fill="${pink}"/><ellipse cx="68" cy="50" rx="5" ry="3" fill="${pink}"/>` +
+      F('M50 14c20 0 30 15 30 32v34q-5 7-10 1q-5 7-10 0q-5 6-10 0q-5 6-10 0q-5 7-10 0q-5 6-10-1V46c0-17 10-32 30-32z') +
+      two(F('M21 56q-9 1-9 9q7 1 10-3')) +
+      eyes(39, 44) +
+      cheeks(30, 52) +
+      (mood === 'sad' ? smile(51, 3) : `<ellipse cx="50" cy="52" rx="2.600" ry="3" fill="${INK}"/>`) +
       (se === 'rain'
-        ? `<path d="M24 62q26 9 52 0" fill="none" stroke="${o}" stroke-width="9" stroke-linecap="round"/><path d="M24 62q26 9 52 0" fill="none" stroke="#7f8ff0" stroke-width="4.500" stroke-linecap="round"/>` +
-          P2('M50 67l-10-6v12zM50 67l10-6v12z', '#7f8ff0')
-        : '<path d="M84 14l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#ffd84d"/>');
-  else if (t === 'axo') {
-    // feathery gills, eyes far apart, a wide smile and a finned tail
-    const gill = P2('M28 29Q13 25 8 8Q25 10 35 23zM21 42Q8 43 1 32Q14 27 25 34zM21 54Q11 62 2 59Q8 47 21 46z', '#ff6f91');
+        ? rope('M26 64q24 8 48 0', '#9db0f5', 3.5) + F('M50 68l-9-5v11zM50 68l9-5v11z', '#9db0f5')
+        : '<path d="M85 16l1.800 5.200 5.200 1.800-5.200 1.800-1.800 5.200-1.800-5.200-5.200-1.800 5.200-1.800z" fill="#ffe07a"/>');
+  else if (t === 'frog')
     b =
-      P2('M60 82Q86 86 94 60Q76 58 62 70z', '#ffdbe4') +
-      P2('M34 60Q28 84 38 87h24Q72 84 66 60z') +
-      `<ellipse cx="50" cy="78" rx="11" ry="7" fill="${w}"/>` +
-      P2('M34 72q-10 2-10 9q7 3 13-3M66 72q10 2 10 9q-7 3-13-3') +
-      gill +
-      `<g transform="translate(100 0) scale(-1 1)">${gill}</g>` +
-      P2('M50 19c22 0 33 11 33 26S70 69 50 69 17 60 17 45s11-26 33-26z') +
-      eye(30, 43, 3.6) +
-      `<path d="M37 53q13 9 26 0" fill="none" ${S}/><ellipse cx="26" cy="53" rx="5" ry="3" fill="${pink}"/><ellipse cx="74" cy="53" rx="5" ry="3" fill="${pink}"/>`;
-  } else if (t === 'frog')
-    b =
-      P2('M26 74q-14 2-12 10h20M74 74q14 2 12 10H66') +
-      P2('M50 34c24 0 36 12 36 28s-14 24-36 24-36-8-36-24 12-28 36-28z') +
-      `<ellipse cx="50" cy="74" rx="20" ry="10" fill="#e6f7c8"/>` +
-      `<circle cx="32" cy="30" r="12" fill="${c}" ${S}/><circle cx="68" cy="30" r="12" fill="${c}" ${S}/><circle cx="32" cy="29" r="6" fill="${o}"/><circle cx="68" cy="29" r="6" fill="${o}"/><circle cx="34" cy="27" r="2" fill="#fff"/><circle cx="70" cy="27" r="2" fill="#fff"/><path d="M36 56q14 11 28 0" fill="none" ${S}/><ellipse cx="25" cy="56" rx="5" ry="3" fill="${pink}"/><ellipse cx="75" cy="56" rx="5" ry="3" fill="${pink}"/>`;
+      two(`<ellipse cx="33" cy="85" rx="11" ry="4.500" fill="${c}" ${S}/>`) +
+      F('M50 60c17 0 24 8 24 16s-8 11-24 11-24-3-24-11 7-16 24-16z') +
+      `<ellipse cx="50" cy="78" rx="13" ry="7" fill="${mixC(c, '#ffffff', 0.7)}"/>` +
+      two(`<circle cx="31" cy="27" r="10" fill="${c}" ${S}/>`) +
+      F('M50 22c24 0 35 10 35 23S72 67 50 67 15 58 15 45s11-23 35-23z') +
+      two(`<circle cx="31" cy="28.500" r="8.400" fill="${c}"/>`) +
+      eyes(31, 28) +
+      cheeks(26, 50) +
+      smile(46, 6);
   else if (t === 'chick')
     b =
-      P2('M40 82v6M60 82v6M36 88h8M56 88h8', 'none') +
-      P2('M50 14c22 0 34 16 34 36S70 84 50 84 16 70 16 50s12-36 34-36z') +
-      P2('M18 50q-12 6-6 18q10 0 12-8M82 50q12 6 6 18q-10 0-12-8') +
-      P2('M50 14q-6-10 2-12q0 6 6 4q-4 6-8 8z') +
-      eye(38, 44) +
-      P2('M43 50h14l-7 9z', '#ff9a3c') +
-      ck;
+      two(`<path d="M42 84v4M38.500 89h7" stroke="#f5a45a" stroke-width="2.600" stroke-linecap="round" fill="none"/>`) +
+      F('M50 18c-2-5-1-9 3-10q-1 4 2 5q4-1 5 1q-3 4-8 4z') +
+      F('M50 17c23 0 34 16 34 36S71 86 50 86 16 73 16 53s11-36 34-36z') +
+      two(F('M19 55q-9 5-6 13q7 1 11-5')) +
+      eyes(36, 47) +
+      cheeks(27, 55) +
+      `<path d="M45.500 51.500q4.500-3 9 0q-1.500 5-4.500 5t-4.500-5z" fill="#ffb566" stroke="#d98a45" stroke-width="1.600" stroke-linejoin="round"/>`;
   else if (t === 'peng')
     b =
-      P2('M34 82q-8 0-8 6h18M66 82q8 0 8 6H56', '#ff9a3c') +
-      P2('M50 10c24 0 32 20 32 42S70 86 50 86 18 74 18 52s8-42 32-42z') +
-      P2('M19 48q-14 8-10 24q8-2 12-10M81 48q14 8 10 24q-8-2-12-10') +
-      `<path d="M50 32q-8-10-18-2q-8 10-4 28q4 22 22 22t22-22q4-18-4-28q-10-8-18 2z" fill="${w}"/>` +
-      eye(38, 42) +
-      P2('M44 48h12l-6 7z', '#ff9a3c') +
-      ck;
-  else {
-    const ear = {
-      cat: P2('M26 30L22 8l20 11zM74 30L78 8 58 19z') + '<path d="M29 23l-2-8 8 5zM71 23l2-8-8 5z" fill="#ffb3bf"/>',
-      fox: P2('M25 32L18 4l24 15zM75 32L82 4 58 19z') + `<path d="M27 22l-3-11 10 7zM73 22l3-11-10 7z" fill="${o}"/>`,
-      dog: P2('M28 20Q10 16 11 38q4 12 15 8zM72 20q18-4 17 18q-4 12-15 8z', '#a9744f'),
-      rabbit:
-        P2('M36 22Q24-6 34 0q12 2 12 22zM64 22Q76-6 66 0Q54 2 54 22z') +
-        '<path d="M38 18q-5-12-2-13q5 3 5 13zM62 18q5-12 2-13q-5 3-5 13z" fill="#ffb3bf"/>',
-      ham: `<circle cx="28" cy="20" r="9" fill="${c}" ${S}/><circle cx="72" cy="20" r="9" fill="${c}" ${S}/><circle cx="28" cy="20" r="4" fill="#ffb3bf"/><circle cx="72" cy="20" r="4" fill="#ffb3bf"/>`,
-      bear: `<circle cx="27" cy="20" r="10" fill="${c}" ${S}/><circle cx="73" cy="20" r="10" fill="${c}" ${S}/><circle cx="27" cy="20" r="5" fill="#e0b48c"/><circle cx="73" cy="20" r="5" fill="#e0b48c"/>`,
-      dragon:
-        P2('M34 16Q28 2 22 4q-2 10 8 18zM66 16Q72 2 78 4q2 10-8 18z', '#ffe9a3') +
-        P2('M22 66Q0 60 4 42q12 2 22 14zM78 66q22-6 18-24q-12 2-22 14z', '#ffd27a'),
-    }[t];
-    const tail = {
-      cat: 'M70 78q18 0 16-20',
-      fox: '',
-      dog: 'M70 74q12-2 12-14',
-      dragon: 'M70 80q18 2 20-12',
-      bear: '',
-      ham: '',
-      rabbit: '',
-    }[t];
+      two(`<ellipse cx="41" cy="86.500" rx="7" ry="3.600" fill="#ffb566" stroke="#d98a45" stroke-width="2"/>`) +
+      two(F('M20 55q-9 5-8 15q7 0 11-7')) +
+      F('M50 14c23 0 33 17 33 38S70 86 50 86 17 73 17 52s10-38 33-38z') +
+      `<path d="M50 34q-7-7-16-3q-9 6-8 18q2 9 6 13q-2 19 18 19t18-19q4-4 6-13q1-12-8-18q-9-4-16 3z" fill="${w}"/>` +
+      eyes(37, 47) +
+      cheeks(30, 55) +
+      `<path d="M46 51.500q4-2.500 8 0q-1.500 4.500-4 4.500t-4-4.500z" fill="#ffb566" stroke="#d98a45" stroke-width="1.500" stroke-linejoin="round"/>`;
+  else if (t === 'axo') {
+    // one soft frill on each side, three round petals; eyes low, a tiny smile
+    const g = mixC(c, '#ff8fab', 0.55),
+      gill =
+        F('M30 22C24 9 13 7 12 15C12 21 18 26 21 31C11 26 2 28 4 35C6 41 14 41 19 43C11 44 5 50 9 55C13 59 21 55 26 50z', g) +
+        `<path d="M17 15q4 5 8 11M9 34q6 1 11 4M13 52q5-1 9-5" fill="none" stroke="#fff" stroke-width="1.800" stroke-linecap="round" opacity=".6"/>`;
     b =
-      (tail
-        ? `<path d="${tail}" fill="none" stroke="${o}" stroke-width="11" stroke-linecap="round"/><path d="${tail}" fill="none" stroke="${c}" stroke-width="5.500" stroke-linecap="round"/>`
-        : t === 'fox'
-          ? P2('M68 80q26 4 26-22q-14 0-24 10z') + `<path d="M94 58q-8 0-13 4q6 4 10 8q3-6 3-12z" fill="${w}"/>`
-          : '') +
+      F('M66 80Q82 82 86 68Q76 64 66 71z', mixC(c, '#ffffff', 0.35)) +
+      body +
+      `<ellipse cx="50" cy="78" rx="10" ry="6" fill="${w}" opacity=".8"/>` +
+      arms +
+      two(gill) +
+      F('M50 19c23 0 33 11 33 25S71 67 50 67 17 58 17 44s10-25 33-25z') +
+      eyes(33, 46) +
+      cheeks(27, 54) +
+      smile(51, 4);
+  } else {
+    const inn = mixC(c, pink, 0.75),
+      lite = mixC(c, '#ffffff', 0.72);
+    const ear = {
+      cat: two(F('M22 33Q19 15 25 11Q32 12 42 19z') + `<path d="M26 24q-1-6 1-8q4 1 7 4z" fill="${inn}"/>`),
+      mochi: two(F('M23 31Q18 14 27 11Q36 11 41 18z') + `<path d="M27 24q-2-7 2-8q4 0 7 3z" fill="${inn}"/>`),
+      fox: two(
+        F('M21 35Q15 13 21 8Q31 10 43 19z') + `<path d="M20 15q-1-5 2-5q6 2 10 5q-7 0-12 0z" fill="${mixC(c, INK, 0.7)}"/>`,
+      ),
+      dog: two(F('M29 18Q14 14 11 27q-1 13 8 14q6-1 9-12z', mixC(c, '#8a5a3a', 0.35))),
+      rabbit: two(F('M31 22Q24-2 33 1q10 2 11 19z') + `<path d="M35 17q-4-12-1-12q4 2 5 11z" fill="${inn}"/>`),
+      ham: two(`<circle cx="27" cy="21" r="7.500" fill="${c}" ${S}/><circle cx="27.500" cy="21.500" r="3.800" fill="${inn}"/>`),
+      bear: two(`<circle cx="26" cy="21" r="8.500" fill="${c}" ${S}/><circle cx="26.500" cy="21.500" r="4.200" fill="${lite}"/>`),
+      dragon:
+        two(F('M27 24Q21 19 21 11Q22 7 26 9Q33 13 37 18z', '#fff0c2')) +
+        two(F('M33 72Q24 60 13 62Q12 67 17 69Q14 73 18 75Q20 79 32 78z', mixC(c, '#fff3b8', 0.7))),
+    }[t];
+    const tail =
+      t === 'cat' || t === 'mochi'
+        ? rope('M68 80q11 0 11-11', c, 5)
+        : t === 'dog'
+          ? rope('M68 78q10-1 8-9q-5-2-6 3', c, 5)
+          : t === 'dragon'
+            ? rope('M67 81q13 2 15-7', c, 5)
+            : t === 'fox'
+              ? F('M66 81q22 5 23-16q-13-1-23 8z') + `<path d="M88 66.500q-6 0-9 2.500q4 3 6 6.500q3-4 3-9z" fill="${w}"/>`
+              : t === 'rabbit'
+                ? `<circle cx="70" cy="80" r="5" fill="${w}" ${S}/>`
+                : '';
+    b =
+      tail +
+      body +
+      `<ellipse cx="50" cy="78" rx="11" ry="6.500" fill="${t === 'rabbit' ? mixC(c, pink, 0.18) : w}" opacity=".85"/>` +
+      arms +
       ear +
-      P2('M50 58c17 0 24 9 24 18s-9 11-24 11-24-2-24-11 7-18 24-18z') +
-      `<ellipse cx="50" cy="77" rx="13" ry="8" fill="${t === 'rabbit' ? '#ffe3e3' : w}"/>` +
-      P2('M50 13c22 0 33 12 33 28S70 66 50 66 17 57 17 41s11-28 33-28z');
+      F(HEAD);
+    // markings lie inside the head and leave its line free
     if (t === 'cat' && !se)
-      b += `<path d="M50 14v9M42 16v6M58 16v6" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/><path d="M62 15q16 4 19 18q-10 2-16-4z" fill="#8a5a2b"/><path d="M12 44l10 1M12 52l10-2M88 44l-10 1M88 52l-10-2" ${S}/>`;
-    if (t === 'fox') b += `<path d="M20 48q14 0 30 8q16-8 30-8q-6 17-30 17T20 48z" fill="${w}"/>`;
-    if (t === 'dog') b += `<ellipse cx="50" cy="53" rx="15" ry="10" fill="${w}"/>`;
-    if (t === 'ham')
-      b += `<ellipse cx="33" cy="52" rx="13" ry="10" fill="${w}"/><ellipse cx="67" cy="52" rx="13" ry="10" fill="${w}"/>`;
-    if (t === 'bear') b += `<ellipse cx="50" cy="51" rx="12" ry="9" fill="#e0b48c"/>`;
-    if (t === 'dragon')
       b +=
-        '<circle cx="45" cy="50" r="1.500" fill="#2a1730"/><circle cx="55" cy="50" r="1.500" fill="#2a1730"/><path d="M50 13l-5-7 5-4 5 4z" fill="#ffd27a" stroke="#2a1730" stroke-width="3"/>';
-    b +=
-      (t === 'bear' && !se ? `<path d="M34 41q5 4 10 0M56 41q5 4 10 0" fill="none" ${S}/>` : eye()) +
-      (t === 'dragon'
-        ? `<path d="M43 56q7 5 14 0" fill="none" ${S}/><path d="M46 58v4h4" fill="#fff" ${S}/>`
-        : `<ellipse cx="50" cy="47.500" rx="3" ry="2.200" fill="${o}"/>` + mo) +
-      ck +
-      P2('M36 85v4M64 85v4', 'none');
+        '<path d="M54 15.300c15 .5 26 7 28.500 20q-9 3-18-3q-8-6-10.500-17z" fill="#e9a566" opacity=".9"/><path d="M46 15.300c-14 .5-25 6-28 18q7 3 15-2q8-5 13-16z" fill="#a98468" opacity=".75"/>';
+    if (t === 'fox' || t === 'dog')
+      b += `<path d="M17.500 48q10-2 17 3q8 5 15.500 0q7.500 5 15.500 0q7-5 17-3Q79 66.500 50 66.700T17.500 48z" fill="${w}"/>`;
+    if (t === 'ham') b += `<path d="M17 47q12-4 20 4q6 6 13 2q7 4 13-2q8-8 20-4Q80 66.500 50 66.700T17 47z" fill="${w}"/>`;
+    if (t === 'bear') b += `<ellipse cx="50" cy="54.500" rx="9" ry="6.500" fill="${lite}"/>`;
+    if (t === 'dragon')
+      b += `<ellipse cx="50" cy="55" rx="11" ry="7" fill="${lite}"/><circle cx="47" cy="52" r="1" fill="${INK}"/><circle cx="53" cy="52" r="1" fill="${INK}"/>`;
+    b += eyes() + cheeks() + (t === 'dragon' ? smile(56, 3) : (t === 'mochi' ? '' : nose(51)) + mouth(t === 'mochi' ? 52 : 53));
   }
   if (se === 'xmas')
     b =
-      `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M36 16Q30 4 20 4M30 7q0-8-5-13M64 16Q70 4 80 4M70 7q0-8 5-13" stroke="${o}" stroke-width="9"/><path d="M36 16Q30 4 20 4M30 7q0-8-5-13M64 16Q70 4 80 4M70 7q0-8 5-13" stroke="#8a5a2b" stroke-width="4"/></g>` +
+      `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${two('<path d="M36 17Q31 7 22 7M31 10q0-6-4-9" stroke="#6b4a35" stroke-width="7"/><path d="M36 17Q31 7 22 7M31 10q0-6-4-9" stroke="#b58a66" stroke-width="3.500"/>')}</g>` +
       b +
-      `<circle cx="50" cy="47" r="6.500" fill="#ff3b4a" ${S}/><circle cx="48" cy="45" r="1.800" fill="#fff"/><path d="M27 63q23 9 46 0" fill="none" stroke="${o}" stroke-width="10" stroke-linecap="round"/><path d="M27 63q23 9 46 0" fill="none" stroke="#3fa35b" stroke-width="5" stroke-linecap="round"/>`;
+      `<circle cx="50" cy="51" r="4.500" fill="#ff6b76" stroke="#c23f4c" stroke-width="1.600"/><circle cx="48.500" cy="49.500" r="1.300" fill="#fff"/>` +
+      rope('M31 67q19 7 38 0', '#7fc293', 4);
   else if (se && !['newyear', 'rain'].includes(se))
-    b += t === 'rabbit' ? `<g transform="translate(21 16) scale(.58)">${HW[se]}</g>` : HW[se];
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${se ? '-2 -12 104 104' : '0 -4 100 98'}" role="img" aria-label="${esc(d[1])}">${b}</svg>`;
+    b += (t === 'rabbit' ? `<g transform="translate(21 16) scale(.58)">${HW[se]}</g>` : HW[se]).replaceAll('#2a1730', '#7a525c');
+  return b;
+}
+function buddy(k) {
+  const d = PT[k];
+  if (!d) return '';
+  const se = SE[k];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${se ? '-2 -12 104 104' : '0 -3 100 97'}" role="img" aria-label="${esc(d[1])}">${critter(d[2], se ? mixC(d[3], '#ffffff', 0.18) : d[3], se, d[2] === 'bear' && !se ? 'nap' : '')}</svg>`;
 }
 const bdTag = id => {
   const k = eqOf(id).p;

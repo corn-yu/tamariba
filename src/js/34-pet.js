@@ -11,8 +11,16 @@ const PST = [
 const PKD = {
   axo: [
     'ウーパールーパー',
-    ['たまごの中で、くるん', 'ちょこちょこ泳いでいる', 'えらをふさふさ動かしている', 'ぷかぷかして、ごきげん', '水の主の風格'],
+    ['たまごの中で、すやすや', 'ちょこちょこ泳いでいる', 'えらをふさふさ動かしている', 'ぷかぷかして、ごきげん', '水の主の風格'],
   ],
+  cat: ['みけねこ'],
+  dog: ['まめしば'],
+  rabbit: ['うさぎ'],
+  ham: ['ハムスター'],
+  peng: ['ペンギン'],
+  fox: ['きつね'],
+  bear: ['くま'],
+  dragon: ['ちびドラゴン'],
 };
 const petOf = s => {
   const it = liveIn(s, 'pet').filter(e => e.id === 'pt' + e.by && Number.isInteger(e.n) && e.n >= 0 && e.n <= 1e6),
@@ -65,28 +73,50 @@ function petFlush(s) {
     if (X === s) playFx('fx_conf');
   }
 }
+/* the pet is drawn like the buddies, but grows: egg, hatchling in its shell, child with a sprout, grown-up with a scarf, legend with a small crown */
+const soft = (h, l = 88) => {
+  // a pastel as #rrggbb, so that it can be mixed
+  const f = n => {
+    const k = (n + h / 30) % 12;
+    return Math.round((l / 100 - ((0.75 * Math.min(l, 100 - l)) / 100) * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255)
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return '#' + f(0) + f(8) + f(4);
+};
 function petArt(i, h, sad, hat, kind) {
-  const axo = kind === 'axo';
-  if (axo) h = 345;
-  const o = '#2a1730',
-    S = `stroke="${o}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"`,
-    c = axo ? '#ffb8ca' : `hsl(${h} 72% 62%)`,
-    l = axo ? '#fff1f4' : `hsl(${h} 80% 82%)`,
-    gill = `<path d="M58 62Q26 56 14 20Q50 24 72 50zM40 92Q14 94 0 70Q28 60 48 76zM40 120Q20 138 2 132Q14 106 38 102z" fill="#ff6f91" ${S}/>`;
-  if (!i && axo)
-    return `<svg viewBox="0 0 200 180" aria-hidden="true"><ellipse cx="100" cy="166" rx="56" ry="8" fill="#0002"/><circle cx="100" cy="94" r="66" fill="#d9f1ff" ${S}/><circle cx="100" cy="94" r="50" fill="#bfe6fb"/><path d="M74 104a28 28 0 1 1 40 22q-12 6-24 2" fill="none" stroke="${o}" stroke-width="26" stroke-linecap="round"/><path d="M74 104a28 28 0 1 1 40 22q-12 6-24 2" fill="none" stroke="${c}" stroke-width="18" stroke-linecap="round"/><circle cx="70" cy="100" r="3" fill="${o}"/><circle cx="80" cy="100" r="3" fill="${o}"/><path d="M60 58q10-16 28-20" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/></svg>`;
-  if (!i)
-    return `<svg viewBox="0 0 200 180" aria-hidden="true"><ellipse cx="100" cy="164" rx="52" ry="8" fill="#0002"/><path d="M100 22c34 0 56 52 56 86 0 32-24 52-56 52s-56-20-56-52c0-34 22-86 56-86z" fill="${l}" ${S}/><path d="M50 96l18-14 16 16 17-16 17 16 16-16 17 15" fill="none" stroke="${c}" stroke-width="9" stroke-linejoin="round"/><circle cx="78" cy="126" r="7" fill="${c}"/><circle cx="122" cy="132" r="9" fill="${c}"/></svg>`;
-  const ex = axo ? 34 : 19,
-    z = [0, 0.62, 0.8, 1, 1][i],
-    e = sad
-      ? `<path d="M${93 - ex} 92q7 6 14 0M${93 + ex} 92q7 6 14 0" fill="none" ${S}/>`
-      : `<circle cx="${100 - ex}" cy="90" r="7" fill="${o}"/><circle cx="${100 + ex}" cy="90" r="7" fill="${o}"/><circle cx="${103 - ex}" cy="87" r="2.5" fill="#fff"/><circle cx="${103 + ex}" cy="87" r="2.5" fill="#fff"/>`;
-  return `<svg viewBox="0 0 200 180" aria-hidden="true"><ellipse cx="100" cy="166" rx="${54 * z}" ry="8" fill="#0002"/><g transform="translate(${100 - 100 * z} ${164 - 164 * z}) scale(${z})">
-  ${i >= 4 ? `<path d="M36 96Q-2 60 10 34q20 6 34 34zM164 96q38-36 26-62-20 6-34 34z" fill="#ffe08a" ${S}/>` : ''}${axo ? `<path d="M140 152Q194 158 194 104Q164 104 144 128z" fill="#ffdbe4" ${S}/>` : i >= 3 ? `<path d="M150 140q34 0 30-34" fill="none" stroke="${o}" stroke-width="15" stroke-linecap="round"/><path d="M150 140q34 0 30-34" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round"/>` : ''}
-  ${axo ? `${gill}<g transform="translate(200 0) scale(-1 1)">${gill}</g>` : `<path d="M60 52Q50 14 30 22q-4 24 16 46M140 52q10-38 30-30 4 24-16 46" fill="${c}" ${S}/>`}<path d="M100 40c42 0 64 26 64 64 0 40-26 60-64 60s-64-20-64-60c0-38 22-64 64-64z" fill="${c}" ${S}/><ellipse cx="100" cy="126" rx="36" ry="28" fill="${l}"/>${e}
-  <path d="${sad ? 'M92 114q8-7 16 0' : axo ? 'M78 106q22 16 44 0' : 'M90 108q10 10 20 0'}" fill="none" ${S}/>${axo ? '<ellipse cx="54" cy="104" rx="9" ry="5" fill="#ff8fa8"/><ellipse cx="146" cy="104" rx="9" ry="5" fill="#ff8fa8"/>' : '<path d="M56 106h12M62 100v12" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="136" cy="102" r="4" fill="#fff"/><circle cx="144" cy="110" r="4" fill="#fff"/>'}
-  <ellipse cx="72" cy="162" rx="16" ry="9" fill="${c}" ${S}/><ellipse cx="128" cy="162" rx="16" ry="9" fill="${c}" ${S}/>${i >= 2 && !axo ? `<path d="M100 40V20" ${S}/><circle cx="100" cy="15" r="8" fill="#ffc93c" ${S}/>` : ''}${i >= 4 ? `<path d="M72 44l6-22 14 12 8-18 8 18 14-12 6 22z" fill="#ffc93c" ${S}/>` : ''}${hatArt(hat)}</g></svg>`;
+  const k = PKD[kind],
+    c = k ? PT['pt_' + kind][3] : soft(h),
+    o = mixC(c, INK, 0.62),
+    S = `stroke="${o}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"`,
+    svg = b => `<svg viewBox="0 0 200 180" aria-hidden="true">${b}</svg>`;
+  if (!i) {
+    const e = mixC(c, '#ffffff', 0.45),
+      d = mixC(c, '#ff9fb5', 0.3);
+    return svg(
+      `<ellipse cx="100" cy="163" rx="44" ry="7" fill="${INK}" opacity=".1"/><path d="M100 36c30 0 50 42 50 74 0 30-21 50-50 50s-50-20-50-50c0-32 20-74 50-74z" fill="${e}" ${S}/><g fill="${d}"><circle cx="76" cy="92" r="9"/><circle cx="118" cy="74" r="7"/><circle cx="128" cy="112" r="10"/><circle cx="92" cy="130" r="8"/><circle cx="62" cy="122" r="5"/></g><path d="M72 66q6-12 15-17" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".9"/>`,
+    );
+  }
+  const z = [0, 0.66, 0.82, 1, 1][i],
+    top = hat ? hatArt(hat).replaceAll('#2a1730', '#7a525c') : '';
+  const extra =
+    i === 1
+      ? `<path d="M52 128l12 9 12-10 12 10 12-10 12 10 12-10 12 10 12-9q1 32-48 32t-48-32z" fill="${mixC(c, '#ffffff', 0.55)}" ${S}/>`
+      : (i >= 3
+          ? `<path d="M66 122q34 13 68 0" fill="none" stroke="#c9606f" stroke-width="13" stroke-linecap="round"/><path d="M66 122q34 13 68 0" fill="none" stroke="#ff9aa8" stroke-width="8" stroke-linecap="round"/><path d="M118 127l4 20 11-3-5-19z" fill="#ff9aa8" stroke="#c9606f" stroke-width="2.600" stroke-linejoin="round"/>`
+          : '') +
+        (hat
+          ? ''
+          : i === 2
+            ? '<path d="M100 41q0-8 1-13" fill="none" stroke="#6fa765" stroke-width="3.600" stroke-linecap="round"/><path d="M101 29q-15 2-17-10q14-3 17 10zM101 29q14 0 15-12q-13-1-15 12z" fill="#a8dc98" stroke="#6fa765" stroke-width="2.600" stroke-linejoin="round"/>'
+            : i === 4
+              ? '<path d="M82 41l-3-19 12 8 9-13 9 13 12-8-3 19q-18 5-36 0z" fill="#ffe08a" stroke="#d3a044" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="32" r="3" fill="#ff9aa8"/>'
+              : '');
+  const star = (x, y, r) =>
+    `<path d="M${x} ${y - r}q${r * 0.2} ${r * 0.8} ${r} ${r}q${-r * 0.8} ${r * 0.2} ${-r} ${r}q${-r * 0.2} ${-r * 0.8} ${-r} ${-r}q${r * 0.8} ${-r * 0.2} ${r} ${-r}z" fill="#ffe08a"/>`;
+  return svg(
+    `<ellipse cx="100" cy="160" rx="${40 * z}" ry="6" fill="${INK}" opacity=".1"/>${i >= 4 ? star(24, 58, 10) + star(176, 44, 12) + star(168, 122, 7) + star(34, 116, 6) : ''}<g transform="translate(${100 - 100 * z} ${159 - 159 * z}) scale(${z})"><g transform="translate(22 18.300) scale(1.560)">${critter(k ? PT['pt_' + kind][2] : 'mochi', c, '', sad ? 'sad' : '')}</g>${extra}${top}</g>`,
+  );
 }
 function petKinds() {
   const p = petOf(X),
@@ -99,7 +129,7 @@ function petKinds() {
     ]
       .map(
         k =>
-          `<div class="it"><div class="pic" style="height:120px">${petArt(Math.max(1, p.i), h, false, '', k).replace('<svg ', '<svg style="height:112px;width:auto" ')}</div><b>${k ? PKD[k][0] : 'もとの姿'}</b><button class="${p.kind === k ? '' : 'go'}" data-act="petKdSet" data-id="${k}" ${p.kind === k ? 'disabled' : ''}>${p.kind === k ? 'いまの姿' : 'これにする'}</button></div>`,
+          `<div class="it"><div class="pic" style="height:120px">${petArt(Math.max(1, p.i), h, false, '', k).replace('<svg ', '<svg style="height:112px;width:auto" ')}</div><b>${k ? PKD[k][0] : 'もちっこ'}</b><button class="${p.kind === k ? '' : 'go'}" data-act="petKdSet" data-id="${k}" ${p.kind === k ? 'disabled' : ''}>${p.kind === k ? 'いまの姿' : 'これにする'}</button></div>`,
       )
       .join('')}</div>`,
     'petk',

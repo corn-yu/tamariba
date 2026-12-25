@@ -8,7 +8,7 @@
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.25-8';
+const APP_VER = '2026.12.26-1';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
