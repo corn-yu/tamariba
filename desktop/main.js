@@ -266,6 +266,10 @@ function updSay(o) {
 }
 function updates() {
   updater = require('electron-updater').autoUpdater;
+  if (SMOKE) {
+    const w = k => m => fs.appendFileSync(path.join(SMOKE, 'updater.txt'), `${k} ${m?.stack || m}\n`);
+    updater.logger = { info: w('i'), warn: w('w'), error: w('e'), debug: w('d') };
+  }
   updater.on('update-available', i => updSay({ v: String(i.version), st: 'get', pct: 0 }));
   updater.on('download-progress', p => Math.floor(p.percent) !== upd.pct && updSay({ pct: Math.floor(p.percent) }));
   updater.on('update-downloaded', i => updSay({ v: String(i.version), st: 'ready', pct: 100 }));

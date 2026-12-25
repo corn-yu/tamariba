@@ -131,6 +131,7 @@ exports.update = async ({ app, win, dir }) => {
   for (let i = 0; i < 300; i++) {
     const t = await js("[document.querySelector('#sName')?(document.querySelector('#sName').value='テスト',document.querySelector('[data-act=begin]').click(),'start'):'',document.querySelector('#upd')?.innerText||''].join()").catch(e => 'x');
     if (out.log.at(-1) !== t) out.log.push(t);
+    out.upd = await js('tbPC.updGet()').catch(e => String(e));
     keep();
     if (/更新する/.test(t)) {
       fs.writeFileSync(path.join(dir, 'updbar.png'), (await win.webContents.capturePage()).toPNG());
