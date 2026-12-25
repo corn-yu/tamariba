@@ -256,6 +256,40 @@ async function pickScreen() {
   return got;
 }
 
+/* ---------- アプリの更新 ----------
+   新しい版は裏で受け取っておく。ページの「更新する」を押すと、入れ替えて開き直す。押さなくても、終わらせたときに入れ替わる */
+let updater = null;
+const upd = { v: '', st: '', pct: 0 }; // st: '' なし / get 受け取り中 / ready 入れ替えられる / bad 失敗
+function updSay(o) {
+  Object.assign(upd, o);
+  if (win && !win.isDestroyed()) win.webContents.send('upd', upd);
+}
+function updates() {
+  updater = require('electron-updater').autoUpdater;
+  updater.on('update-available', i => updSay({ v: String(i.version), st: 'get', pct: 0 }));
+  updater.on('download-progress', p => Math.floor(p.percent) !== upd.pct && updSay({ pct: Math.floor(p.percent) }));
+  updater.on('update-downloaded', i => updSay({ v: String(i.version), st: 'ready', pct: 100 }));
+  updater.on('error', () => upd.st === 'get' && updSay({ st: 'bad' }));
+  setTimeout(updLook, SMOKE ? 100 : 8e3);
+  setInterval(updLook, 3600e3);
+}
+const updLook = async () => {
+  if (updater && upd.st !== 'get' && upd.st !== 'ready') await updater.checkForUpdates().catch(() => {});
+  return upd;
+};
+function updNow() {
+  if (upd.st !== 'ready') return false;
+  // セットアップ（installer.nsh）は、この目印があるときだけ、入れ替えたあとにアプリを開く
+  const dir = path.join(process.env.LOCALAPPDATA || app.getPath('userData'), 'Tamariba');
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'reopen'), '1');
+  } catch {}
+  quitting = true;
+  setTimeout(() => updater.quitAndInstall(true, false), 200);
+  return true;
+}
+
 /* ---------- ページとのやりとり ---------- */
 const fromPage = e => e.sender === win?.webContents && isOurs(e.senderFrame?.url || '');
 const on = (k, f) => ipcMain.on(k, (e, d) => fromPage(e) && f(d));
@@ -274,6 +308,9 @@ handle('set', (k, v) => {
   saveSet();
   return state();
 });
+handle('updGet', () => upd);
+handle('updLook', updLook);
+handle('updNow', updNow);
 handle('timer', p => (/^\/(play|add\?x=[^&]{1,300}|off\?x=[^&]{1,300})$/.test(p) ? timer.ask(p) : null));
 on('notify', d => tell(d));
 on('call', v => {
@@ -339,14 +376,8 @@ else {
     );
     tray.on('click', show);
     makeWin(process.argv.includes('--hidden'));
-    if (SMOKE) return require('./smoke')({ app, win, dir: SMOKE, timer, front, state });
-    // 新しい版があれば裏で受け取り、次に開いたときに入れ替わる
-    if (app.isPackaged) {
-      const { autoUpdater } = require('electron-updater');
-      autoUpdater.on('error', () => {});
-      const look = () => autoUpdater.checkForUpdates().catch(() => {});
-      setTimeout(look, 10e3);
-      setInterval(look, 6 * 3600e3);
-    }
+    const updTest = process.argv.includes('--smoke-update');
+    if (app.isPackaged && (!SMOKE || updTest)) updates();
+    if (SMOKE) return require('./smoke')[updTest ? 'update' : 'all']({ app, win, dir: SMOKE, timer, front, state });
   });
 }

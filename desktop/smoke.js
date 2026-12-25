@@ -4,7 +4,7 @@ const fs = require('node:fs'),
   { spawn } = require('node:child_process'),
   { BrowserWindow, globalShortcut } = require('electron');
 const zz = ms => new Promise(r => setTimeout(r, ms));
-module.exports = async ({ app, win, dir, timer, front, state }) => {
+exports.all = async ({ app, win, dir, timer, front, state }) => {
   const out = { ver: app.getVersion(), electron: process.versions.electron, os: require('node:os').release(), errors: [] },
     js = c => win.webContents.executeJavaScript(c, true),
     shot = async (w, n) => fs.writeFileSync(path.join(dir, n + '.png'), (await w.webContents.capturePage()).toPNG()),
@@ -120,4 +120,25 @@ module.exports = async ({ app, win, dir, timer, front, state }) => {
   fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(out, null, 1));
   timer.stop();
   app.exit(0);
+};
+
+/* 「更新する」を押すだけで、新しい版に入れ替わって開き直すか。新しい版は GitHub の中の仮の置き場から来る */
+exports.update = async ({ app, win, dir }) => {
+  const out = { ver: app.getVersion(), log: [] },
+    js = c => win.webContents.executeJavaScript(c, true),
+    keep = () => fs.writeFileSync(path.join(dir, 'update.json'), JSON.stringify(out, null, 1));
+  setTimeout(() => app.exit(1), 200e3);
+  for (let i = 0; i < 300; i++) {
+    const t = await js("[document.querySelector('#sName')?(document.querySelector('#sName').value='テスト',document.querySelector('[data-act=begin]').click(),'start'):'',document.querySelector('#upd')?.innerText||''].join()").catch(e => 'x');
+    if (out.log.at(-1) !== t) out.log.push(t);
+    keep();
+    if (/更新する/.test(t)) {
+      fs.writeFileSync(path.join(dir, 'updbar.png'), (await win.webContents.capturePage()).toPNG());
+      out.pressed = true;
+      keep();
+      js("document.querySelector('#upd [data-act=update]').click()").catch(() => {});
+      return;
+    }
+    await zz(500);
+  }
 };

@@ -10,7 +10,7 @@ concurrency: windows-app
 jobs:
   build:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     defaults:
       run:
         working-directory: desktop
@@ -40,6 +40,28 @@ jobs:
           if (-not $p.WaitForExit(260000)) { $p.Kill() }
           $r = Get-Content "$o\report.json" -Raw -Encoding utf8 | ConvertFrom-Json
           if (-not $r.done) { exit 1 }
+      - name: the update button
+        id: upd
+        continue-on-error: true
+        run: |
+          $o = "$env:RUNNER_TEMP\smoke"; $inst = "$env:LOCALAPPDATA\Programs\tamariba"
+          Get-Process tamariba -ErrorAction SilentlyContinue | Stop-Process -Force
+          npx electron-builder --win --x64 --publish never -c.extraMetadata.version=9.9.9 -c.directories.output=dist9
+          $srv = Start-Process -PassThru -WindowStyle Hidden -FilePath python -ArgumentList '-m','http.server','8123','--bind','127.0.0.1','--directory',(Resolve-Path dist9).Path
+          Set-Content -Encoding ascii "$inst\resources\app-update.yml" "provider: generic`nurl: http://127.0.0.1:8123`nupdaterCacheDirName: tamariba-updater"
+          Start-Process -FilePath "$inst\tamariba.exe" -ArgumentList "--smoke=$o",'--smoke-update'
+          $v = ''
+          for ($i = 0; $i -lt 60; $i++) {
+            Start-Sleep 5
+            $v = (Get-Item "$inst\tamariba.exe" -ErrorAction SilentlyContinue).VersionInfo.ProductVersion
+            if ($v -like '9.9.9*') { break }
+          }
+          Start-Sleep 12
+          $on = @(Get-CimInstance Win32_Process -Filter "Name='tamariba.exe'" | Where-Object { $_.CommandLine -notmatch '--type=' })
+          @{ version = $v; reopened = $on.Count; args = @($on | ForEach-Object CommandLine) } | ConvertTo-Json | Set-Content -Encoding utf8 "$o\updated.json"
+          Get-Process tamariba -ErrorAction SilentlyContinue | Stop-Process -Force
+          Stop-Process -Id $srv.Id -Force
+          if ($v -notlike '9.9.9*' -or $on.Count -ne 1) { exit 1 }
       - name: the older helper under PowerShell 5.1
         continue-on-error: true
         run: |
@@ -59,12 +81,12 @@ jobs:
           $o = "$env:RUNNER_TEMP\smoke"; New-Item -ItemType Directory -Force $o | Out-Null
           Remove-Item -Recurse -Force "$o\user" -ErrorAction SilentlyContinue
           Get-ChildItem desktop\dist -File -ErrorAction SilentlyContinue | Select-Object Name, Length | ConvertTo-Json | Set-Content -Encoding utf8 "$o\dist.json"
-          "$env:GITHUB_SHA ${{ steps.try.outcome }}" | Set-Content -Encoding utf8 "$o\sha.txt"
+          "$env:GITHUB_SHA ${{ steps.try.outcome }} update:${{ steps.upd.outcome }}" | Set-Content -Encoding utf8 "$o\sha.txt"
           cd $o; git init -q -b ci-report; git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Test results"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-report
       - name: hand it out
-        if: steps.try.outcome == 'success' && contains(github.event.head_commit.message, '[release]')
+        if: steps.try.outcome == 'success' && steps.upd.outcome == 'success' && contains(github.event.head_commit.message, '[release]')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
