@@ -64,6 +64,18 @@ jobs:
           Get-Process tamariba -ErrorAction SilentlyContinue | Stop-Process -Force
           Stop-Process -Id $srv.Id -Force
           if ($v -notlike '9.9.9*' -or $on.Count -ne 1) { exit 1 }
+          # 入れ替えの途中で止まって、アプリが消えたときのやり直し
+          $left = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\RunOnce' -ErrorAction SilentlyContinue).TamaribaRepair
+          Start-Sleep 2
+          Remove-Item "$inst\*" -Recurse -Force
+          Set-Content -Encoding ascii "$env:LOCALAPPDATA\Tamariba\reopen" '1'
+          $cmd = Get-Content "$o\repair.txt" -Raw
+          Start-Process cmd.exe -ArgumentList '/c', "`"$cmd`""
+          for ($i = 0; $i -lt 30; $i++) { Start-Sleep 4; if (Get-Process tamariba -ErrorAction SilentlyContinue) { break } }
+          $back = [bool](Get-Process tamariba -ErrorAction SilentlyContinue)
+          @{ bookingLeft = "$left"; cmd = $cmd; repaired = $back; exe = (Test-Path "$inst\tamariba.exe") } | ConvertTo-Json | Set-Content -Encoding utf8 "$o\repair.json"
+          Get-Process tamariba -ErrorAction SilentlyContinue | Stop-Process -Force
+          if ($left -or -not $back) { exit 1 }
       - name: the older helper under PowerShell 5.1
         continue-on-error: true
         run: |

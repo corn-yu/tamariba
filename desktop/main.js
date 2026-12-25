@@ -1,7 +1,8 @@
 // たまり場の Windows アプリ。中身はいつも公開中のページなので、ページの更新はそのまま届く。
 const { app, BrowserWindow, Tray, Menu, Notification, desktopCapturer, globalShortcut, ipcMain, powerMonitor, nativeImage, session, shell } = require('electron');
 const fs = require('node:fs'),
-  path = require('node:path');
+  path = require('node:path'),
+  { execFileSync } = require('node:child_process');
 const { Timer } = require('./timer'),
   { front } = require('./front');
 
@@ -274,7 +275,7 @@ function updates() {
   }
   updater.on('update-available', i => updSay({ v: String(i.version), st: 'get', pct: 0 }));
   updater.on('download-progress', p => Math.floor(p.percent) !== upd.pct && updSay({ pct: Math.floor(p.percent) }));
-  updater.on('update-downloaded', i => updSay({ v: String(i.version), st: 'ready', pct: 100 }));
+  updater.on('update-downloaded', i => (updFile = i.downloadedFile || '') + updSay({ v: String(i.version), st: 'ready', pct: 100 }));
   updater.on('error', () => {
     if (upd.st !== 'get') return;
     updSay({ st: 'bad' });
@@ -284,7 +285,8 @@ function updates() {
   setTimeout(updLook, SMOKE ? 100 : 8e3);
   setInterval(updLook, 3600e3);
 }
-let updAgain = 0;
+let updAgain = 0,
+  updFile = '';
 const updLook = async () => {
   if (updater && upd.st !== 'get' && upd.st !== 'ready')
     await updater.checkForUpdates().catch(() => {
@@ -302,6 +304,17 @@ function updNow() {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'reopen'), '1');
   } catch {}
+  // 入れ替えの途中でパソコンが切れたりすると、アプリが消えたままになる。そのときは次にパソコンをつけたときに、もう一度入れる
+  // （入れ終わると installer.nsh がこの予約を消す）
+  if (process.platform === 'win32' && updFile)
+    try {
+      const cmd = `"${updFile}" /S --updated`;
+      execFileSync('reg.exe', ['add', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce', '/v', 'TamaribaRepair', '/t', 'REG_SZ', '/d', cmd, '/f'], {
+        windowsHide: true,
+        stdio: 'ignore',
+      });
+      if (SMOKE) fs.writeFileSync(path.join(SMOKE, 'repair.txt'), cmd);
+    } catch {}
   quitting = true;
   setTimeout(() => updater.quitAndInstall(true, false), 200);
   return true;
