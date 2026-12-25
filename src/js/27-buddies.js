@@ -10,6 +10,7 @@ const PT = {
   pt_peng: ['R', 'こペンギン', 'peng', '#3d4f78', ['ぺたぺた', 'つめたいの好き', 'すいーっ']],
   pt_fox: ['R', 'こぎつね', 'fox', '#f08a3c', ['こん！', 'ばけちゃうぞ', 'ふわふわ']],
   pt_bear: ['R', 'ねむねむくま', 'bear', '#a9744f', ['はちみつ…', 'すぴー', 'ぎゅー']],
+  pt_axo: ['R', 'ウーパールーパー', 'axo', '#ffc2d1', ['うぱ？', 'ぷかぷか…', 'えら、ふさふさ']],
   pt_ghost: ['S', 'ひかるおばけ', 'ghost', '#dcd2ff', ['ばあ！', 'ふわ〜', 'こわくないよ']],
   pt_dragon: ['S', 'ちびドラゴン', 'dragon', '#5cc9a7', ['がおー（小声）', '火、出ちゃった', 'つよくなる！']],
 };
@@ -52,7 +53,20 @@ function buddy(k) {
         ? `<path d="M24 62q26 9 52 0" fill="none" stroke="${o}" stroke-width="9" stroke-linecap="round"/><path d="M24 62q26 9 52 0" fill="none" stroke="#7f8ff0" stroke-width="4.500" stroke-linecap="round"/>` +
           P2('M50 67l-10-6v12zM50 67l10-6v12z', '#7f8ff0')
         : '<path d="M84 14l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#ffd84d"/>');
-  else if (t === 'frog')
+  else if (t === 'axo') {
+    // feathery gills, eyes far apart, a wide smile and a finned tail
+    const gill = P2('M28 29Q13 25 8 8Q25 10 35 23zM21 42Q8 43 1 32Q14 27 25 34zM21 54Q11 62 2 59Q8 47 21 46z', '#ff6f91');
+    b =
+      P2('M60 82Q86 86 94 60Q76 58 62 70z', '#ffdbe4') +
+      P2('M34 60Q28 84 38 87h24Q72 84 66 60z') +
+      `<ellipse cx="50" cy="78" rx="11" ry="7" fill="${w}"/>` +
+      P2('M34 72q-10 2-10 9q7 3 13-3M66 72q10 2 10 9q-7 3-13-3') +
+      gill +
+      `<g transform="translate(100 0) scale(-1 1)">${gill}</g>` +
+      P2('M50 19c22 0 33 11 33 26S70 69 50 69 17 60 17 45s11-26 33-26z') +
+      eye(30, 43, 3.6) +
+      `<path d="M37 53q13 9 26 0" fill="none" ${S}/><ellipse cx="26" cy="53" rx="5" ry="3" fill="${pink}"/><ellipse cx="74" cy="53" rx="5" ry="3" fill="${pink}"/>`;
+  } else if (t === 'frog')
     b =
       P2('M26 74q-14 2-12 10h20M74 74q14 2 12 10H66') +
       P2('M50 34c24 0 36 12 36 28s-14 24-36 24-36-8-36-24 12-28 36-28z') +

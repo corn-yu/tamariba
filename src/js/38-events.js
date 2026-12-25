@@ -288,7 +288,15 @@ document.addEventListener('click', async e => {
     checkVer(true);
   } else if (a === 'update') doUpdate();
   else if (a === 'reload') reloadApp();
-  else if (a === 'updNow') {
+  else if (a === 'petKd') petKinds();
+  else if (a === 'petKdSet') {
+    put('pet', { id: 'kind', k: PKD[id] ? id : '', by: me, at: Date.now() });
+    popX();
+    petMsg = '';
+    renderMain();
+    petHop();
+    beep(784, 2);
+  } else if (a === 'updNow') {
     popX();
     doUpdate(true);
   } else if (a === 'updEnd') {

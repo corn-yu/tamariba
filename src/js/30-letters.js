@@ -422,12 +422,17 @@ function claim(k) {
     renderMain();
   }
 }
-const shopToday = () =>
-  pickN(
-    COLL.filter(k => !seaOf(k)),
-    shelf(),
-    'shop' + dayKey(),
-  );
+/* newcomers stay on the shelf until this day, so that nobody has to wait for them to turn up */
+const FRESH = { pt_axo: '2027-01-11' };
+const shopToday = () => {
+  const t = dayKey(),
+    l = pickN(
+      COLL.filter(k => !seaOf(k)),
+      shelf(),
+      'shop' + t,
+    );
+  return [...new Set([...Object.keys(FRESH).filter(k => t < FRESH[k]), ...l])];
+};
 function buy(k) {
   const g = G(),
     c = myPrice(k);
@@ -739,7 +744,7 @@ function funHTML(v) {
             .join('')}</div></div>`
         : ''
     }
-    <div class="card"><h3>きょうの品ぞろえ（${shelf()}個）</h3><p class="mute" style="margin-top:0">${levelNow() >= 30 ? '棚は全開放！ 全部の種類が買えます。' : `毎日0時に入れかわります。レベルが上がるほど棚が増えて、LEVEL.30で全部ならびます。`}ガチャでは全部の種類が出ます。友達に贈りたいときは、チャットの「手紙」からどうぞ。たまり場の「みんなのお店」では、友達と売り買いできます。</p><div class="its">${shopToday()
+    <div class="card"><h3>きょうの品ぞろえ（${shopToday().length}個）</h3><p class="mute" style="margin-top:0">${levelNow() >= 30 ? '棚は全開放！ 全部の種類が買えます。' : `毎日0時に入れかわります。レベルが上がるほど棚が増えて、LEVEL.30で全部ならびます。`}ガチャでは全部の種類が出ます。友達に贈りたいときは、チャットの「手紙」からどうぞ。たまり場の「みんなのお店」では、友達と売り買いできます。</p><div class="its">${shopToday()
       .map(k => itemCard(k, buyBtn(k)))
       .join('')}</div></div>
     <div class="card"><h3>みんなの画面に出る演出（使い切り）</h3><div class="its">${Object.keys(FX)
