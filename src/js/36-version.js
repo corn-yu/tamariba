@@ -8,7 +8,7 @@
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.26-1';
+const APP_VER = '2026.12.26-2';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -78,7 +78,7 @@ async function updateApp() {
   saveP();
   flushAll();
   updLabel('入れ替えています…');
-  toast('アプリを入れ替えています。少し待つと、自動で開き直します');
+  toast('アプリを入れ替えています。自動で開き直すまで、パソコンを切らないでね');
   await new Promise(r => setTimeout(r, 900));
   if (!(await PC.updNow().catch(() => false))) return false;
   await new Promise(r => setTimeout(r, 60e3)); // the app closes now

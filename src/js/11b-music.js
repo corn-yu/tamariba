@@ -19,6 +19,7 @@ const MU = (() => {
     inc: d.inc === true, // also during calls
     call: d.call || '',
     bell: d.bell || '',
+    msg: d.msg || '',
   };
 })();
 const muSave = () => {
@@ -141,7 +142,7 @@ setInterval(() => {
 const MU_HUSH = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 function muWake() {
   if (MU.on && muP.paused && !muBusy()) muPlay(MU.now);
-  if ((MU.call || MU.bell) && !muR.src) {
+  if ((MU.call || MU.bell || MU.msg) && !muR.src) {
     muR.src = MU_HUSH;
     muR.play().catch(() => {});
   }
@@ -181,6 +182,49 @@ function muHush() {
   muRn++;
   muRk = '';
   muR.pause();
+}
+
+/* --- a message has come: three soft but clear tones, or the first seconds of an own song --- */
+const pingVol = () => (Number.isFinite(P.pingV) ? Math.max(0, Math.min(100, P.pingV)) : 70);
+let pingAt = 0;
+function pingTone(call) {
+  try {
+    tone = tone || new AudioContext();
+    if (tone.state !== 'running') tone.resume().catch(() => {});
+    const t = tone.currentTime + 0.03,
+      out = tone.createGain();
+    out.gain.value = (pingVol() / 100) * 0.9;
+    out.connect(tone.destination);
+    (call ? [784, 1047, 1319, 784, 1047, 1319] : [784, 1047, 1319]).forEach((f, i) => {
+      const s = t + i * 0.13 + (i > 2 ? 0.25 : 0);
+      for (const [m, v] of [
+        [1, 0.5],
+        [2, 0.16],
+      ]) {
+        const o = tone.createOscillator(),
+          g = tone.createGain();
+        o.frequency.value = f * m;
+        g.gain.setValueAtTime(0.0001, s);
+        g.gain.exponentialRampToValueAtTime(v, s + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, s + 0.5);
+        o.connect(g).connect(out);
+        o.start(s);
+        o.stop(s + 0.52);
+      }
+    });
+  } catch (e) {}
+}
+async function ping(call) {
+  // many messages at once ring once
+  if (!pingVol() || Date.now() - pingAt < (call ? 600 : 1500)) return;
+  pingAt = Date.now();
+  if (muOfId(MU.msg) && !muRk && (await muRing('msg'))) {
+    const n = muRn;
+    muR.volume = pingVol() / 100;
+    setTimeout(() => n === muRn && muHush(), 4000);
+    return;
+  }
+  pingTone(call);
 }
 
 /* --- adding songs --- */
@@ -240,7 +284,7 @@ function muDel(id) {
     muP.removeAttribute('src');
     MU.now = '';
   }
-  for (const k of ['call', 'bell']) if (MU[k] === id) MU[k] = '';
+  for (const k of ['call', 'bell', 'msg']) if (MU[k] === id) MU[k] = '';
   MU.l = MU.l.filter(q => q.id !== id);
   muDb.del(id).catch(() => {});
   if (muUrl[id]) URL.revokeObjectURL(muUrl[id]);
@@ -269,7 +313,7 @@ function musicCard() {
   ${isIOS ? '' : `<label class="fl2">流す音の大きさ<input type="range" min="0" max="100" step="5" value="${MU.v}" id="muVol"></label>`}
   <label class="muc"><input type="checkbox" data-mub="one" ${MU.one ? 'checked' : ''}>同じ曲をくり返す</label><label class="muc"><input type="checkbox" data-mub="sh" ${MU.sh ? 'checked' : ''}>順番をまぜる</label><label class="muc"><input type="checkbox" data-mub="inc" ${MU.inc ? 'checked' : ''}>通話中も流す（イヤホンがおすすめ）</label>
   <div class="mul">${l.map(q => `<div class="${q.id === MU.now && MU.on ? 'on' : ''}"><button type="button" data-act="muOne" data-id="${q.id}">${esc(q.n)}<span class="mute">${q.d ? mmss(q.d) : ''}</span></button><button type="button" data-act="muDel" data-id="${q.id}" aria-label="${esc(q.n)}を消す">×</button></div>`).join('')}</div>
-  <h3 style="margin-top:18px">着信の音</h3>${muPick('call', '通話がかかってきたとき')}${muPick('bell', '呼び出されたとき')}<p class="mute" style="margin-bottom:0">アプリを開いている間の音です。閉じているときの通知の音は、スマホやパソコンの決まりで変えられません。</p>`
+  <h3 style="margin-top:18px">着信の音</h3>${muPick('call', '通話がかかってきたとき')}${muPick('bell', '呼び出されたとき')}${muPick('msg', 'メッセージが来たとき（はじめの4秒）')}<p class="mute" style="margin-bottom:0">アプリを開いている間の音です。閉じているときの通知の音は、スマホやパソコンの決まりで変えられません。</p>`
       : '<p class="mute" style="margin-bottom:0">SpotifyやApple Musicの中の曲は入れられません。ファイルとして持っている曲だけです。</p>'
   }</div>`;
 }
@@ -322,7 +366,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'muVol') {
+  if (t.id === 'pingV') t.closest('label').querySelector('b').textContent = +t.value ? t.value + '%' : '鳴らさない';
+  else if (t.id === 'muVol') {
     MU.v = +t.value;
     muP.volume = MU.v / 100;
   } else if (t.dataset?.muat) t.parentElement.querySelector('b').textContent = mmss(+t.value);
@@ -330,7 +375,12 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target,
     k = t.dataset || {};
-  if (t.id === 'muIn') {
+  if (t.id === 'pingV') {
+    P.pingV = +t.value;
+    saveP();
+    pingAt = 0;
+    ping();
+  } else if (t.id === 'muIn') {
     const f = [...t.files];
     t.value = '';
     if (f.length) muAdd(f);
@@ -340,7 +390,7 @@ document.addEventListener('change', e => {
     if (s) s.at = +t.value;
     muSave();
     if (muRk === 'try') muR.currentTime = +t.value;
-  } else if (k.muk === 'call' || k.muk === 'bell') {
+  } else if (['call', 'bell', 'msg'].includes(k.muk)) {
     MU[k.muk] = muOfId(t.value) ? t.value : '';
     muSave();
     muDraw();

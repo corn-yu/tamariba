@@ -288,7 +288,10 @@ document.addEventListener('click', async e => {
     checkVer(true);
   } else if (a === 'update') doUpdate();
   else if (a === 'reload') reloadApp();
-  else if (a === 'petKd') petKinds();
+  else if (a === 'pingTry') {
+    pingAt = 0;
+    ping();
+  } else if (a === 'petKd') petKinds();
   else if (a === 'petKdSet') {
     put('pet', { id: 'kind', k: PKD[id] ? id : '', by: me, at: Date.now() });
     popX();
@@ -635,10 +638,17 @@ document.addEventListener('click', async e => {
           });
           if (!(st >= 200 && st < 300)) toast('うまく送れませんでした（' + st + '）');
         }, 5000);
-      } else
-        try {
-          new Notification('たまり場', { body: '通知のテストです。届いてるよ！' });
-        } catch (err) {}
+      } else {
+        toast('5秒後に鳴らします。いまのうちに画面を閉じてもOK');
+        setTimeout(() => {
+          pingAt = 0;
+          ping();
+          try {
+            if (PC) PC.notify('テスト', { body: '通知のテストです。届いてるよ！', tag: 'test' });
+            else new Notification('たまり場', { body: '通知のテストです。届いてるよ！' });
+          } catch (err) {}
+        }, 5000);
+      }
     } else toast('通知が許可されていません');
   } else if (a === 'notif') {
     if (P.notif) {

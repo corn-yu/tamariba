@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.26-1' APP_VER='2026.12.25-8' APP_VER='2026.12.25-7' APP_VER='2026.12.25-6' APP_VER='2026.12.25-5' APP_VER='2026.12.25-4' APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.26-2' APP_VER='2026.12.26-1' APP_VER='2026.12.25-8' APP_VER='2026.12.25-7' APP_VER='2026.12.25-6' APP_VER='2026.12.25-5' APP_VER='2026.12.25-4' APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -5443,7 +5443,7 @@ function notify(m, x) {
   if (X === x && V.view === 'chat' && V.ch === m.ch && focused) return;
   const call = meant(m);
   if (isMu(x, m.ch) && !call) return;
-  beep(call ? 880 : 740, call ? 3 : 1);
+  ping(call);
   const who = nameOf(m.by, x) + (call ? ' があなたを呼んでいます' : ''),
     where = x.dm ? 'ダイレクトメッセージ' : `${x.info.title} #${chans(x).find(c => c.id === m.ch)?.name || ''}`;
   if (!document.hidden) toast(`${who}（${where}）：${msgPreview(m)}`);
@@ -6618,6 +6618,7 @@ const MU = (() => {
     inc: d.inc === true, // also during calls
     call: d.call || '',
     bell: d.bell || '',
+    msg: d.msg || '',
   };
 })();
 const muSave = () => {
@@ -6740,7 +6741,7 @@ setInterval(() => {
 const MU_HUSH = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 function muWake() {
   if (MU.on && muP.paused && !muBusy()) muPlay(MU.now);
-  if ((MU.call || MU.bell) && !muR.src) {
+  if ((MU.call || MU.bell || MU.msg) && !muR.src) {
     muR.src = MU_HUSH;
     muR.play().catch(() => {});
   }
@@ -6780,6 +6781,49 @@ function muHush() {
   muRn++;
   muRk = '';
   muR.pause();
+}
+
+/* --- a message has come: three soft but clear tones, or the first seconds of an own song --- */
+const pingVol = () => (Number.isFinite(P.pingV) ? Math.max(0, Math.min(100, P.pingV)) : 70);
+let pingAt = 0;
+function pingTone(call) {
+  try {
+    tone = tone || new AudioContext();
+    if (tone.state !== 'running') tone.resume().catch(() => {});
+    const t = tone.currentTime + 0.03,
+      out = tone.createGain();
+    out.gain.value = (pingVol() / 100) * 0.9;
+    out.connect(tone.destination);
+    (call ? [784, 1047, 1319, 784, 1047, 1319] : [784, 1047, 1319]).forEach((f, i) => {
+      const s = t + i * 0.13 + (i > 2 ? 0.25 : 0);
+      for (const [m, v] of [
+        [1, 0.5],
+        [2, 0.16],
+      ]) {
+        const o = tone.createOscillator(),
+          g = tone.createGain();
+        o.frequency.value = f * m;
+        g.gain.setValueAtTime(0.0001, s);
+        g.gain.exponentialRampToValueAtTime(v, s + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, s + 0.5);
+        o.connect(g).connect(out);
+        o.start(s);
+        o.stop(s + 0.52);
+      }
+    });
+  } catch (e) {}
+}
+async function ping(call) {
+  // many messages at once ring once
+  if (!pingVol() || Date.now() - pingAt < (call ? 600 : 1500)) return;
+  pingAt = Date.now();
+  if (muOfId(MU.msg) && !muRk && (await muRing('msg'))) {
+    const n = muRn;
+    muR.volume = pingVol() / 100;
+    setTimeout(() => n === muRn && muHush(), 4000);
+    return;
+  }
+  pingTone(call);
 }
 
 /* --- adding songs --- */
@@ -6839,7 +6883,7 @@ function muDel(id) {
     muP.removeAttribute('src');
     MU.now = '';
   }
-  for (const k of ['call', 'bell']) if (MU[k] === id) MU[k] = '';
+  for (const k of ['call', 'bell', 'msg']) if (MU[k] === id) MU[k] = '';
   MU.l = MU.l.filter(q => q.id !== id);
   muDb.del(id).catch(() => {});
   if (muUrl[id]) URL.revokeObjectURL(muUrl[id]);
@@ -6868,7 +6912,7 @@ function musicCard() {
   ${isIOS ? '' : `<label class="fl2">流す音の大きさ<input type="range" min="0" max="100" step="5" value="${MU.v}" id="muVol"></label>`}
   <label class="muc"><input type="checkbox" data-mub="one" ${MU.one ? 'checked' : ''}>同じ曲をくり返す</label><label class="muc"><input type="checkbox" data-mub="sh" ${MU.sh ? 'checked' : ''}>順番をまぜる</label><label class="muc"><input type="checkbox" data-mub="inc" ${MU.inc ? 'checked' : ''}>通話中も流す（イヤホンがおすすめ）</label>
   <div class="mul">${l.map(q => `<div class="${q.id === MU.now && MU.on ? 'on' : ''}"><button type="button" data-act="muOne" data-id="${q.id}">${esc(q.n)}<span class="mute">${q.d ? mmss(q.d) : ''}</span></button><button type="button" data-act="muDel" data-id="${q.id}" aria-label="${esc(q.n)}を消す">×</button></div>`).join('')}</div>
-  <h3 style="margin-top:18px">着信の音</h3>${muPick('call', '通話がかかってきたとき')}${muPick('bell', '呼び出されたとき')}<p class="mute" style="margin-bottom:0">アプリを開いている間の音です。閉じているときの通知の音は、スマホやパソコンの決まりで変えられません。</p>`
+  <h3 style="margin-top:18px">着信の音</h3>${muPick('call', '通話がかかってきたとき')}${muPick('bell', '呼び出されたとき')}${muPick('msg', 'メッセージが来たとき（はじめの4秒）')}<p class="mute" style="margin-bottom:0">アプリを開いている間の音です。閉じているときの通知の音は、スマホやパソコンの決まりで変えられません。</p>`
       : '<p class="mute" style="margin-bottom:0">SpotifyやApple Musicの中の曲は入れられません。ファイルとして持っている曲だけです。</p>'
   }</div>`;
 }
@@ -6921,7 +6965,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'muVol') {
+  if (t.id === 'pingV') t.closest('label').querySelector('b').textContent = +t.value ? t.value + '%' : '鳴らさない';
+  else if (t.id === 'muVol') {
     MU.v = +t.value;
     muP.volume = MU.v / 100;
   } else if (t.dataset?.muat) t.parentElement.querySelector('b').textContent = mmss(+t.value);
@@ -6929,7 +6974,12 @@ document.addEventListener('input', e => {
 document.addEventListener('change', e => {
   const t = e.target,
     k = t.dataset || {};
-  if (t.id === 'muIn') {
+  if (t.id === 'pingV') {
+    P.pingV = +t.value;
+    saveP();
+    pingAt = 0;
+    ping();
+  } else if (t.id === 'muIn') {
     const f = [...t.files];
     t.value = '';
     if (f.length) muAdd(f);
@@ -6939,7 +6989,7 @@ document.addEventListener('change', e => {
     if (s) s.at = +t.value;
     muSave();
     if (muRk === 'try') muR.currentTime = +t.value;
-  } else if (k.muk === 'call' || k.muk === 'bell') {
+  } else if (['call', 'bell', 'msg'].includes(k.muk)) {
     MU[k.muk] = muOfId(t.value) ? t.value : '';
     muSave();
     muDraw();
@@ -7333,7 +7383,7 @@ async function onFriend(d, uid, reply) {
   replies[uid] = reply;
   reply({ t: 'wait', n: P.name });
   if (isNew) {
-    beep(740, 2);
+    ping();
     toast(n + ' から友達申請が届きました');
     if (P.notif && document.hidden && swReg)
       swReg
@@ -7572,7 +7622,7 @@ const redrawNt = () => {
   if (c) c.outerHTML = notifCard();
 };
 const notifCard = () =>
-  `<div class="card" id="ntCard"><h3>通知</h3><p class="mute" style="margin-top:0">新しいメッセージを、画面の端の通知と音でお知らせします。${P.notif && ownSub?.e ? '<br><b>オンになっています。アプリを閉じていても届きます。</b>パソコンでは、ブラウザが裏で動いている間だけ届きます。<br>最後に届いた通知：' + (lastPush ? fmt(lastPush) : 'まだありません') : P.notif && canPush() && pushErr ? '<br><b style="color:var(--acc)">いまは、アプリを開いている間だけ届きます。</b>ブラウザの通知サービスに登録できませんでした。EdgeかChromeで開くと直ることが多いです。Braveは、設定で「プッシュ メッセージに Google サービスを使用する」をオンにしてください。（' + esc(pushErr) + '）' : isIOS && !canNotif() ? '<br><b>iPhone・iPadでは：</b>Safariの共有ボタンから「ホーム画面に追加」して、できたアイコンから開くとオンにできます。' : ''}${P.notif && canNotif() && Notification.permission !== 'granted' ? '<br><b style="color:var(--acc)">ブラウザで通知がブロックされています。アドレスバー左のアイコンから通知を「許可」にしてね。</b>' : ''}</p><div class="row"><button data-act="notif">${P.notif ? '通知をオフにする' : '通知をオンにする'}</button>${P.notif ? '<button data-act="testNotif">テスト通知</button>' + (ownSub?.e ? '<button data-act="fixNotif">届かないとき：登録し直す</button>' : '') : ''}</div><label class="belc"><input type="checkbox" id="bellChk" ${P.nobell ? '' : 'checked'}> 友達が「呼ぶ」で音を鳴らせるようにする</label></div>`;
+  `<div class="card" id="ntCard"><h3>通知</h3><p class="mute" style="margin-top:0">新しいメッセージを、画面の端の通知と音でお知らせします。${P.notif && ownSub?.e ? '<br><b>オンになっています。アプリを閉じていても届きます。</b>パソコンでは、ブラウザが裏で動いている間だけ届きます。<br>最後に届いた通知：' + (lastPush ? fmt(lastPush) : 'まだありません') : P.notif && canPush() && pushErr ? '<br><b style="color:var(--acc)">いまは、アプリを開いている間だけ届きます。</b>ブラウザの通知サービスに登録できませんでした。EdgeかChromeで開くと直ることが多いです。Braveは、設定で「プッシュ メッセージに Google サービスを使用する」をオンにしてください。（' + esc(pushErr) + '）' : isIOS && !canNotif() ? '<br><b>iPhone・iPadでは：</b>Safariの共有ボタンから「ホーム画面に追加」して、できたアイコンから開くとオンにできます。' : ''}${P.notif && canNotif() && Notification.permission !== 'granted' ? '<br><b style="color:var(--acc)">ブラウザで通知がブロックされています。アドレスバー左のアイコンから通知を「許可」にしてね。</b>' : ''}</p><div class="row"><button data-act="notif">${P.notif ? '通知をオフにする' : '通知をオンにする'}</button>${P.notif ? '<button data-act="testNotif">テスト通知</button>' + (ownSub?.e ? '<button data-act="fixNotif">届かないとき：登録し直す</button>' : '') : ''}</div><label class="fl2" style="margin-top:12px">通知の音の大きさ <b>${pingVol() ? pingVol() + '%' : '鳴らさない'}</b><span class="row" style="flex-wrap:nowrap"><input type="range" id="pingV" min="0" max="100" step="10" value="${pingVol()}" style="flex:1;min-width:0"><button type="button" data-act="pingTry">鳴らす</button></span></label>${PC ? '' : '<p class="mute" style="margin:6px 0 0">アプリを閉じているときの音は、スマホやパソコンの設定で決まります。</p>'}<label class="belc"><input type="checkbox" id="bellChk" ${P.nobell ? '' : 'checked'}> 友達が「呼ぶ」で音を鳴らせるようにする</label></div>`;
 function homeHTML() {
   const rq = Object.entries(P.reqs),
     out = Object.entries(P.out),
@@ -17318,7 +17368,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.26-1';
+const APP_VER = '2026.12.26-2';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -17388,7 +17438,7 @@ async function updateApp() {
   saveP();
   flushAll();
   updLabel('入れ替えています…');
-  toast('アプリを入れ替えています。少し待つと、自動で開き直します');
+  toast('アプリを入れ替えています。自動で開き直すまで、パソコンを切らないでね');
   await new Promise(r => setTimeout(r, 900));
   if (!(await PC.updNow().catch(() => false))) return false;
   await new Promise(r => setTimeout(r, 60e3)); // the app closes now
@@ -17609,6 +17659,51 @@ setInterval(() => {
   updAfter = false;
   doUpdate(true);
 }, 1500);
+
+/* ---------- what is new ----------
+   The app may have changed while it was closed. When it is opened next, it says what is different since the last time here. */
+const NEWS = 'tamariba:seenver';
+const knownHere = !!P.name; // not someone who starts just now
+if (!knownHere) lsSet(NEWS, { v: APP_VER, a: '' });
+async function newsLook() {
+  if (location.protocol === 'file:' || !knownHere) return;
+  const was = lsGet(NEWS) || {},
+    app = PC ? (await PC.get().catch(() => null))?.ver || '' : '';
+  const old = typeof was.v === 'string' ? was.v : '',
+    appOld = typeof was.a === 'string' ? was.a : '';
+  const page = P.name && old !== APP_VER && old < APP_VER,
+    shell = !!P.name && !!app && !!appOld && app !== appOld;
+  if (!page && !shell) return lsSet(NEWS, { v: APP_VER, a: app || appOld });
+  let log = [];
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    log = (await r.json()).log || [];
+  } catch (e) {
+    return; // no network: told next time
+  }
+  // someone who has never been told only hears about this version, not about everything before
+  const l = (Array.isArray(log) ? log : []).filter(
+    e => e && typeof e.v === 'string' && Array.isArray(e.notes) && (old ? e.v > old : e.v === APP_VER) && e.v <= APP_VER,
+  );
+  // not in the middle of something else
+  for (let i = 0; i < 200 && (C.local || bellIn || busyHands() || !$('#pop').hidden || !$('#ring').hidden); i++)
+    await new Promise(r => setTimeout(r, 3000));
+  if (C.local || !$('#pop').hidden) return;
+  lsSet(NEWS, { v: APP_VER, a: app || appOld });
+  const notes = [...new Set(l.flatMap(e => e.notes.filter(n => typeof n === 'string')))];
+  if (!notes.length && !shell) return;
+  pop(
+    'アップデートしました',
+    `<p class="mute" style="margin-top:0">前に開いてから、新しくなったところです。</p><ul class="insl">${notes
+      .slice(0, 10)
+      .map(n => `<li>${esc(n)}</li>`)
+      .join(
+        '',
+      )}${shell ? `<li>パソコンのアプリが ${esc(app)} になりました</li>` : ''}</ul>${notes.length > 10 ? `<p class="mute">ほか${notes.length - 10}件</p>` : ''}<p class="mute" style="margin-bottom:10px">版：${old ? esc(old) + ' → ' : ''}${esc(APP_VER)}</p><button class="wb go" data-act="popX">わかった</button>`,
+    'news',
+  );
+}
+setTimeout(() => newsLook().catch(() => {}), 2500);
 
 /* ---------- account ---------- */
 function setName(v) {
@@ -18145,7 +18240,10 @@ document.addEventListener('click', async e => {
     checkVer(true);
   } else if (a === 'update') doUpdate();
   else if (a === 'reload') reloadApp();
-  else if (a === 'petKd') petKinds();
+  else if (a === 'pingTry') {
+    pingAt = 0;
+    ping();
+  } else if (a === 'petKd') petKinds();
   else if (a === 'petKdSet') {
     put('pet', { id: 'kind', k: PKD[id] ? id : '', by: me, at: Date.now() });
     popX();
@@ -18492,10 +18590,17 @@ document.addEventListener('click', async e => {
           });
           if (!(st >= 200 && st < 300)) toast('うまく送れませんでした（' + st + '）');
         }, 5000);
-      } else
-        try {
-          new Notification('たまり場', { body: '通知のテストです。届いてるよ！' });
-        } catch (err) {}
+      } else {
+        toast('5秒後に鳴らします。いまのうちに画面を閉じてもOK');
+        setTimeout(() => {
+          pingAt = 0;
+          ping();
+          try {
+            if (PC) PC.notify('テスト', { body: '通知のテストです。届いてるよ！', tag: 'test' });
+            else new Notification('たまり場', { body: '通知のテストです。届いてるよ！' });
+          } catch (err) {}
+        }, 5000);
+      }
     } else toast('通知が許可されていません');
   } else if (a === 'notif') {
     if (P.notif) {

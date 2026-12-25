@@ -116,6 +116,9 @@ self.addEventListener('push', e =>
         seen = cs.some(c => c.focused),
         dup = !!id && (await self.registration.getNotifications({ tag }).catch(() => [])).some(n => n.data && n.data.id === id),
         quiet = seen || dup;
+      /* The open page has just shown this very message, with its sound. Showing it again silently would cut the sound off; it is still
+         visible, which is what browsers ask for. iPhones want one for every push all the same. */
+      if (dup && !/iPhone|iPad|Macintosh/.test(self.navigator.userAgent)) return;
       await self.registration.showNotification(
         `${str(d.n, 24) || '名無し'}（${dm ? 'ダイレクトメッセージ' : str(room.title, 30) + (d.c ? ' #' + str(d.c, 24) : '')}）`,
         {

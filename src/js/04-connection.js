@@ -785,7 +785,7 @@ function notify(m, x) {
   if (X === x && V.view === 'chat' && V.ch === m.ch && focused) return;
   const call = meant(m);
   if (isMu(x, m.ch) && !call) return;
-  beep(call ? 880 : 740, call ? 3 : 1);
+  ping(call);
   const who = nameOf(m.by, x) + (call ? ' があなたを呼んでいます' : ''),
     where = x.dm ? 'ダイレクトメッセージ' : `${x.info.title} #${chans(x).find(c => c.id === m.ch)?.name || ''}`;
   if (!document.hidden) toast(`${who}（${where}）：${msgPreview(m)}`);

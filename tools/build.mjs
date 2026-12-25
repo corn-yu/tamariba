@@ -13,7 +13,11 @@ const app = readdirSync(new URL('src/js/', root))
   .join('\n\n');
 
 const version = app.match(/APP_VER = '([^']+)'/)?.[1];
-const announced = JSON.parse(read('version.json')).v;
+const news = JSON.parse(read('version.json')),
+  announced = news.v;
+// the page tells what changed while it was closed from this list, so the newest version has to be in it
+if (news.log?.[0]?.v !== announced || String(news.log[0].notes) !== String(news.notes))
+  throw new Error('version.json: log[0] must be this version with the same notes');
 if (version !== announced) throw new Error(`APP_VER (${version}) and version.json (${announced}) differ`);
 
 // Apps up to 2026.12.24-3 wait for exactly the version they were told about, even when a newer one has replaced it meanwhile.

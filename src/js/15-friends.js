@@ -98,7 +98,7 @@ async function onFriend(d, uid, reply) {
   replies[uid] = reply;
   reply({ t: 'wait', n: P.name });
   if (isNew) {
-    beep(740, 2);
+    ping();
     toast(n + ' から友達申請が届きました');
     if (P.notif && document.hidden && swReg)
       swReg
