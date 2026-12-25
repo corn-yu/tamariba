@@ -288,7 +288,15 @@ document.addEventListener('click', async e => {
     checkVer(true);
   } else if (a === 'update') doUpdate();
   else if (a === 'reload') reloadApp();
-  else if (a === 'inst') install();
+  else if (a === 'updNow') {
+    popX();
+    doUpdate(true);
+  } else if (a === 'updEnd') {
+    popX();
+    updAfter = true;
+    updLabel('通話のあとに更新します');
+    toast('通話が終わったら、自動で更新します');
+  } else if (a === 'inst') install();
   else if (a === 'instX') {
     P.instLater = true;
     saveP();

@@ -8,7 +8,7 @@
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.25-6';
+const APP_VER = '2026.12.25-7';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -46,7 +46,9 @@ function showUpd() {
    app will do: while we wait for one version, the next may already have taken its place. */
 async function servedPage() {
   const r = await fetch(location.pathname, { cache: 'reload', signal: AbortSignal.timeout?.(20e3) }),
-    v = (await r.text()).match(/APP_VER='([^']+)'/)?.[1];
+    t = await r.text(),
+    v = t.match(/APP_VER='([^']+)'/)?.[1];
+  if (v) await keepShell(t)?.catch(() => {}); // so that a slow line does not bring the old one back
   return !newVer || (!!v && v > APP_VER);
 }
 const busyHands = () => popForm() || !!$('#msg')?.value.trim();
@@ -69,10 +71,12 @@ async function updateApp() {
   }
   if (pcUpd.st !== 'ready') return false;
   await handsFree();
+  await servedPage().catch(() => {});
+  // the app closes entirely, so the place is kept for longer than the session
+  lsSet(BACK + ':app', placeNow());
   if (C.local) leaveCall();
   saveP();
   flushAll();
-  await servedPage().catch(() => {});
   updLabel('入れ替えています…');
   toast('アプリを入れ替えています。少し待つと、自動で開き直します');
   await new Promise(r => setTimeout(r, 900));
@@ -80,9 +84,9 @@ async function updateApp() {
   await new Promise(r => setTimeout(r, 60e3)); // the app closes now
   return false;
 }
-async function doUpdate() {
+async function doUpdate(sure) {
   if (updWait) return;
-  if (C.local && !confirm('通話中です。更新すると通話から抜けます。いいですか？')) return;
+  if (C.local && !sure) return askUpdate();
   toast('更新しています…');
   const label = updLabel;
   if (appNew()) {
@@ -96,6 +100,9 @@ async function doUpdate() {
       // one failed look is no reason to give up
       if (await servedPage().catch(() => (updWait > 3 ? false : Promise.reject()))) {
         await handsFree();
+        try {
+          sessionStorage[BACK] = JSON.stringify(placeNow());
+        } catch (e) {}
         location.reload();
         return;
       }
@@ -116,34 +123,25 @@ const BACK = 'tamariba-back';
 let reloading = false;
 async function reloadApp() {
   if (reloading) return;
-  if (C.local && !confirm('通話中です。読み込み直すと通話から抜けます。いいですか？')) return;
+  if (C.local && !confirm('通話中です。読み込み直すと、数秒だけ切れてから、自動で通話に戻ります。いいですか？')) return;
   reloading = true;
   document.querySelectorAll('.rld').forEach(b => b.classList.add('spin'));
   try {
-    const i = $('#msg');
-    if (i && !V.edit) X.drafts[V.ch] = i.value;
-    sessionStorage[BACK] = JSON.stringify({
-      k: X.fun ? 'fun' : X.home ? 'home' : keyOf(X),
-      v: V.view,
-      c: V.view === 'call' ? V.vc : V.ch,
-      d: X.drafts,
-      t: Date.now(),
-    });
+    sessionStorage[BACK] = JSON.stringify(placeNow());
   } catch (e) {}
-  if (location.protocol !== 'file:')
-    await fetch(location.pathname, { cache: 'reload', signal: AbortSignal.timeout?.(6e3) })
-      .then(r => r.text())
-      .catch(() => {});
+  if (location.protocol !== 'file:') await Promise.race([servedPage().catch(() => {}), new Promise(r => setTimeout(r, 6e3))]);
   location.reload();
 }
 /* true when the place from before was found again */
 function comeBack() {
   let d;
   try {
-    d = JSON.parse(sessionStorage[BACK] || 'null');
+    d = JSON.parse(sessionStorage[BACK] || 'null') || lsGet(BACK + ':app');
     delete sessionStorage[BACK];
+    localStorage.removeItem(BACK + ':app');
   } catch (e) {}
-  if (!d || Date.now() - d.t > 60e3) return false;
+  if (!d || !(Date.now() - d.t < 180e3)) return false;
+  if (d.call) backToCall(d.call);
   const x = d.k === 'fun' ? FUN : d.k === 'home' ? HOME : [...S.values(), ...DM.values()].find(q => keyOf(q) === d.k);
   if (!x) return false;
   if (d.d && typeof d.d === 'object') Object.assign(x.drafts, d.d);

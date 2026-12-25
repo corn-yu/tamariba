@@ -93,6 +93,7 @@ async function boot() {
     saveP();
     setTimeout(() => toast('ptがマイナスになっていたので、0に戻しました'), 2500);
   }
+  await relayReady();
   if (P.name) await getId().catch(() => toast('起動に失敗しました。開き直してね'));
   if (P.name) for (const r of P.rooms) makeSrv(r);
   for (const u of P.dms) getDM(u, true);

@@ -23,7 +23,41 @@ const tx = async (st, mode, f) => {
   }
 };
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+/* Opens the app without a network, or when the network is too slow: the last page is kept. A newer page always comes first. */
+const SHELL = 'tamariba-shell',
+  EXTRA = ['manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'badge.png'];
+self.addEventListener('activate', e =>
+  e.waitUntil(
+    (async () => {
+      await self.clients.claim();
+      const c = await caches.open(SHELL);
+      for (const u of ['./', ...EXTRA]) if (!(await c.match(u))) await c.add(u).catch(() => {});
+    })(),
+  ),
+);
+self.addEventListener('fetch', e => {
+  const q = e.request,
+    base = self.registration.scope;
+  if (q.method !== 'GET' || !q.url.startsWith(base)) return;
+  const f = q.url.slice(base.length).split(/[?#]/)[0],
+    page = q.mode === 'navigate' && (f === '' || f === 'index.html');
+  if (!page && !EXTRA.includes(f)) return;
+  const key = page ? './' : f;
+  e.respondWith(
+    (async () => {
+      const c = await caches.open(SHELL),
+        old = await c.match(key);
+      const net = fetch(q).then(async r => {
+        if (r.ok && r.type === 'basic') await c.put(key, r.clone());
+        else if (old) throw 0;
+        return r;
+      });
+      if (!old) return net;
+      e.waitUntil(net.catch(() => {}));
+      return Promise.race([net.catch(() => old), new Promise(r => setTimeout(() => r(old), 4000))]);
+    })(),
+  );
+});
 self.addEventListener('push', e =>
   e.waitUntil(
     (async () => {

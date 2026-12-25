@@ -41,6 +41,7 @@ function dmCall() {
 /* friend is already in: join quietly; otherwise ring them, and leave a note for when they are away */
 function dmRing(s, again) {
   const x = ctxOfSrv(s);
+  if (!again && Date.now() - (C.again || 0) < 20e3) return; // back after an update
   if (!again && inCallUsers(s, 'dm').some(u => u === s.pair)) return;
   s.A.gather?.send({ vc: 'dm' }).catch(() => {});
   if (!again || Date.now() - (x.rgAt || 0) > 60e3) {

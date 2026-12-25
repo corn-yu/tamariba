@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.25-6' APP_VER='2026.12.25-5' APP_VER='2026.12.25-4' APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.25-7' APP_VER='2026.12.25-6' APP_VER='2026.12.25-5' APP_VER='2026.12.25-4' APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -4004,6 +4004,24 @@ aside .nm_lv45 {
   background: var(--band);
   color: #fff4ea;
 }
+
+/* no network */
+#offl {
+  position: fixed;
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 60;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 8px 16px;
+  border-radius: 16px;
+  background: #2a1730;
+  color: #fff4ea;
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+}
 </style>
 </head>
 <body>
@@ -4666,7 +4684,15 @@ const iceOf = t =>
     ? [{ urls: ['udp', 'tcp'].map(x => `turn:${t.h.replace(/^turns?:/, '')}?transport=${x}`), username: t.u, credential: t.p }]
     : [];
 const netCfg = friend =>
-  HIDE === 'a' || (HIDE === 'n' && !friend) ? { rtcConfig: { iceServers: iceOf(TURN), iceTransportPolicy: 'relay' } } : {};
+  HIDE === 'a' || (HIDE === 'n' && !friend)
+    ? { rtcConfig: { iceServers: iceOf(TURN), iceTransportPolicy: 'relay' } }
+    : turnOk(TURN)
+      ? {
+          rtcConfig: {
+            iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, ...iceOf(TURN)],
+          },
+        }
+      : {};
 const joinP2P = (code, secret, friend) => {
   const T = window.Trystero;
   return T.joinRoom(
@@ -5974,6 +6000,7 @@ function dmCall() {
 /* friend is already in: join quietly; otherwise ring them, and leave a note for when they are away */
 function dmRing(s, again) {
   const x = ctxOfSrv(s);
+  if (!again && Date.now() - (C.again || 0) < 20e3) return; // back after an update
   if (!again && inCallUsers(s, 'dm').some(u => u === s.pair)) return;
   s.A.gather?.send({ vc: 'dm' }).catch(() => {});
   if (!again || Date.now() - (x.rgAt || 0) > 60e3) {
@@ -17164,7 +17191,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.25-6';
+const APP_VER = '2026.12.25-7';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -17202,7 +17229,9 @@ function showUpd() {
    app will do: while we wait for one version, the next may already have taken its place. */
 async function servedPage() {
   const r = await fetch(location.pathname, { cache: 'reload', signal: AbortSignal.timeout?.(20e3) }),
-    v = (await r.text()).match(/APP_VER='([^']+)'/)?.[1];
+    t = await r.text(),
+    v = t.match(/APP_VER='([^']+)'/)?.[1];
+  if (v) await keepShell(t)?.catch(() => {}); // so that a slow line does not bring the old one back
   return !newVer || (!!v && v > APP_VER);
 }
 const busyHands = () => popForm() || !!$('#msg')?.value.trim();
@@ -17225,10 +17254,12 @@ async function updateApp() {
   }
   if (pcUpd.st !== 'ready') return false;
   await handsFree();
+  await servedPage().catch(() => {});
+  // the app closes entirely, so the place is kept for longer than the session
+  lsSet(BACK + ':app', placeNow());
   if (C.local) leaveCall();
   saveP();
   flushAll();
-  await servedPage().catch(() => {});
   updLabel('入れ替えています…');
   toast('アプリを入れ替えています。少し待つと、自動で開き直します');
   await new Promise(r => setTimeout(r, 900));
@@ -17236,9 +17267,9 @@ async function updateApp() {
   await new Promise(r => setTimeout(r, 60e3)); // the app closes now
   return false;
 }
-async function doUpdate() {
+async function doUpdate(sure) {
   if (updWait) return;
-  if (C.local && !confirm('通話中です。更新すると通話から抜けます。いいですか？')) return;
+  if (C.local && !sure) return askUpdate();
   toast('更新しています…');
   const label = updLabel;
   if (appNew()) {
@@ -17252,6 +17283,9 @@ async function doUpdate() {
       // one failed look is no reason to give up
       if (await servedPage().catch(() => (updWait > 3 ? false : Promise.reject()))) {
         await handsFree();
+        try {
+          sessionStorage[BACK] = JSON.stringify(placeNow());
+        } catch (e) {}
         location.reload();
         return;
       }
@@ -17272,34 +17306,25 @@ const BACK = 'tamariba-back';
 let reloading = false;
 async function reloadApp() {
   if (reloading) return;
-  if (C.local && !confirm('通話中です。読み込み直すと通話から抜けます。いいですか？')) return;
+  if (C.local && !confirm('通話中です。読み込み直すと、数秒だけ切れてから、自動で通話に戻ります。いいですか？')) return;
   reloading = true;
   document.querySelectorAll('.rld').forEach(b => b.classList.add('spin'));
   try {
-    const i = $('#msg');
-    if (i && !V.edit) X.drafts[V.ch] = i.value;
-    sessionStorage[BACK] = JSON.stringify({
-      k: X.fun ? 'fun' : X.home ? 'home' : keyOf(X),
-      v: V.view,
-      c: V.view === 'call' ? V.vc : V.ch,
-      d: X.drafts,
-      t: Date.now(),
-    });
+    sessionStorage[BACK] = JSON.stringify(placeNow());
   } catch (e) {}
-  if (location.protocol !== 'file:')
-    await fetch(location.pathname, { cache: 'reload', signal: AbortSignal.timeout?.(6e3) })
-      .then(r => r.text())
-      .catch(() => {});
+  if (location.protocol !== 'file:') await Promise.race([servedPage().catch(() => {}), new Promise(r => setTimeout(r, 6e3))]);
   location.reload();
 }
 /* true when the place from before was found again */
 function comeBack() {
   let d;
   try {
-    d = JSON.parse(sessionStorage[BACK] || 'null');
+    d = JSON.parse(sessionStorage[BACK] || 'null') || lsGet(BACK + ':app');
     delete sessionStorage[BACK];
+    localStorage.removeItem(BACK + ':app');
   } catch (e) {}
-  if (!d || Date.now() - d.t > 60e3) return false;
+  if (!d || !(Date.now() - d.t < 180e3)) return false;
+  if (d.call) backToCall(d.call);
   const x = d.k === 'fun' ? FUN : d.k === 'home' ? HOME : [...S.values(), ...DM.values()].find(q => keyOf(q) === d.k);
   if (!x) return false;
   if (d.d && typeof d.d === 'object') Object.assign(x.drafts, d.d);
@@ -17350,6 +17375,113 @@ setInterval(() => {
   rollDay();
   if (P.name) applyTheme();
 }, 60e3);
+
+/* ---------- anywhere ----------
+   Without a network the app still opens (sw.js keeps the last page) and everything can be read and written; what was written goes out
+   once there is a network again. */
+const SHELL = 'tamariba-shell';
+const keepShell = t =>
+  window.caches &&
+  caches.open(SHELL).then(c => c.put('./', new Response(t, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
+if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:')
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+let offl = false;
+function netLook() {
+  const off = navigator.onLine === false;
+  if (off === offl) return;
+  offl = off;
+  let b = $('#offl');
+  if (off && !b) {
+    b = document.createElement('div');
+    b.id = 'offl';
+    b.setAttribute('role', 'status');
+    b.textContent = 'ネットにつながっていません。書いたものは、つながったら自動で送ります';
+    document.body.append(b);
+  } else if (!off) {
+    b?.remove();
+    toast('ネットにつながりました');
+    setTimeout(() => {
+      kick();
+      for (const x of [...S.values(), ...DM.values()])
+        if (x.cDirty) {
+          clearTimeout(x.cT);
+          x.cT = setTimeout(() => cloudPut(x), 6000); // first give the direct way a chance
+        }
+      cloudAll();
+    }, 1500);
+  }
+}
+setInterval(netLook, 1500);
+/* Some networks (offices, some mobile lines) allow no direct connection at all. Then the relay carries it; it is used only if nothing else
+   works, so it costs nothing elsewhere. Its login is fetched ahead and kept. */
+async function relayReady() {
+  if (HIDE || location.protocol === 'file:') return;
+  const get = getTurn().then(t => {
+    if (!t) return;
+    TURN = t;
+    try {
+      localStorage.setItem('tamariba:turn', JSON.stringify(t));
+    } catch (e) {}
+  });
+  if (!turnOk(TURN)) await Promise.race([get, new Promise(r => setTimeout(r, 1500))]);
+}
+
+/* --- back to the same place, and into the same call, after an update --- */
+function placeNow() {
+  const i = $('#msg');
+  if (i && !V.edit) X.drafts[V.ch] = i.value;
+  const mic = C.local?.getAudioTracks()[0];
+  return {
+    k: X.fun ? 'fun' : X.home ? 'home' : keyOf(X),
+    v: V.view,
+    c: V.view === 'call' ? V.vc : V.ch,
+    d: X.drafts,
+    t: Date.now(),
+    ...(C.local && C.srv
+      ? {
+          call: {
+            r: C.srv.info.code,
+            p: C.srv.pair || '',
+            vc: C.vc,
+            cam: !!C.camTrack,
+            on: C.camTrack?.enabled !== false,
+            mic: mic?.enabled !== false,
+          },
+        }
+      : {}),
+  };
+}
+async function backToCall(c) {
+  if (!c || !idOk(c.vc)) return;
+  const s = c.p ? FR.get(c.p) : S.get(c.r);
+  if (!s) return;
+  for (let i = 0; i < 60 && !s.prof; i++) await new Promise(r => setTimeout(r, 200));
+  if (C.local || !s.prof) return;
+  toast('通話に戻っています…');
+  // the others are heard of a little later; until then nobody is rung again
+  C.again = Date.now();
+  await joinCall(c.cam, s, c.vc);
+  if (!C.local) return toast('自動で戻れませんでした。「通話に入る」を押してね');
+  const m = C.local.getAudioTracks()[0];
+  if (m) m.enabled = c.mic;
+  if (C.camTrack) C.camTrack.enabled = c.on;
+  renderInbar();
+  if (inCallView()) renderMain();
+}
+/* updating during a call: afterwards, or now with a short gap */
+let updAfter = false;
+function askUpdate() {
+  pop(
+    '通話中です',
+    `<p style="margin-top:0">更新すると、アプリを開き直します。いつにしますか？</p><button class="wb go" data-act="updEnd">通話が終わったら、自動で更新する</button><button class="wb" data-act="updNow">いま更新する</button><p class="mute" style="margin-bottom:0">いま更新すると、声と映像が${appNew() ? '30秒くらい' : '数秒'}止まりますが、自動で通話に戻ります。画面共有は、もう一度始めてください。</p>`,
+    'upd',
+  );
+}
+setInterval(() => {
+  if (!updAfter || C.local) return;
+  updAfter = false;
+  doUpdate(true);
+}, 1500);
 
 /* ---------- account ---------- */
 function setName(v) {
@@ -17886,7 +18018,15 @@ document.addEventListener('click', async e => {
     checkVer(true);
   } else if (a === 'update') doUpdate();
   else if (a === 'reload') reloadApp();
-  else if (a === 'inst') install();
+  else if (a === 'updNow') {
+    popX();
+    doUpdate(true);
+  } else if (a === 'updEnd') {
+    popX();
+    updAfter = true;
+    updLabel('通話のあとに更新します');
+    toast('通話が終わったら、自動で更新します');
+  } else if (a === 'inst') install();
   else if (a === 'instX') {
     P.instLater = true;
     saveP();
@@ -18645,6 +18785,7 @@ async function boot() {
     saveP();
     setTimeout(() => toast('ptがマイナスになっていたので、0に戻しました'), 2500);
   }
+  await relayReady();
   if (P.name) await getId().catch(() => toast('起動に失敗しました。開き直してね'));
   if (P.name) for (const r of P.rooms) makeSrv(r);
   for (const u of P.dms) getDM(u, true);

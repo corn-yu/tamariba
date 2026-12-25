@@ -26,7 +26,15 @@ const iceOf = t =>
     ? [{ urls: ['udp', 'tcp'].map(x => `turn:${t.h.replace(/^turns?:/, '')}?transport=${x}`), username: t.u, credential: t.p }]
     : [];
 const netCfg = friend =>
-  HIDE === 'a' || (HIDE === 'n' && !friend) ? { rtcConfig: { iceServers: iceOf(TURN), iceTransportPolicy: 'relay' } } : {};
+  HIDE === 'a' || (HIDE === 'n' && !friend)
+    ? { rtcConfig: { iceServers: iceOf(TURN), iceTransportPolicy: 'relay' } }
+    : turnOk(TURN)
+      ? {
+          rtcConfig: {
+            iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, ...iceOf(TURN)],
+          },
+        }
+      : {};
 const joinP2P = (code, secret, friend) => {
   const T = window.Trystero;
   return T.joinRoom(

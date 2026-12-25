@@ -3989,3 +3989,21 @@ aside .nm_lv45 {
   background: var(--band);
   color: #fff4ea;
 }
+
+/* no network */
+#offl {
+  position: fixed;
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 60;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 8px 16px;
+  border-radius: 16px;
+  background: #2a1730;
+  color: #fff4ea;
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+}
