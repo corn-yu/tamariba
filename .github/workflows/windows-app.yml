@@ -46,7 +46,7 @@ jobs:
         run: |
           $o = "$env:RUNNER_TEMP\smoke"; $inst = "$env:LOCALAPPDATA\Programs\tamariba"
           Get-Process tamariba -ErrorAction SilentlyContinue | Stop-Process -Force
-          npx electron-builder --win --x64 --publish never -c.extraMetadata.version=9.9.9 -c.directories.output=dist9
+          npx electron-builder --win --x64 --publish never '-c.extraMetadata.version=9.9.9' '-c.directories.output=dist9' 2>&1 | Select-Object -Last 15 | Out-File -Encoding utf8 "$o\build9.txt"
           $srv = Start-Process -PassThru -WindowStyle Hidden -FilePath python -ArgumentList '-m','http.server','8123','--bind','127.0.0.1','--directory',(Resolve-Path dist9).Path
           Set-Content -Encoding ascii "$inst\resources\app-update.yml" "provider: generic`nurl: http://127.0.0.1:8123`nupdaterCacheDirName: tamariba-updater"
           Start-Process -FilePath "$inst\tamariba.exe" -ArgumentList "--smoke=$o",'--smoke-update'
