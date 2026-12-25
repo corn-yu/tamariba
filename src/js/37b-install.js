@@ -3,7 +3,7 @@
    abilities as window.tbPC. Elsewhere Edge and Chrome can at least give the page its own window and icon; they say when that is
    possible, and index.html keeps that moment (window.__inst), because it may come before this script runs. */
 const PC_EXE = 'https://github.com/corn-yu/tamariba/releases/latest/download/tamariba-setup.exe',
-  PC_OUT = false; // the Windows app can be downloaded
+  PC_OUT = true; // the Windows app can be downloaded
 const isWin = /Windows/.test(navigator.userAgent),
   isPC = !isIOS && !matchMedia('(pointer:coarse)').matches,
   isEdge = /Edg\//.test(navigator.userAgent),

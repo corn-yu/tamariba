@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -13470,7 +13470,7 @@ function helpCard() {
         '',
       )}<p class="mute">この一覧は、このパソコンの中だけのものです。友達には見えません。</p></details>${PC ? '' : '<button class="x" data-act="hpStop" style="margin-top:8px">つなぐのをやめる</button>'}</div>`;
   if (PC) return '<div class="card"><h3>パソコンの自動計測</h3><p class="mute" style="margin:0">準備しています…</p></div>';
-  return `<div class="card"><h3>パソコンのゲームを自動で測る</h3><p style="margin-top:0">小さな補助アプリを動かしておくと、どのゲームをどれだけ遊んだかを自動で記録します。無料です。</p><ol class="stp"><li>下のボタンで補助アプリをダウンロードする</li><li>ダウンロードしたファイルをダブルクリックする。「WindowsによってPCが保護されました」や「発行元を確認できません」と出たら、<b>詳細情報</b>→<b>実行</b></li><li>黒い窓に「動いています」と出たら、ここに戻って「つなぐ」を押す</li><li>ブラウザに「このデバイス上の他のアプリへのアクセス」などと聞かれたら、<b>許可</b>を押す</li></ol><div class="row"><a class="abtn" href="helper/tamariba-game-timer.bat" download="tamariba-game-timer.bat">補助アプリをダウンロード</a><button class="go" data-act="hpOn">つなぐ</button></div>${HP.err ? `<p style="color:var(--acc)">${esc(HP.err)}</p>` : ''}<p class="mute" style="margin-bottom:0">見るのは、いちばん前に出ているソフトの名前だけです。画面や入力した文字は見ません。記録は自分のパソコンに置かれ、たまり場のページにだけ渡します。中身はメモ帳で開いて読めます。やめるときは、黒い窓を閉じるだけです。</p></div>`;
+  return `<div class="card"><h3>パソコンのゲームを自動で測る</h3><p style="margin-top:0">小さな補助アプリを動かしておくと、どのゲームをどれだけ遊んだかを自動で記録します。無料です。</p>${hasExe ? '<p><b>「パソコンのアプリ」を入れると、下の準備をしなくても自動で測れます。</b></p><button class="go" data-act="inst" style="margin-bottom:10px">アプリを見る</button>' : ''}<ol class="stp"><li>下のボタンで補助アプリをダウンロードする</li><li>ダウンロードしたファイルをダブルクリックする。「WindowsによってPCが保護されました」や「発行元を確認できません」と出たら、<b>詳細情報</b>→<b>実行</b></li><li>黒い窓に「動いています」と出たら、ここに戻って「つなぐ」を押す</li><li>ブラウザに「このデバイス上の他のアプリへのアクセス」などと聞かれたら、<b>許可</b>を押す</li></ol><div class="row"><a class="abtn" href="helper/tamariba-game-timer.bat" download="tamariba-game-timer.bat">補助アプリをダウンロード</a><button class="go" data-act="hpOn">つなぐ</button></div>${HP.err ? `<p style="color:var(--acc)">${esc(HP.err)}</p>` : ''}<p class="mute" style="margin-bottom:0">見るのは、いちばん前に出ているソフトの名前だけです。画面や入力した文字は見ません。記録は自分のパソコンに置かれ、たまり場のページにだけ渡します。中身はメモ帳で開いて読めます。やめるときは、黒い窓を閉じるだけです。</p></div>`;
 }
 async function helpAct(a, id) {
   if (a === 'hpOn') {
@@ -17083,7 +17083,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.25-2';
+const APP_VER = '2026.12.25-3';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -17324,7 +17324,7 @@ $('#acct').addEventListener('click', e => {
    abilities as window.tbPC. Elsewhere Edge and Chrome can at least give the page its own window and icon; they say when that is
    possible, and index.html keeps that moment (window.__inst), because it may come before this script runs. */
 const PC_EXE = 'https://github.com/corn-yu/tamariba/releases/latest/download/tamariba-setup.exe',
-  PC_OUT = false; // the Windows app can be downloaded
+  PC_OUT = true; // the Windows app can be downloaded
 const isWin = /Windows/.test(navigator.userAgent),
   isPC = !isIOS && !matchMedia('(pointer:coarse)').matches,
   isEdge = /Edg\//.test(navigator.userAgent),
