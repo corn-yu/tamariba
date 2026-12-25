@@ -14,3 +14,5 @@
 1. `package.json` の `version` を上げる（`package-lock.json` も `npm version` でそろう）
 2. コミットの文に `[release]` と書いて `main` に push する
 3. GitHub が組み立て・テスト・リリースまで行う。入れてある人には自動で届く
+
+「更新する」ボタン：`main.js` の `updNow` が目印 `%LOCALAPPDATA%\Tamariba\reopen` を置き、`installer.nsh` がそれを見て、入れ替えたあとにアプリを開きます。組み立てのたびに、仮の 9.9.9 版へ入れ替わるか試しています。

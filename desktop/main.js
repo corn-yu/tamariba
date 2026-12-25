@@ -273,12 +273,23 @@ function updates() {
   updater.on('update-available', i => updSay({ v: String(i.version), st: 'get', pct: 0 }));
   updater.on('download-progress', p => Math.floor(p.percent) !== upd.pct && updSay({ pct: Math.floor(p.percent) }));
   updater.on('update-downloaded', i => updSay({ v: String(i.version), st: 'ready', pct: 100 }));
-  updater.on('error', () => upd.st === 'get' && updSay({ st: 'bad' }));
+  updater.on('error', () => {
+    if (upd.st !== 'get') return;
+    updSay({ st: 'bad' });
+    clearTimeout(updAgain);
+    updAgain = setTimeout(updLook, 120e3);
+  });
   setTimeout(updLook, SMOKE ? 100 : 8e3);
   setInterval(updLook, 3600e3);
 }
+let updAgain = 0;
 const updLook = async () => {
-  if (updater && upd.st !== 'get' && upd.st !== 'ready') await updater.checkForUpdates().catch(() => {});
+  if (updater && upd.st !== 'get' && upd.st !== 'ready')
+    await updater.checkForUpdates().catch(() => {
+      // ネットの調子が悪かっただけかもしれないので、少しあとでもう一度
+      clearTimeout(updAgain);
+      updAgain = setTimeout(updLook, 120e3);
+    });
   return upd;
 };
 function updNow() {
