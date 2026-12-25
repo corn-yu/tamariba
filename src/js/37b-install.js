@@ -117,6 +117,18 @@ if (PC) {
     pcSet = s;
     pcDraw();
   });
+  if (P.notif === undefined || !lsGet('tamariba:pcn')) {
+    // here notifications need no permission, so they start switched on
+    P.notif = true;
+    lsSet('tamariba:pcn', 1);
+    lsSet('tamariba:profile', P);
+  }
+  let was = false;
+  setInterval(() => {
+    if (!!C.local === was) return;
+    was = !!C.local;
+    PC.call(was); // the key works only during a call
+  }, 400);
   PC.on('mic', micKey);
   PC.on('open', d => {
     if (d?.key) openKey(d.key, d.ch);

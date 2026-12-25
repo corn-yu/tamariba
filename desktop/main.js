@@ -1,0 +1,309 @@
+// たまり場の Windows アプリ。中身はいつも公開中のページなので、ページの更新はそのまま届く。
+const { app, BrowserWindow, Tray, Menu, Notification, desktopCapturer, globalShortcut, ipcMain, nativeImage, session, shell } = require('electron');
+const fs = require('node:fs'),
+  path = require('node:path');
+const { Timer } = require('./timer'),
+  { front } = require('./front');
+
+const SITE = 'https://corn-yu.github.io/tamariba/',
+  ORIGIN = new URL(SITE).origin,
+  SMOKE = process.argv.find(a => a.startsWith('--smoke='))?.slice(8), // 組み立てたときの自動テスト
+  asset = f => path.join(__dirname, 'assets', f);
+
+app.setAppUserModelId('io.github.corn-yu.tamariba');
+if (SMOKE) app.setPath('userData', path.join(SMOKE, 'user'));
+// 隠れている間も、友達とのつながりを保つ
+app.commandLine.appendSwitch('disable-features', 'IntensiveWakeUpThrottling');
+app.commandLine.appendSwitch('disable-renderer-backgrounding');
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+if (SMOKE) for (const s of ['use-fake-device-for-media-stream', 'use-fake-ui-for-media-stream']) app.commandLine.appendSwitch(s);
+
+let win = null,
+  tray = null,
+  timer = null,
+  quitting = false,
+  inCall = false,
+  keyOk = true;
+
+/* ---------- 設定 ---------- */
+const setFile = () => path.join(app.getPath('userData'), 'settings.json');
+const KEYS = ['', 'F6', 'F8', 'F9', 'F10', 'Control+Shift+M', 'Alt+M', 'Pause'];
+const set = { key: 'Control+Shift+M', tray: true, told: false, box: null };
+function loadSet() {
+  try {
+    const o = JSON.parse(fs.readFileSync(setFile(), 'utf8'));
+    if (KEYS.includes(o.key)) set.key = o.key;
+    if (typeof o.tray === 'boolean') set.tray = o.tray;
+    set.told = !!o.told;
+    if (o.box && [o.box.width, o.box.height].every(n => n > 300 && n < 9000)) set.box = o.box;
+  } catch {}
+}
+const saveSet = () => {
+  try {
+    fs.writeFileSync(setFile(), JSON.stringify(set));
+  } catch {}
+};
+const loginArgs = { args: ['--hidden'] };
+const state = () => ({
+  key: set.key,
+  keyOk,
+  tray: set.tray,
+  auto: app.getLoginItemSettings(loginArgs).openAtLogin,
+  ver: app.getVersion(),
+});
+
+/* マイクのキーは通話の間だけ使う。ふだんは、ほかのソフトのキーをじゃましない */
+function hotkey() {
+  globalShortcut.unregisterAll();
+  if (!set.key) return void (keyOk = true);
+  try {
+    keyOk = globalShortcut.register(set.key, () => inCall && win?.webContents.send('mic'));
+  } catch {
+    keyOk = false;
+  }
+  if (!inCall) globalShortcut.unregisterAll();
+}
+
+/* ---------- 窓 ---------- */
+const isOurs = u => {
+  try {
+    const x = new URL(u);
+    return x.origin === ORIGIN && x.pathname.startsWith('/tamariba/');
+  } catch {
+    return false;
+  }
+};
+const outside = u => /^https?:\/\//i.test(u) && shell.openExternal(u);
+function show() {
+  if (!win) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+}
+function makeWin(hidden) {
+  win = new BrowserWindow({
+    width: 1200,
+    height: 800,
+    ...set.box,
+    minWidth: 380,
+    minHeight: 480,
+    show: false,
+    title: 'たまり場',
+    icon: asset('icon.ico'),
+    backgroundColor: '#2a1730',
+    autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
+  });
+  if (!hidden) win.once('ready-to-show', () => win.show());
+  const wc = win.webContents;
+  wc.setWindowOpenHandler(({ url, frameName }) => {
+    // 通話の小窓。ほかの窓やゲームの上に出しつづける
+    if (url === 'about:blank' && frameName === 'tamariba-mini')
+      return {
+        action: 'allow',
+        overrideBrowserWindowOptions: {
+          alwaysOnTop: true,
+          minWidth: 200,
+          minHeight: 160,
+          show: true,
+          minimizable: false,
+          maximizable: false,
+          fullscreenable: false,
+          skipTaskbar: true,
+          autoHideMenuBar: true,
+          icon: asset('icon.ico'),
+          backgroundColor: '#120c15',
+          webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
+        },
+      };
+    outside(url);
+    return { action: 'deny' };
+  });
+  wc.on('did-create-window', w => {
+    w.setAlwaysOnTop(true, 'screen-saver');
+    w.removeMenu();
+    w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    w.webContents.on('will-navigate', e => e.preventDefault());
+  });
+  wc.on('will-navigate', (e, url) => {
+    if (isOurs(url) || url.startsWith('file:')) return;
+    e.preventDefault();
+    outside(url);
+  });
+  // 開けないとき（ネットがないなど）は、少し待ってやり直す
+  wc.on('did-fail-load', (e, code, d, url, main) => {
+    if (!main || code === -3 || url.startsWith('file:')) return;
+    win.loadFile(path.join(__dirname, 'offline.html'));
+    setTimeout(() => win && !isOurs(wc.getURL()) && win.loadURL(SITE), 8000);
+  });
+  wc.on('render-process-gone', (e, d) => d.reason !== 'clean-exit' && !quitting && setTimeout(() => win?.loadURL(SITE), 1000));
+  wc.on('context-menu', (e, p) => {
+    const f = p.editFlags,
+      m = [];
+    if (p.isEditable) m.push({ label: '切り取り', role: 'cut', enabled: f.canCut });
+    if (p.selectionText) m.push({ label: 'コピー', role: 'copy' });
+    if (p.isEditable) m.push({ label: '貼り付け', role: 'paste', enabled: f.canPaste });
+    if (m.length) Menu.buildFromTemplate(m).popup({ window: win });
+  });
+  win.on('close', e => {
+    set.box = win.getNormalBounds();
+    saveSet();
+    if (quitting || !set.tray) return;
+    e.preventDefault();
+    win.hide();
+    if (!set.told) {
+      set.told = true;
+      saveSet();
+      tell({ title: 'たまり場は右下で動いています', body: '呼び出しや通知が届きます。終わらせるときは、右下のアイコンを右クリック→「終了」' });
+    }
+  });
+  win.on('closed', () => {
+    win = null;
+    if (!quitting) app.quit();
+  });
+  win.loadURL(SITE);
+}
+
+/* ---------- お知らせ ---------- */
+const live = new Map();
+function tell({ title, body, tag, data }) {
+  if (!Notification.isSupported()) return;
+  const n = new Notification({ title: title.slice(0, 120), body: body.slice(0, 300), icon: asset('icon.png'), silent: true });
+  const key = tag || title;
+  live.get(key)?.close();
+  live.set(key, n);
+  n.on('click', () => {
+    show();
+    if (data && typeof data.key === 'string') win?.webContents.send('open', { key: data.key, ch: String(data.ch || '') });
+  });
+  n.on('close', () => live.get(key) === n && live.delete(key));
+  n.show();
+}
+
+/* ---------- 画面共有：どの画面を見せるか選ぶ窓 ---------- */
+async function pickScreen() {
+  const src = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 200 } });
+  if (SMOKE) return src[0];
+  return new Promise(ok => {
+    const w = new BrowserWindow({
+      parent: win,
+      modal: true,
+      width: 760,
+      height: 560,
+      title: '見せる画面を選ぶ',
+      autoHideMenuBar: true,
+      minimizable: false,
+      webPreferences: { preload: path.join(__dirname, 'pick-preload.js'), contextIsolation: true, sandbox: true },
+    });
+    let got = null;
+    const h = (e, id) => {
+      if (e.sender !== w.webContents) return;
+      got = src.find(s => s.id === id) || null;
+      w.close();
+    };
+    ipcMain.on('picked', h);
+    w.on('closed', () => {
+      ipcMain.off('picked', h);
+      ok(got);
+    });
+    w.webContents.on('did-finish-load', () =>
+      w.webContents.send(
+        'sources',
+        src.filter(s => s.name !== w.getTitle()).map(s => ({ id: s.id, name: s.id.startsWith('screen') ? '画面全体' + (src.filter(q => q.id.startsWith('screen')).length > 1 ? `（${s.name}）` : '') : s.name, img: s.thumbnail.isEmpty() ? '' : s.thumbnail.toDataURL() })),
+      ),
+    );
+    w.loadFile(path.join(__dirname, 'pick.html'));
+  });
+}
+
+/* ---------- ページとのやりとり ---------- */
+const fromPage = e => e.sender === win?.webContents && isOurs(e.senderFrame?.url || '');
+const on = (k, f) => ipcMain.on(k, (e, d) => fromPage(e) && f(d));
+const handle = (k, f) =>
+  ipcMain.handle(k, (e, ...a) => {
+    if (!fromPage(e)) throw new Error('not allowed');
+    return f(...a);
+  });
+handle('get', state);
+handle('set', (k, v) => {
+  if (k === 'key' && KEYS.includes(v)) {
+    set.key = v;
+    hotkey();
+  } else if (k === 'tray') set.tray = !!v;
+  else if (k === 'auto') app.setLoginItemSettings({ openAtLogin: !!v, ...loginArgs });
+  saveSet();
+  return state();
+});
+handle('timer', p => (/^\/(play|add\?x=[^&]{1,300}|off\?x=[^&]{1,300})$/.test(p) ? timer.ask(p) : null));
+on('notify', d => tell(d));
+on('call', v => {
+  inCall = v;
+  hotkey();
+});
+on('badge', n => {
+  tray?.setToolTip(n ? `たまり場（新着${n}）` : 'たまり場');
+  win.setOverlayIcon(n > 0 ? nativeImage.createFromPath(asset(`badge${Math.min(10, Math.floor(n))}.png`)) : null, n ? `新着${n}` : '');
+});
+on('attention', () => {
+  if (!win.isVisible()) win.showInactive();
+  win.flashFrame(true);
+});
+
+/* ---------- はじめる ---------- */
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', show);
+  app.on('before-quit', () => {
+    quitting = true;
+    timer?.stop();
+  });
+  app.on('window-all-closed', () => app.quit());
+  app.whenReady().then(async () => {
+    loadSet();
+    Menu.setApplicationMenu(
+      Menu.buildFromTemplate([
+        {
+          label: 'たまり場',
+          submenu: [
+            { label: '読み込み直す', role: 'reload' },
+            { label: '大きく', role: 'zoomIn', accelerator: 'Control+;' },
+            { label: '小さく', role: 'zoomOut' },
+            { label: '元の大きさ', role: 'resetZoom' },
+            { label: '全画面', role: 'togglefullscreen' },
+          ],
+        },
+      ]),
+    );
+    const ses = session.defaultSession,
+      may = ['media', 'notifications', 'fullscreen', 'clipboard-sanitized-write', 'clipboard-read', 'speaker-selection', 'display-capture', 'persistent-storage', 'mediaKeySystem'];
+    ses.setPermissionRequestHandler((wc, p, ok, d) => ok(may.includes(p) && isOurs(d.requestingUrl || wc?.getURL() || '')));
+    ses.setPermissionCheckHandler((wc, p, org) => may.includes(p) && org.replace(/\/$/, '') === ORIGIN);
+    ses.setDisplayMediaRequestHandler((q, ok) => {
+      pickScreen()
+        .then(s => ok(s ? { video: s } : {}))
+        .catch(() => ok({}));
+    });
+    timer = new Timer({ dir: SMOKE || path.join(process.env.LOCALAPPDATA || app.getPath('userData'), 'Tamariba'), site: ORIGIN, front });
+    timer.start();
+    tray = new Tray(asset(process.platform === 'win32' ? 'icon.ico' : 'icon.png'));
+    tray.setToolTip('たまり場');
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        { label: '開く', click: show },
+        { type: 'separator' },
+        { label: '終了', click: () => app.quit() },
+      ]),
+    );
+    tray.on('click', show);
+    makeWin(process.argv.includes('--hidden'));
+    if (SMOKE) return require('./smoke')({ app, win, dir: SMOKE, timer, front, state });
+    // 新しい版があれば裏で受け取り、次に開いたときに入れ替わる
+    if (app.isPackaged) {
+      const { autoUpdater } = require('electron-updater');
+      autoUpdater.on('error', () => {});
+      const look = () => autoUpdater.checkForUpdates().catch(() => {});
+      setTimeout(look, 10e3);
+      setInterval(look, 6 * 3600e3);
+    }
+  });
+}

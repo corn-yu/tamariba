@@ -1,0 +1,42 @@
+{
+  "name": "tamariba",
+  "productName": "たまり場",
+  "version": "1.0.0",
+  "description": "ゲーム仲間とチャット・約束・通話",
+  "author": "corn-yu",
+  "homepage": "https://corn-yu.github.io/tamariba/",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "build": "electron-builder --win --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11",
+    "koffi": "3.5.1"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.corn-yu.tamariba",
+    "directories": { "output": "dist" },
+    "files": ["*.js", "*.html", "assets/**", "package.json", "!*.test.js"],
+    "asarUnpack": ["**/node_modules/koffi/**", "**/node_modules/@koromix/**"],
+    "electronLanguages": ["ja", "en-US"],
+    "win": { "target": "nsis", "icon": "assets/icon.ico", "executableName": "tamariba" },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "たまり場",
+      "artifactName": "tamariba-setup.${ext}",
+      "deleteAppDataOnUninstall": false,
+      "language": "1041"
+    },
+    "publish": { "provider": "github", "owner": "corn-yu", "repo": "tamariba" }
+  }
+}

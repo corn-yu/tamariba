@@ -194,6 +194,14 @@ function bellSound() {
 }
 function bellShow(u, id, loop, text, s, vc) {
   bellIn = { id, u, loop, at: Date.now(), s, vc };
+  if (PC) {
+    PC.attention();
+    if (P.notif && (document.hidden || !document.hasFocus()))
+      PC.notify(nameOf(u, s) + (s ? ' がみんなを呼んでいます！' : ' が呼んでいます！'), {
+        body: text || '押して開く',
+        tag: 'bell',
+      });
+  }
   const e = $('#bell');
   e.innerHTML = `<div class="belb"><div class="beli" style="background:${colorOf(u)}">${esc([...nameOf(u, s)][0] || '?')}</div><h2>${esc(nameOf(u, s))}</h2><p>${s ? `が「${esc(s.info.title)}」のみんなを呼んでいます！` : 'が呼んでいます！'}${text ? '<br>「' + esc(text) + '」' : ''}</p>
     <button class="belx" data-act="bellOff">${loop ? '止める' : '閉じる'}</button>${vc ? '<button class="go" data-act="bellJoin" style="margin-bottom:12px">通話に入る</button>' : ''}<button data-act="bellChat">チャットを開く</button></div>`;

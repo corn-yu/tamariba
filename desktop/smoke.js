@@ -1,0 +1,103 @@
+// 組み立てたアプリを本物の Windows で動かして確かめる（GitHub の中だけで使う）
+const fs = require('node:fs'),
+  path = require('node:path'),
+  { spawn } = require('node:child_process'),
+  { BrowserWindow, globalShortcut } = require('electron');
+const zz = ms => new Promise(r => setTimeout(r, ms));
+module.exports = async ({ app, win, dir, timer, front, state }) => {
+  const out = { ver: app.getVersion(), electron: process.versions.electron, os: require('node:os').release(), errors: [] },
+    js = c => win.webContents.executeJavaScript(c, true),
+    shot = async (w, n) => fs.writeFileSync(path.join(dir, n + '.png'), (await w.webContents.capturePage()).toPNG()),
+    step = async (n, f) => {
+      try {
+        out[n] = await Promise.race([f(), zz(45e3).then(() => 'timeout')]);
+      } catch (e) {
+        out[n] = 'error ' + e.message;
+      }
+      fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(out, null, 1));
+    },
+    until = async c => {
+      for (let i = 0; i < 80; i++) {
+        if (await js(c).catch(() => false)) return true;
+        await zz(500);
+      }
+      return false;
+    };
+  setTimeout(() => app.exit(1), 240e3);
+  win.webContents.on('console-message', e => e.level === 'error' && out.errors.push(String(e.message).slice(0, 200)));
+  await step('page', () => until("!!window.tbPC&&!!document.querySelector('#sName')"));
+  await step('noNode', () => js("typeof require==='undefined'&&typeof process==='undefined'"));
+  await step('begin', async () => {
+    await js("document.querySelector('#sName').value='テスト';document.querySelector('[data-act=begin]').click()");
+    return until("!!document.querySelector('.rl.me')");
+  });
+  await step('settings', async () => {
+    await js("document.querySelector('.rl.me').click();document.querySelector('[data-fold=app]').open=true");
+    const r = await until("!!document.querySelector('#pcKey')");
+    await js("document.querySelector('[data-fold=app]').scrollIntoView()");
+    await zz(500);
+    await shot(win, 'settings');
+    await js("document.querySelector('[data-act=acctX]').click()");
+    return r;
+  });
+  await step('autostart', async () => {
+    const a = (await js("tbPC.set('auto',true)")).auto,
+      b = (await js("tbPC.set('auto',false)")).auto;
+    return [a, b];
+  });
+  await step('front', async () => {
+    const p = spawn('notepad.exe', { stdio: 'ignore' });
+    p.on('error', () => {});
+    await zz(4000);
+    const f = front();
+    p.kill();
+    return f;
+  });
+  await step('timer', () => js("tbPC.timer('/play')"));
+  await step('timerOther', () => js("tbPC.timer('/x').then(x=>x===null)"));
+  await step('server', async () => (await fetch('http://127.0.0.1:47821/play', { headers: { Origin: 'https://corn-yu.github.io' } })).status);
+  await step('call', async () => {
+    await js("document.querySelector('[data-act=addSrv]').click()");
+    await js("document.querySelector('#sTitle').value='テスト部屋';document.querySelector('[data-act=create]').click()");
+    await zz(1000);
+    await js("document.querySelector('[data-go=call]').click();document.querySelector('#main [data-act=joinCall]').click()");
+    const r = await until("!!document.querySelector('.callbar')&&document.querySelector('#vids video')?.videoWidth>0");
+    await zz(1000);
+    await shot(win, 'call');
+    return r;
+  });
+  await step('hotkey', async () => [state().keyOk, globalShortcut.isRegistered('Control+Shift+M')]);
+  await step('micKey', async () => {
+    const mic = "document.querySelector('.callbar [data-act=mic]').textContent",
+      a = await js(mic);
+    win.webContents.send('mic');
+    await zz(500);
+    return [a, await js(mic)];
+  });
+  await step('mini', async () => {
+    await js("document.querySelector('.callbar [data-act=callMore]').click()");
+    await js("document.querySelector('[data-act=pip]').click()");
+    await zz(3000);
+    const w = BrowserWindow.getAllWindows().find(w => w !== win);
+    if (!w) return false;
+    await shot(w, 'mini');
+    return { top: w.isAlwaysOnTop(), video: await w.webContents.executeJavaScript("document.querySelector('#pv video').videoWidth"), pc: await w.webContents.executeJavaScript('typeof window.tbPC') };
+  });
+  await step('screen', async () => {
+    await js("document.querySelector('.callbar [data-act=screen]').click()");
+    await zz(3000);
+    return js("document.querySelector('#vids .tile.me').classList.contains('screen')");
+  });
+  await step('notify', () => js("tbPC.notify('テスト',{body:'とどいた？'});tbPC.badge(3);true"));
+  await step('tray', async () => {
+    win.close();
+    await zz(1500);
+    const h = [win.isDestroyed(), win.isVisible(), await js('document.hidden')];
+    win.show();
+    return h;
+  });
+  out.done = true;
+  fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(out, null, 1));
+  timer.stop();
+  app.exit(0);
+};

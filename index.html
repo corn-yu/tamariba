@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -6123,6 +6123,14 @@ function bellSound() {
 }
 function bellShow(u, id, loop, text, s, vc) {
   bellIn = { id, u, loop, at: Date.now(), s, vc };
+  if (PC) {
+    PC.attention();
+    if (P.notif && (document.hidden || !document.hasFocus()))
+      PC.notify(nameOf(u, s) + (s ? ' がみんなを呼んでいます！' : ' が呼んでいます！'), {
+        body: text || '押して開く',
+        tag: 'bell',
+      });
+  }
   const e = $('#bell');
   e.innerHTML = `<div class="belb"><div class="beli" style="background:${colorOf(u)}">${esc([...nameOf(u, s)][0] || '?')}</div><h2>${esc(nameOf(u, s))}</h2><p>${s ? `が「${esc(s.info.title)}」のみんなを呼んでいます！` : 'が呼んでいます！'}${text ? '<br>「' + esc(text) + '」' : ''}</p>
     <button class="belx" data-act="bellOff">${loop ? '止める' : '閉じる'}</button>${vc ? '<button class="go" data-act="bellJoin" style="margin-bottom:12px">通話に入る</button>' : ''}<button data-act="bellChat">チャットを開く</button></div>`;
@@ -10914,7 +10922,7 @@ function setMySub() {
 /* ---------- mailbox: our push address, sealed for one friend ----------
    Kept beside the backups, under names and a key that only the two of us can work out from our private link. */
 const myNt = () =>
-  mySub?.e
+  mySub?.e || (PC && P.notif)
     ? 'on'
     : !P.notif
       ? 'off'
@@ -17075,7 +17083,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.25-1';
+const APP_VER = '2026.12.25-2';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -17430,6 +17438,18 @@ if (PC) {
     pcSet = s;
     pcDraw();
   });
+  if (P.notif === undefined || !lsGet('tamariba:pcn')) {
+    // here notifications need no permission, so they start switched on
+    P.notif = true;
+    lsSet('tamariba:pcn', 1);
+    lsSet('tamariba:profile', P);
+  }
+  let was = false;
+  setInterval(() => {
+    if (!!C.local === was) return;
+    was = !!C.local;
+    PC.call(was); // the key works only during a call
+  }, 400);
   PC.on('mic', micKey);
   PC.on('open', d => {
     if (d?.key) openKey(d.key, d.ch);

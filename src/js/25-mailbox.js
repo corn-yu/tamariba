@@ -1,7 +1,7 @@
 /* ---------- mailbox: our push address, sealed for one friend ----------
    Kept beside the backups, under names and a key that only the two of us can work out from our private link. */
 const myNt = () =>
-  mySub?.e
+  mySub?.e || (PC && P.notif)
     ? 'on'
     : !P.notif
       ? 'off'

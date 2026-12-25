@@ -1,0 +1,69 @@
+# パソコン用アプリを組み立てて、本物の Windows で試してから配る
+name: windows-app
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/windows-app.yml']
+permissions:
+  contents: write
+concurrency: windows-app
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: desktop
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: install and try it
+        id: try
+        continue-on-error: true
+        run: |
+          $o = "$env:RUNNER_TEMP\smoke"; New-Item -ItemType Directory -Force $o | Out-Null
+          Start-Process -Wait -FilePath "dist\tamariba-setup.exe" -ArgumentList '/S'
+          $lnk = @(Get-ChildItem ([Environment]::GetFolderPath('Desktop')), "$env:PUBLIC\Desktop" -Filter *.lnk -ErrorAction SilentlyContinue | ForEach-Object Name)
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter tamariba.exe | Select-Object -First 1
+          @{ shortcuts = $lnk; exe = $exe.FullName } | ConvertTo-Json | Set-Content -Encoding utf8 "$o\install.json"
+          Get-Process tamariba -ErrorAction SilentlyContinue | Stop-Process -Force
+          $p = Start-Process -PassThru -FilePath $exe.FullName -ArgumentList "--smoke=$o"
+          if (-not $p.WaitForExit(260000)) { $p.Kill() }
+          $r = Get-Content "$o\report.json" -Raw -Encoding utf8 | ConvertFrom-Json
+          if (-not $r.done) { exit 1 }
+      - name: the older helper under PowerShell 5.1
+        continue-on-error: true
+        run: |
+          $o = "$env:RUNNER_TEMP\smoke"; $t = "$env:RUNNER_TEMP\old"; New-Item -ItemType Directory -Force $t | Out-Null
+          [IO.File]::WriteAllText("$t\front.json", '{"path":"C:\\a\\cs2.exe","title":"x","desc":"Counter-Strike 2"}')
+          Get-Process tamariba -ErrorAction SilentlyContinue | Stop-Process -Force
+          $env:TB_TEST = $t; $env:TB_SITE = 'https://corn-yu.github.io'
+          $p = Start-Process -PassThru -FilePath cmd.exe -ArgumentList '/c', "`"$((Resolve-Path ..\helper\tamariba-game-timer.bat).Path)`""
+          Start-Sleep 14
+          try { (Invoke-WebRequest 'http://127.0.0.1:47821/play' -Headers @{ Origin = 'https://corn-yu.github.io' }).Content | Set-Content -Encoding utf8 "$o\helper.json" } catch { "$_" | Set-Content -Encoding utf8 "$o\helper.json" }
+          taskkill /T /F /PID $p.Id
+          exit 0
+      - name: leave the results where they can be read
+        if: always()
+        working-directory: ${{ github.workspace }}
+        run: |
+          $o = "$env:RUNNER_TEMP\smoke"; New-Item -ItemType Directory -Force $o | Out-Null
+          Remove-Item -Recurse -Force "$o\user" -ErrorAction SilentlyContinue
+          Get-ChildItem desktop\dist -File -ErrorAction SilentlyContinue | Select-Object Name, Length | ConvertTo-Json | Set-Content -Encoding utf8 "$o\dist.json"
+          "$env:GITHUB_SHA ${{ steps.try.outcome }}" | Set-Content -Encoding utf8 "$o\sha.txt"
+          cd $o; git init -q -b ci-report; git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Test results"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-report
+      - name: hand it out
+        if: steps.try.outcome == 'success' && contains(github.event.head_commit.message, '[release]')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          gh release create "v$v" dist\tamariba-setup.exe dist\tamariba-setup.exe.blockmap dist\latest.yml --title "たまり場 for Windows $v" --notes "tamariba-setup.exe をダウンロードして開いてください。「WindowsによってPCが保護されました」と出たら、詳細情報→実行 を押します。"
