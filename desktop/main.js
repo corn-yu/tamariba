@@ -103,6 +103,7 @@ function makeWin(hidden) {
         action: 'allow',
         overrideBrowserWindowOptions: {
           alwaysOnTop: true,
+          frame: false, // つかむ所と閉じるボタンはページの中にある
           minWidth: 200,
           minHeight: 160,
           show: true,

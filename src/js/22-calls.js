@@ -523,7 +523,8 @@ const PIP_CSS = `[hidden]{display:none!important}*{box-sizing:border-box}body{ma
 #pv .tile{cursor:zoom-in}#pv.solo{padding:0;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr);align-content:stretch;overflow:hidden}#pv.solo .tile{display:none}#pv.solo .only{display:block;cursor:zoom-out;aspect-ratio:auto;height:100%;border-radius:0}.only video{object-fit:contain}
 #pl{flex:1;overflow:auto;padding:6px}.pi{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;border:2px solid transparent}.pi.talk{border-color:#5be37d;background:#1e3a26}
 .pi i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;color:#fff;flex:none}
-.pb{display:flex;gap:4px;padding:4px;background:#2a1730}.pb button{flex:1;border:0;border-radius:8px;min-height:32px;background:#3d2546;color:#fff4ea;font:inherit;font-weight:700;cursor:pointer}.pb button.off{background:#6a6370}.pb .end{background:#ff4f6d}`;
+.pb{display:flex;gap:4px;padding:4px;background:#2a1730}.pb button{flex:1;border:0;border-radius:8px;min-height:32px;background:#3d2546;color:#fff4ea;font:inherit;font-weight:700;cursor:pointer}.pb button.off{background:#6a6370}.pb .end{background:#ff4f6d}.pb .px{flex:0 0 34px}
+#pdrag{position:fixed;inset:0 0 auto 0;height:20px;z-index:5;-webkit-app-region:drag;display:grid;place-items:center}#pdrag::before{content:'';width:44px;height:4px;border-radius:9px;background:#fff;opacity:.35;box-shadow:0 0 3px #000}`;
 function renderPipList() {
   if (!pipWin || pipMode !== 'list') return;
   const l = pipWin.document.getElementById('pl');
@@ -540,12 +541,14 @@ function renderPip() {
   const d = pipWin.document;
   const mic = C.local?.getAudioTracks()[0];
   if (!d.getElementById('pbar')) {
-    d.body.innerHTML = '<div id="pv"></div><div id="pl" hidden></div><div class="pb" id="pbar"></div>';
+    d.body.innerHTML =
+      (PC ? '<div id="pdrag" title="ここをつかむと動かせます"></div>' : '') +
+      '<div id="pv"></div><div id="pl" hidden></div><div class="pb" id="pbar"></div>';
   }
   d.getElementById('pv').hidden = pipMode !== 'face';
   d.getElementById('pl').hidden = pipMode !== 'list';
   d.getElementById('pbar').innerHTML =
-    `<button data-p="mic" class="${mic && !mic.enabled ? 'off' : ''}">${mic && !mic.enabled ? 'ミュート中' : 'マイクON'}</button><button data-p="mode">${pipMode === 'face' ? '名前だけ' : '顔を出す'}</button><button data-p="leave" class="end">退出</button>`;
+    `<button data-p="mic" class="${mic && !mic.enabled ? 'off' : ''}">${mic && !mic.enabled ? 'ミュート中' : 'マイクON'}</button><button data-p="mode">${pipMode === 'face' ? '名前だけ' : '顔を出す'}</button><button data-p="leave" class="end">退出</button>${PC ? '<button data-p="close" class="px" title="小窓を閉じる（通話は続きます）" aria-label="小窓を閉じる">×</button>' : ''}`;
   if (pipMode === 'face') {
     fillTiles(d.getElementById('pv'), d, true);
     soloTiles(d.getElementById('pv'));
@@ -604,6 +607,9 @@ async function openPip() {
         try {
           pipWin.resizeTo(pipMode === 'face' ? 340 : 220, pipMode === 'face' ? 280 : Math.min(80 + callList().length * 34, 400));
         } catch (err) {}
+      } else if (a === 'close') {
+        pipWin.close();
+        return;
       } else if (a === 'leave') {
         leaveCall();
         return;

@@ -81,7 +81,7 @@ module.exports = async ({ app, win, dir, timer, front, state }) => {
     const w = BrowserWindow.getAllWindows().find(w => w !== win);
     if (!w) return false;
     await shot(w, 'mini');
-    return { top: w.isAlwaysOnTop(), video: await w.webContents.executeJavaScript("document.querySelector('#pv video').videoWidth"), pc: await w.webContents.executeJavaScript('typeof window.tbPC') };
+    return { frameless: w.getSize().join() === w.getContentSize().join(), top: w.isAlwaysOnTop(), video: await w.webContents.executeJavaScript("document.querySelector('#pv video').videoWidth"), pc: await w.webContents.executeJavaScript('typeof window.tbPC') };
   });
   await step('oldWay', async () => {
     const t = Date.now();
