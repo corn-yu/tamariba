@@ -155,6 +155,16 @@ function settle(g) {
     L[P.dev] = { v: o.v + n, u: o.u + 1 };
   }
 }
+/* The same points spent on two devices before they heard of each other would leave less than nothing. The missing part is forgiven,
+   as an entry of its own that both devices work out alike (the larger one wins, as u grows with v). */
+function noDebt(g) {
+  if (!(g.bal < 0)) return false;
+  settle(g);
+  const v = (+g.led.fix?.v || 0) - g.bal;
+  g.led = { ...g.led, fix: { v, u: v } };
+  g.bal = 0;
+  return true;
+}
 const maxMap = (a = {}, b = {}) => {
   const o = { ...a };
   for (const k in b) if (typeof b[k] !== 'number' || !(o[k] >= b[k])) o[k] = b[k];
@@ -171,6 +181,7 @@ function mergeG(a, b) {
   for (const k in b.led) if (!L[k] || b.led[k].u > L[k].u) L[k] = b.led[k];
   o.led = L;
   o.bal = Object.values(L).reduce((s, e) => s + (+e.v || 0), 0);
+  noDebt(o);
   /* one-use effects are counted, the rest are simply owned */
   o.items = maxMap(a.items, b.items);
   for (const k in FX) if ((b.fxu || 0) > (a.fxu || 0)) o.items[k] = b.items?.[k] || 0;

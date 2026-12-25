@@ -109,6 +109,7 @@ const C = {
   face: 'user',
 };
 
+const PC = window.tbPC || null; // inside the Windows app
 if (!P.dev) P.dev = rnd(12);
 const saveP = () => {
   if (bye) return;

@@ -176,10 +176,12 @@ function mergeLog(o, a, b) {
 
 /* --- the helper program --- */
 let HP = { on: false, at: 0, now: null, err: '', recent: [], off: [] };
-const helpUse = () => lsGet('tamariba:pc') === 1;
+const helpUse = () => !!PC || lsGet('tamariba:pc') === 1;
 const helpOk = () => HP.on && Date.now() - HP.at < 60e3;
 async function helpAsk(path = '/play') {
-  const r = await fetch(HELP + path, { cache: 'no-store', targetAddressSpace: 'loopback', signal: AbortSignal.timeout?.(8000) });
+  const r = PC
+    ? { ok: true, json: () => PC.timer(path) }
+    : await fetch(HELP + path, { cache: 'no-store', targetAddressSpace: 'loopback', signal: AbortSignal.timeout?.(8000) });
   if (!r.ok) throw 0;
   const d = await r.json();
   if (d.app !== 'tamariba-timer' || !Array.isArray(d.g) || !/^[a-z0-9]{6,20}$/.test(d.h)) throw 0;
@@ -432,7 +434,8 @@ function helpCard() {
       )
       .join(
         '',
-      )}<p class="mute">この一覧は、このパソコンの中だけのものです。友達には見えません。</p></details><button class="x" data-act="hpStop" style="margin-top:8px">つなぐのをやめる</button></div>`;
+      )}<p class="mute">この一覧は、このパソコンの中だけのものです。友達には見えません。</p></details>${PC ? '' : '<button class="x" data-act="hpStop" style="margin-top:8px">つなぐのをやめる</button>'}</div>`;
+  if (PC) return '<div class="card"><h3>パソコンの自動計測</h3><p class="mute" style="margin:0">準備しています…</p></div>';
   return `<div class="card"><h3>パソコンのゲームを自動で測る</h3><p style="margin-top:0">小さな補助アプリを動かしておくと、どのゲームをどれだけ遊んだかを自動で記録します。無料です。</p><ol class="stp"><li>下のボタンで補助アプリをダウンロードする</li><li>ダウンロードしたファイルをダブルクリックする。「WindowsによってPCが保護されました」や「発行元を確認できません」と出たら、<b>詳細情報</b>→<b>実行</b></li><li>黒い窓に「動いています」と出たら、ここに戻って「つなぐ」を押す</li><li>ブラウザに「このデバイス上の他のアプリへのアクセス」などと聞かれたら、<b>許可</b>を押す</li></ol><div class="row"><a class="abtn" href="helper/tamariba-game-timer.bat" download="tamariba-game-timer.bat">補助アプリをダウンロード</a><button class="go" data-act="hpOn">つなぐ</button></div>${HP.err ? `<p style="color:var(--acc)">${esc(HP.err)}</p>` : ''}<p class="mute" style="margin-bottom:0">見るのは、いちばん前に出ているソフトの名前だけです。画面や入力した文字は見ません。記録は自分のパソコンに置かれ、たまり場のページにだけ渡します。中身はメモ帳で開いて読めます。やめるときは、黒い窓を閉じるだけです。</p></div>`;
 }
 async function helpAct(a, id) {

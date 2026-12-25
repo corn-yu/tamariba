@@ -158,9 +158,16 @@ async function drainInbox() {
     }
   }
 }
-const canPush = () => location.protocol === 'https:' && 'serviceWorker' in navigator && 'PushManager' in window && canNotif();
+const canPush = () =>
+  !PC && location.protocol === 'https:' && 'serviceWorker' in navigator && 'PushManager' in window && canNotif();
 async function ensurePush() {
   if (!canPush()) {
+    // the Windows app shows notifications by itself and stays running, so nothing has to come through the relay
+    if (PC)
+      swReg = {
+        showNotification: async (t, o) => PC.notify(t, { body: o.body, tag: o.tag, data: o.data }),
+        getNotifications: async () => [],
+      };
     postBox();
     return;
   }

@@ -288,7 +288,13 @@ document.addEventListener('click', async e => {
     checkVer(true);
   } else if (a === 'update') doUpdate();
   else if (a === 'reload') reloadApp();
-  else if (a === 'updLater') $('#upd')?.remove();
+  else if (a === 'inst') install();
+  else if (a === 'instX') {
+    P.instLater = true;
+    saveP();
+    instBar();
+    toast('左下の●→「アプリとして使う」から、いつでも入れられます');
+  } else if (a === 'updLater') $('#upd')?.remove();
   else if (a === 'frHome') open(HOME, 'home');
   else if (a === 'copyNum' || a === 'copyFr') {
     try {

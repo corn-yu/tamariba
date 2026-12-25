@@ -557,12 +557,20 @@ async function openPip() {
     pipWin.focus();
     return;
   }
-  if (window.documentPictureInPicture) {
+  if (PC || window.documentPictureInPicture) {
     try {
-      pipWin = await documentPictureInPicture.requestWindow({
-        width: pipMode === 'face' ? 340 : 220,
-        height: pipMode === 'face' ? 280 : 200,
-      });
+      // the Windows app keeps this window above everything itself. Our own open() hides the browser's, hence __open
+      if (PC)
+        pipWin = window.__open(
+          'about:blank',
+          'tamariba-mini',
+          pipMode === 'face' ? 'width=360,height=320' : 'width=240,height=240',
+        );
+      else
+        pipWin = await documentPictureInPicture.requestWindow({
+          width: pipMode === 'face' ? 340 : 220,
+          height: pipMode === 'face' ? 280 : 200,
+        });
     } catch (e) {
       toast('小窓を開けませんでした');
       return;

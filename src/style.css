@@ -3948,3 +3948,31 @@ aside .nm_lv45 {
     display: block;
   }
 }
+
+/* installing as an app */
+#instBox {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.insb {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+}
+.insb button {
+  min-height: 38px;
+  padding: 4px 10px;
+  background: #ffffff1f;
+  color: #fff4ea;
+}
+.insb button:first-child {
+  flex: 1;
+  font-weight: 700;
+}
+.insl {
+  margin: 0 0 10px;
+  padding-left: 22px;
+}
+.insl li {
+  margin: 8px 0;
+}

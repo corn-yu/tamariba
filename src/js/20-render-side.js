@@ -17,6 +17,8 @@ function renderSw(dn) {
   const f = !!X?.fun,
     un = dn + [...S.values()].reduce((n, s) => n + totalUn(s), 0);
   document.body.classList.toggle('infun', f);
+  appBadge(un);
+  instBar();
   $('#sw').innerHTML =
     `<button class="swb ${f ? '' : 'on'}" data-act="toChat" aria-pressed="${!f}">チャット${badge(un)}</button><button class="swb fun ${f ? 'on' : ''}" data-act="fun" aria-pressed="${f}">あそび場${badge(claimable())}</button>`;
   const b = $('#backUn');

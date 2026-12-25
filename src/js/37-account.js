@@ -41,6 +41,7 @@ const FOLDS = {
   ],
   mu: () => ['音楽', MU.on && muOfId(MU.now) ? '♪ ' + muOfId(MU.now).n : MU.l.length ? MU.l.length + '曲' : '好きな曲を入れる'],
   bk: () => ['ほかの機種・引き継ぎ', P.bk ? '設定ずみ' : 'まだです'],
+  app: () => ['アプリとして使う', inApp() ? '使っています' : 'まだです'],
   ver: () => ['アップデート', newVer ? '新しい版があります' : '最新です'],
 };
 const foldHot = k => (k === 'bk' && !P.bk) || (k === 'ver' && newVer) || (k === 'nt' && !P.notif);
@@ -71,7 +72,7 @@ setInterval(() => {
 function showAcct() {
   const a = $('#acct');
   a.innerHTML = `<div class="acbox"><div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><span class="ava ${frCls(me)}" style="width:52px;height:52px;font-size:24px;background:${colorOf(me || P.me || '')}">${esc([...P.name][0] || '?')}</span><span style="flex:1"><b style="font-size:20px;overflow-wrap:anywhere">${esc(P.name)}</b><br><span class="mute">番号 ${P.num ? numFmt(P.num) : '準備中…'}</span></span><button type="button" data-act="acctX">閉じる</button></div>
-  ${fold('me', `<form class="card" id="acctForm"><h3>名前</h3><div class="row"><input id="acName" value="${esc(P.name)}" maxlength="24" autocomplete="off" aria-label="名前" style="flex:1 1 160px"><button class="go">保存</button><button type="button" data-act="copyNum" ${P.num ? '' : 'disabled'}>番号をコピー</button></div><p class="mute" style="margin-bottom:0">どのたまり場でもDMでも、この名前で表示されます。番号は変わりません。</p></form>${icCard()}`)}${fold('nt', notifCard())}${fold('mu', musicCard())}${fold('ps', liteCard() + hideCard())}${fold('bk', bkCard())}${fold('ver', verCard())}
+  ${fold('me', `<form class="card" id="acctForm"><h3>名前</h3><div class="row"><input id="acName" value="${esc(P.name)}" maxlength="24" autocomplete="off" aria-label="名前" style="flex:1 1 160px"><button class="go">保存</button><button type="button" data-act="copyNum" ${P.num ? '' : 'disabled'}>番号をコピー</button></div><p class="mute" style="margin-bottom:0">どのたまり場でもDMでも、この名前で表示されます。番号は変わりません。</p></form>${icCard()}`)}${fold('nt', notifCard())}${fold('mu', musicCard())}${fold('ps', liteCard() + hideCard())}${fold('bk', bkCard())}${fold('app', deskCard())}${fold('ver', verCard())}
   <div class="row ends"><button type="button" data-act="toMine">着せかえ</button><button type="button" class="out" data-act="logout">ログアウト</button></div>
   <p class="mute" style="margin:8px 2px 0">ログアウトしても、友達やDM、ptは保存されます。番号とあいことばでまた入れます。</p></div>`;
   a.hidden = false;

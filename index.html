@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>たまり場</title>
 <meta name="theme-color" content="#2a1730">
+<script>window.__open=window.open.bind(window);addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__inst=e})</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -3962,11 +3963,39 @@ aside .nm_lv45 {
     display: block;
   }
 }
+
+/* installing as an app */
+#instBox {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.insb {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+}
+.insb button {
+  min-height: 38px;
+  padding: 4px 10px;
+  background: #ffffff1f;
+  color: #fff4ea;
+}
+.insb button:first-child {
+  flex: 1;
+  font-weight: 700;
+}
+.insl {
+  margin: 0 0 10px;
+  padding-left: 22px;
+}
+.insl li {
+  margin: 8px 0;
+}
 </style>
 </head>
 <body>
 <div class="app">
-  <aside><nav id="sw" aria-label="チャットとあそび場の切り替え"></nav><nav id="rail" aria-label="たまり場の切り替え"></nav><div id="side"></div><div id="muBox"></div></aside>
+  <aside><nav id="sw" aria-label="チャットとあそび場の切り替え"></nav><nav id="rail" aria-label="たまり場の切り替え"></nav><div id="side"></div><div id="muBox"></div><div id="instBox"></div></aside>
   <main id="main"></main>
 </div>
 <div id="setup" hidden></div>
@@ -4104,6 +4133,7 @@ const C = {
   face: 'user',
 };
 
+const PC = window.tbPC || null; // inside the Windows app
 if (!P.dev) P.dev = rnd(12);
 const saveP = () => {
   if (bye) return;
@@ -7623,9 +7653,16 @@ async function drainInbox() {
     }
   }
 }
-const canPush = () => location.protocol === 'https:' && 'serviceWorker' in navigator && 'PushManager' in window && canNotif();
+const canPush = () =>
+  !PC && location.protocol === 'https:' && 'serviceWorker' in navigator && 'PushManager' in window && canNotif();
 async function ensurePush() {
   if (!canPush()) {
+    // the Windows app shows notifications by itself and stays running, so nothing has to come through the relay
+    if (PC)
+      swReg = {
+        showNotification: async (t, o) => PC.notify(t, { body: o.body, tag: o.tag, data: o.data }),
+        getNotifications: async () => [],
+      };
     postBox();
     return;
   }
@@ -8202,6 +8239,8 @@ function renderSw(dn) {
   const f = !!X?.fun,
     un = dn + [...S.values()].reduce((n, s) => n + totalUn(s), 0);
   document.body.classList.toggle('infun', f);
+  appBadge(un);
+  instBar();
   $('#sw').innerHTML =
     `<button class="swb ${f ? '' : 'on'}" data-act="toChat" aria-pressed="${!f}">チャット${badge(un)}</button><button class="swb fun ${f ? 'on' : ''}" data-act="fun" aria-pressed="${f}">あそび場${badge(claimable())}</button>`;
   const b = $('#backUn');
@@ -8684,7 +8723,7 @@ function renderMain() {
         V.cm
           ? `<div class="cmore"><div id="vols" style="flex-basis:100%">${volHTML()}</div>${cam && TOUCH ? `<button data-act="flip">${C.face === 'user' ? '外カメにする' : 'インカメにする'}</button>` : ''}
       ${cam && navigator.mediaDevices?.getDisplayMedia ? `<button data-act="screen">${C.screen ? '画面共有をやめる' : 'ゲーム画面を共有'}</button>` : ''}
-      <button data-act="pip">${pipWin ? '小窓を表示中' : window.documentPictureInPicture ? 'ゲーム中は小窓で表示' : '小窓で表示'}</button><button data-act="gather">${X.dm ? 'もう一度呼ぶ' : 'みんなを呼ぶ'}</button><button data-act="rejoin">つなぎ直す</button></div>`
+      <button data-act="pip">${pipWin ? '小窓を表示中' : PC || window.documentPictureInPicture ? 'ゲーム中は小窓で表示' : '小窓で表示'}</button><button data-act="gather">${X.dm ? 'もう一度呼ぶ' : 'みんなを呼ぶ'}</button><button data-act="rejoin">つなぎ直す</button></div>`
           : ''
       }</div><details class="dvb" id="dvb" ${V.dv ? 'open' : ''}><summary>音の設定・声が聞こえないとき</summary><div class="card" id="devs"></div></details>`;
     }
@@ -9357,12 +9396,20 @@ async function openPip() {
     pipWin.focus();
     return;
   }
-  if (window.documentPictureInPicture) {
+  if (PC || window.documentPictureInPicture) {
     try {
-      pipWin = await documentPictureInPicture.requestWindow({
-        width: pipMode === 'face' ? 340 : 220,
-        height: pipMode === 'face' ? 280 : 200,
-      });
+      // the Windows app keeps this window above everything itself. Our own open() hides the browser's, hence __open
+      if (PC)
+        pipWin = window.__open(
+          'about:blank',
+          'tamariba-mini',
+          pipMode === 'face' ? 'width=360,height=320' : 'width=240,height=240',
+        );
+      else
+        pipWin = await documentPictureInPicture.requestWindow({
+          width: pipMode === 'face' ? 340 : 220,
+          height: pipMode === 'face' ? 280 : 200,
+        });
     } catch (e) {
       toast('小窓を開けませんでした');
       return;
@@ -10604,6 +10651,16 @@ function settle(g) {
     L[P.dev] = { v: o.v + n, u: o.u + 1 };
   }
 }
+/* The same points spent on two devices before they heard of each other would leave less than nothing. The missing part is forgiven,
+   as an entry of its own that both devices work out alike (the larger one wins, as u grows with v). */
+function noDebt(g) {
+  if (!(g.bal < 0)) return false;
+  settle(g);
+  const v = (+g.led.fix?.v || 0) - g.bal;
+  g.led = { ...g.led, fix: { v, u: v } };
+  g.bal = 0;
+  return true;
+}
 const maxMap = (a = {}, b = {}) => {
   const o = { ...a };
   for (const k in b) if (typeof b[k] !== 'number' || !(o[k] >= b[k])) o[k] = b[k];
@@ -10620,6 +10677,7 @@ function mergeG(a, b) {
   for (const k in b.led) if (!L[k] || b.led[k].u > L[k].u) L[k] = b.led[k];
   o.led = L;
   o.bal = Object.values(L).reduce((s, e) => s + (+e.v || 0), 0);
+  noDebt(o);
   /* one-use effects are counted, the rest are simply owned */
   o.items = maxMap(a.items, b.items);
   for (const k in FX) if ((b.fxu || 0) > (a.fxu || 0)) o.items[k] = b.items?.[k] || 0;
@@ -13144,10 +13202,12 @@ function mergeLog(o, a, b) {
 
 /* --- the helper program --- */
 let HP = { on: false, at: 0, now: null, err: '', recent: [], off: [] };
-const helpUse = () => lsGet('tamariba:pc') === 1;
+const helpUse = () => !!PC || lsGet('tamariba:pc') === 1;
 const helpOk = () => HP.on && Date.now() - HP.at < 60e3;
 async function helpAsk(path = '/play') {
-  const r = await fetch(HELP + path, { cache: 'no-store', targetAddressSpace: 'loopback', signal: AbortSignal.timeout?.(8000) });
+  const r = PC
+    ? { ok: true, json: () => PC.timer(path) }
+    : await fetch(HELP + path, { cache: 'no-store', targetAddressSpace: 'loopback', signal: AbortSignal.timeout?.(8000) });
   if (!r.ok) throw 0;
   const d = await r.json();
   if (d.app !== 'tamariba-timer' || !Array.isArray(d.g) || !/^[a-z0-9]{6,20}$/.test(d.h)) throw 0;
@@ -13400,7 +13460,8 @@ function helpCard() {
       )
       .join(
         '',
-      )}<p class="mute">この一覧は、このパソコンの中だけのものです。友達には見えません。</p></details><button class="x" data-act="hpStop" style="margin-top:8px">つなぐのをやめる</button></div>`;
+      )}<p class="mute">この一覧は、このパソコンの中だけのものです。友達には見えません。</p></details>${PC ? '' : '<button class="x" data-act="hpStop" style="margin-top:8px">つなぐのをやめる</button>'}</div>`;
+  if (PC) return '<div class="card"><h3>パソコンの自動計測</h3><p class="mute" style="margin:0">準備しています…</p></div>';
   return `<div class="card"><h3>パソコンのゲームを自動で測る</h3><p style="margin-top:0">小さな補助アプリを動かしておくと、どのゲームをどれだけ遊んだかを自動で記録します。無料です。</p><ol class="stp"><li>下のボタンで補助アプリをダウンロードする</li><li>ダウンロードしたファイルをダブルクリックする。「WindowsによってPCが保護されました」や「発行元を確認できません」と出たら、<b>詳細情報</b>→<b>実行</b></li><li>黒い窓に「動いています」と出たら、ここに戻って「つなぐ」を押す</li><li>ブラウザに「このデバイス上の他のアプリへのアクセス」などと聞かれたら、<b>許可</b>を押す</li></ol><div class="row"><a class="abtn" href="helper/tamariba-game-timer.bat" download="tamariba-game-timer.bat">補助アプリをダウンロード</a><button class="go" data-act="hpOn">つなぐ</button></div>${HP.err ? `<p style="color:var(--acc)">${esc(HP.err)}</p>` : ''}<p class="mute" style="margin-bottom:0">見るのは、いちばん前に出ているソフトの名前だけです。画面や入力した文字は見ません。記録は自分のパソコンに置かれ、たまり場のページにだけ渡します。中身はメモ帳で開いて読めます。やめるときは、黒い窓を閉じるだけです。</p></div>`;
 }
 async function helpAct(a, id) {
@@ -17014,7 +17075,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.24-8';
+const APP_VER = '2026.12.25-1';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -17206,6 +17267,7 @@ const FOLDS = {
   ],
   mu: () => ['音楽', MU.on && muOfId(MU.now) ? '♪ ' + muOfId(MU.now).n : MU.l.length ? MU.l.length + '曲' : '好きな曲を入れる'],
   bk: () => ['ほかの機種・引き継ぎ', P.bk ? '設定ずみ' : 'まだです'],
+  app: () => ['アプリとして使う', inApp() ? '使っています' : 'まだです'],
   ver: () => ['アップデート', newVer ? '新しい版があります' : '最新です'],
 };
 const foldHot = k => (k === 'bk' && !P.bk) || (k === 'ver' && newVer) || (k === 'nt' && !P.notif);
@@ -17236,7 +17298,7 @@ setInterval(() => {
 function showAcct() {
   const a = $('#acct');
   a.innerHTML = `<div class="acbox"><div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><span class="ava ${frCls(me)}" style="width:52px;height:52px;font-size:24px;background:${colorOf(me || P.me || '')}">${esc([...P.name][0] || '?')}</span><span style="flex:1"><b style="font-size:20px;overflow-wrap:anywhere">${esc(P.name)}</b><br><span class="mute">番号 ${P.num ? numFmt(P.num) : '準備中…'}</span></span><button type="button" data-act="acctX">閉じる</button></div>
-  ${fold('me', `<form class="card" id="acctForm"><h3>名前</h3><div class="row"><input id="acName" value="${esc(P.name)}" maxlength="24" autocomplete="off" aria-label="名前" style="flex:1 1 160px"><button class="go">保存</button><button type="button" data-act="copyNum" ${P.num ? '' : 'disabled'}>番号をコピー</button></div><p class="mute" style="margin-bottom:0">どのたまり場でもDMでも、この名前で表示されます。番号は変わりません。</p></form>${icCard()}`)}${fold('nt', notifCard())}${fold('mu', musicCard())}${fold('ps', liteCard() + hideCard())}${fold('bk', bkCard())}${fold('ver', verCard())}
+  ${fold('me', `<form class="card" id="acctForm"><h3>名前</h3><div class="row"><input id="acName" value="${esc(P.name)}" maxlength="24" autocomplete="off" aria-label="名前" style="flex:1 1 160px"><button class="go">保存</button><button type="button" data-act="copyNum" ${P.num ? '' : 'disabled'}>番号をコピー</button></div><p class="mute" style="margin-bottom:0">どのたまり場でもDMでも、この名前で表示されます。番号は変わりません。</p></form>${icCard()}`)}${fold('nt', notifCard())}${fold('mu', musicCard())}${fold('ps', liteCard() + hideCard())}${fold('bk', bkCard())}${fold('app', deskCard())}${fold('ver', verCard())}
   <div class="row ends"><button type="button" data-act="toMine">着せかえ</button><button type="button" class="out" data-act="logout">ログアウト</button></div>
   <p class="mute" style="margin:8px 2px 0">ログアウトしても、友達やDM、ptは保存されます。番号とあいことばでまた入れます。</p></div>`;
   a.hidden = false;
@@ -17248,6 +17310,138 @@ document.addEventListener('keydown', e => {
 $('#acct').addEventListener('click', e => {
   if (e.target.id === 'acct') e.target.hidden = true;
 });
+
+/* ---------- on a computer: an app of its own ----------
+   Windows has a real app (desktop/ in the repository): a window without a browser around it. It loads this same page and lends it a few
+   abilities as window.tbPC. Elsewhere Edge and Chrome can at least give the page its own window and icon; they say when that is
+   possible, and index.html keeps that moment (window.__inst), because it may come before this script runs. */
+const PC_EXE = 'https://github.com/corn-yu/tamariba/releases/latest/download/tamariba-setup.exe',
+  PC_OUT = false; // the Windows app can be downloaded
+const isWin = /Windows/.test(navigator.userAgent),
+  isPC = !isIOS && !matchMedia('(pointer:coarse)').matches,
+  isEdge = /Edg\//.test(navigator.userAgent),
+  hasExe = isWin && PC_OUT;
+const inApp = () =>
+  !!PC || ['standalone', 'minimal-ui', 'window-controls-overlay'].some(m => matchMedia(`(display-mode:${m})`).matches);
+const instOffer = () => isPC && !inApp() && !P.instLater && !!P.name && (hasExe || !!window.__inst);
+function deskCard() {
+  if (PC) return pcCard();
+  const box = h => `<div class="card" id="deskCard"><h3>アプリとして使う</h3>${h}</div>`;
+  if (hasExe)
+    return box(`<p style="margin-top:0">Edgeなどのブラウザを使わずに、デスクトップのアイコンから開けます。無料です。</p>
+    <ul class="insl"><li>閉じても右下に残って、呼び出しや通知を受け取る</li><li>ゲーム中でも、キーひとつでマイクのON/OFF</li><li>遊んだゲームを自動で記録</li><li>通話の小窓をゲームの上に出す</li></ul>
+    <a class="abtn" href="${PC_EXE}">Windows用アプリをダウンロード</a>
+    <ol class="insl"><li>ダウンロードした「tamariba-setup」を開く</li><li>青い画面で「WindowsによってPCが保護されました」と出たら、<b>詳細情報</b>→<b>実行</b></li><li>開いたら「ログイン」を押して、番号${P.num ? `（<b>${numFmt(P.num)}</b>）` : ''}とあいことばを入れる</li></ol>
+    ${P.bk ? '' : '<p style="color:var(--acc)"><b>先に、すぐ上の「ほかの機種・引き継ぎ」で、あいことばを決めてください。</b>決めないと、友達やptを引き継げません。</p>'}
+    <p class="mute" style="margin-bottom:0">青い画面は、お金を払って登録していないアプリに必ず出るものです。</p>`);
+  if (inApp()) return box('<p class="mute" style="margin:0">いま、アプリとして開いています。このままで大丈夫です。</p>');
+  if (isIOS)
+    return box('<p class="mute" style="margin:0">Safariの共有ボタン（□に↑）→「ホーム画面に追加」で、アイコンから開けます。</p>');
+  return box(
+    '<p class="mute" style="margin-top:0">アイコンから、専用の画面で開けるようになります。</p><button type="button" class="wb go" data-act="inst">アプリとして入れる</button>',
+  );
+}
+async function install() {
+  if (hasExe) {
+    foldsOpen.add('app');
+    showAcct();
+    $('#acct [data-fold=app]')?.scrollIntoView();
+    return;
+  }
+  const e = window.__inst;
+  window.__inst = null;
+  try {
+    await e.prompt();
+  } catch (x) {
+    pop(
+      'アプリとして入れる',
+      `<p style="margin-top:0">${isEdge ? '右上の「…」→「その他のツール」→「アプリ」→「このサイトをアプリとしてインストール」' : 'ブラウザのメニューから「インストール」や「ホーム画面に追加」'}を押してください。出てこないときは、もう入っているか、このブラウザでは使えません。</p>`,
+      'inst',
+    );
+  }
+  instBar();
+}
+/* one line under the side list, only on computers, until it is put off */
+function instBar() {
+  const h = instOffer()
+      ? '<div class="insb"><button data-act="inst">パソコンのアプリにする</button><button data-act="instX" aria-label="このお知らせを消す">×</button></div>'
+      : '',
+    b = $('#instBox');
+  if (b.__h !== h) b.innerHTML = b.__h = h;
+}
+/* pressing the icon again brings the open window forward; a link that came with it is still followed */
+try {
+  window.launchQueue?.setConsumer(l => {
+    const h = l.targetURL && new URL(l.targetURL).hash;
+    if (h && h !== location.hash) location.hash = h;
+  });
+} catch (e) {}
+/* unread number on the icon */
+let badgeWas = -1;
+function appBadge(n) {
+  if (n === badgeWas) return;
+  badgeWas = n;
+  if (PC) PC.badge(n);
+  else if (navigator.setAppBadge) (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
+}
+
+/* --- inside the Windows app --- */
+let pcSet = null; // {key, keyOk, auto, tray, ver}
+const PC_KEYS = {
+  '': '使わない',
+  F6: 'F6',
+  F8: 'F8',
+  F9: 'F9',
+  F10: 'F10',
+  'Control+Shift+M': 'Ctrl + Shift + M',
+  'Alt+M': 'Alt + M',
+  Pause: 'Pause',
+};
+function pcCard() {
+  const s = pcSet;
+  if (!s)
+    return '<div class="card" id="deskCard"><h3>パソコンのアプリ</h3><p class="mute" style="margin:0">読み込み中…</p></div>';
+  return `<div class="card" id="deskCard"><h3>パソコンのアプリ</h3>
+  <label class="fl2">マイクのON/OFFを切り替えるキー（ゲーム中でも使えます）<select id="pcKey">${Object.entries(PC_KEYS)
+    .map(([k, t]) => `<option value="${k}" ${s.key === k ? 'selected' : ''}>${t}</option>`)
+    .join(
+      '',
+    )}</select></label>${s.key && !s.keyOk ? '<p style="color:var(--acc)">このキーは、ほかのソフトが使っています。別のキーにしてね。</p>' : ''}
+  <label class="muc"><input type="checkbox" data-pcs="auto" ${s.auto ? 'checked' : ''}>パソコンをつけたら自動で開く（右下に隠れてはじまります）</label>
+  <label class="muc"><input type="checkbox" data-pcs="tray" ${s.tray ? 'checked' : ''}>×で閉じても、右下に残して通知を受け取る</label>
+  <p class="mute" style="margin-bottom:0">アプリの版：${esc(s.ver)}。完全に終わらせるときは、右下の小さなアイコンを右クリック→「終了」。</p></div>`;
+}
+function pcDraw() {
+  const c = $('#deskCard');
+  if (PC && c) c.outerHTML = pcCard();
+}
+function micKey() {
+  const t = C.local?.getAudioTracks()[0];
+  if (!t) return;
+  t.enabled = !t.enabled;
+  beep(t.enabled ? 880 : 440, t.enabled ? 2 : 1);
+  renderInbar();
+  if (inCallView()) renderMain();
+  renderPip();
+}
+if (PC) {
+  document.documentElement.classList.add('pcapp');
+  PC.get().then(s => {
+    pcSet = s;
+    pcDraw();
+  });
+  PC.on('mic', micKey);
+  PC.on('open', d => {
+    if (d?.key) openKey(d.key, d.ch);
+  });
+  document.addEventListener('change', async e => {
+    const t = e.target,
+      k = t.id === 'pcKey' ? 'key' : t.dataset?.pcs;
+    if (!k) return;
+    pcSet = await PC.set(k, k === 'key' ? t.value : t.checked);
+    pcDraw();
+  });
+}
 
 /* ---------- events ---------- */
 let rolling = false;
@@ -17539,7 +17733,13 @@ document.addEventListener('click', async e => {
     checkVer(true);
   } else if (a === 'update') doUpdate();
   else if (a === 'reload') reloadApp();
-  else if (a === 'updLater') $('#upd')?.remove();
+  else if (a === 'inst') install();
+  else if (a === 'instX') {
+    P.instLater = true;
+    saveP();
+    instBar();
+    toast('左下の●→「アプリとして使う」から、いつでも入れられます');
+  } else if (a === 'updLater') $('#upd')?.remove();
   else if (a === 'frHome') open(HOME, 'home');
   else if (a === 'copyNum' || a === 'copyFr') {
     try {
@@ -18288,6 +18488,10 @@ window.addEventListener('hashchange', () => {
 P.rooms = P.rooms.filter(r => r && r.code && r.secret);
 async function boot() {
   applyTheme();
+  if (P.g && noDebt(P.g)) {
+    saveP();
+    setTimeout(() => toast('ptがマイナスになっていたので、0に戻しました'), 2500);
+  }
   if (P.name) await getId().catch(() => toast('起動に失敗しました。開き直してね'));
   if (P.name) for (const r of P.rooms) makeSrv(r);
   for (const u of P.dms) getDM(u, true);
