@@ -2837,6 +2837,7 @@ aside .nm_neon {
   font-size: 12px;
 }
 .cats {
+  position: relative;
   display: flex;
   gap: 6px;
   overflow-x: auto;
@@ -2845,6 +2846,11 @@ aside .nm_neon {
 }
 .cats button {
   flex: none;
+}
+@media (min-width: 760px) {
+  .cats {
+    flex-wrap: wrap;
+  }
 }
 .tb0 {
   display: contents;

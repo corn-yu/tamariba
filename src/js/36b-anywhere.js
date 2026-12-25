@@ -68,6 +68,8 @@ function placeNow() {
             cam: !!C.camTrack,
             on: C.camTrack?.enabled !== false,
             mic: mic?.enabled !== false,
+            mini: pipSpot(),
+            scr: scrNow(),
           },
         }
       : {}),
@@ -89,13 +91,15 @@ async function backToCall(c) {
   if (C.camTrack) C.camTrack.enabled = c.on;
   renderInbar();
   if (inCallView()) renderMain();
+  pipBack(c.mini);
+  scrBack(c.scr);
 }
 /* updating during a call: afterwards, or now with a short gap */
 let updAfter = false;
 function askUpdate() {
   pop(
     '通話中です',
-    `<p style="margin-top:0">更新すると、アプリを開き直します。いつにしますか？</p><button class="wb go" data-act="updEnd">通話が終わったら、自動で更新する</button><button class="wb" data-act="updNow">いま更新する</button><p class="mute" style="margin-bottom:0">いま更新すると、声と映像が${appNew() ? '30秒くらい' : '数秒'}止まりますが、自動で通話に戻ります。画面共有は、もう一度始めてください。</p>`,
+    `<p style="margin-top:0">更新すると、アプリを開き直します。いつにしますか？</p><button class="wb go" data-act="updEnd">通話が終わったら、自動で更新する</button><button class="wb" data-act="updNow">いま更新する</button><p class="mute" style="margin-bottom:0">いま更新すると、声と映像が${appNew() ? '30秒くらい' : '数秒'}止まりますが、自動で通話に戻ります。${PC ? '画面共有と小窓も、自動で続きます。' : '画面共有は、戻ったあとに1回押すと続けられます。'}</p>`,
     'upd',
   );
 }

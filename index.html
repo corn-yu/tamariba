@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.26-3' APP_VER='2026.12.26-2' APP_VER='2026.12.26-1' APP_VER='2026.12.25-8' APP_VER='2026.12.25-7' APP_VER='2026.12.25-6' APP_VER='2026.12.25-5' APP_VER='2026.12.25-4' APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.26-4' APP_VER='2026.12.26-3' APP_VER='2026.12.26-2' APP_VER='2026.12.26-1' APP_VER='2026.12.25-8' APP_VER='2026.12.25-7' APP_VER='2026.12.25-6' APP_VER='2026.12.25-5' APP_VER='2026.12.25-4' APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -2852,6 +2852,7 @@ aside .nm_neon {
   font-size: 12px;
 }
 .cats {
+  position: relative;
   display: flex;
   gap: 6px;
   overflow-x: auto;
@@ -2860,6 +2861,11 @@ aside .nm_neon {
 }
 .cats button {
   flex: none;
+}
+@media (min-width: 760px) {
+  .cats {
+    flex-wrap: wrap;
+  }
 }
 .tb0 {
   display: contents;
@@ -8746,14 +8752,18 @@ function renderMain() {
     V.view = t[0];
     const b = $('#main .body'),
       y = b && b.dataset.v === t[0] ? b.scrollTop : 0;
-    const tx0 = $('#ftabs')?.scrollLeft || 0;
+    const tx0 = $('#ftabs')?.scrollLeft || 0,
+      cx0 = b && b.dataset.v === t[0] ? $('#main .cats')?.scrollLeft || 0 : 0;
     $('#main').innerHTML =
       head('あそび場', '<button class="swbk" data-act="toChat">チャットへ <span id="backUn"></span></button>') +
       `<nav id="ftabs" aria-label="あそび場のページ">${TABS.map(([k, n]) => `<button class="${k === t[0] ? 'on' : ''}" data-go="${k}">${n}${k === 'goals' ? badge(claimable()) : ''}</button>`).join('')}</nav><div class="body" data-v="${t[0]}">${funHTML(t[0])}</div>`;
     $('#ftabs').scrollLeft = tx0;
-    {
-      const w = $('#ftabs'),
-        e = w.querySelector('.on');
+    if ($('#main .cats')) $('#main .cats').scrollLeft = cx0;
+    for (const [w, c] of [
+      [$('#ftabs'), '.on'],
+      [$('#main .cats'), '.go'],
+    ]) {
+      const e = w?.querySelector(c);
       if (e && (e.offsetLeft < w.scrollLeft || e.offsetLeft + e.offsetWidth > w.scrollLeft + w.clientWidth))
         w.scrollLeft = e.offsetLeft - 40;
     }
@@ -9559,7 +9569,28 @@ function renderPip() {
     soloTiles(d.getElementById('pv'));
   } else renderPipList();
 }
-async function openPip() {
+/* where the small window is, so that it can be put back there after an update */
+const pipSpot = () =>
+  pipWin && !pipWin.closed
+    ? { m: pipMode, x: pipWin.screenX, y: pipWin.screenY, w: pipWin.innerWidth, h: pipWin.innerHeight }
+    : null;
+/* The Windows app's small window outlives this page, but nothing would draw in it any more: a black picture with dead buttons */
+addEventListener('pagehide', () => {
+  if (PC && pipWin)
+    try {
+      pipWin.close();
+    } catch (e) {}
+});
+async function pipBack(o) {
+  if (!C.local || pipWin || o === null) return;
+  if (o) pipMode = o.m === 'list' ? 'list' : 'face';
+  if (PC) return openPip(o || null);
+  if (!o || !window.documentPictureInPicture) return;
+  // browsers open it only after a touch
+  toast('小窓は、画面をどこか1回押すと戻ります');
+  addEventListener('click', () => C.local && !pipWin && openPip(), { once: true });
+}
+async function openPip(at) {
   if (!C.local) return;
   if (pipWin) {
     pipWin.focus();
@@ -9568,13 +9599,23 @@ async function openPip() {
   if (PC || window.documentPictureInPicture) {
     try {
       // the Windows app keeps this window above everything itself. Our own open() hides the browser's, hence __open
-      if (PC)
-        pipWin = window.__open(
-          'about:blank',
-          'tamariba-mini',
-          pipMode === 'face' ? 'width=360,height=320' : 'width=240,height=240',
-        );
-      else
+      if (PC) {
+        const n = (v, d) => (Number.isFinite(v) ? Math.round(v) : d),
+          face = pipMode === 'face',
+          size =
+            `width=${Math.max(200, n(at?.w, face ? 360 : 240))},height=${Math.max(160, n(at?.h, face ? 320 : 240))}` +
+            (Number.isFinite(at?.x) && Number.isFinite(at?.y) ? `,left=${n(at.x)},top=${n(at.y)}` : ''),
+          show = () => window.__open('about:blank', 'tamariba-mini', size);
+        let w = show();
+        const left = !!w.document.getElementById('pbar'); // left behind by the page before an update
+        if (left || at === null) {
+          w.close();
+          await new Promise(r => setTimeout(r, 400));
+          if (!left || !C.local || pipWin) return;
+          w = show();
+        }
+        pipWin = w;
+      } else
         pipWin = await documentPictureInPicture.requestWindow({
           width: pipMode === 'face' ? 340 : 220,
           height: pipMode === 'face' ? 280 : 200,
@@ -9834,24 +9875,70 @@ function resendAll() {
     resend(p);
   }
 }
+async function swapPic(a, b) {
+  const l = C.local;
+  if (a) l.removeTrack(a);
+  if (b) l.addTrack(b);
+  if (a && b) {
+    altSwap(a, b);
+    await C.srv.room.replaceTrack(a, b, { target: callPeers() }).catch(() => {});
+  } else resendAll();
+  if (inCallView()) renderMain();
+  renderPip();
+}
+function showScreen(got) {
+  const st = got.getVideoTracks()[0];
+  st.contentHint = 'motion'; // games: smooth rather than sharp
+  C.screen = got;
+  st.onended = () => {
+    if (C.screen === got) toggleScreen();
+  };
+  return swapPic(C.camTrack, st);
+}
+/* The screen that was being shown before an update. The Windows app shows the same one again by itself;
+   browsers always want to be asked by a press. */
+const scrNow = () => (C.screen ? (PC && C.screen.getVideoTracks()[0]?.getSettings().deviceId) || 'ask' : '');
+async function scrBack(id) {
+  const l = C.local;
+  if (!id || !l || C.screen || C.pick) return;
+  if (PC && /^(screen|window):\d+:\d+$/.test(id)) {
+    C.pick = true;
+    let got = null;
+    try {
+      got = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          mandatory: {
+            chromeMediaSource: 'desktop',
+            chromeMediaSourceId: id,
+            maxWidth: LITE ? 1280 : 1920,
+            maxHeight: LITE ? 720 : 1080,
+            maxFrameRate: LITE ? 15 : 30,
+          },
+        },
+      });
+    } catch (e) {}
+    C.pick = false;
+    if (got && C.local !== l) return got.getTracks().forEach(x => x.stop());
+    if (got) {
+      await showScreen(got);
+      return toast('画面共有も続けています');
+    }
+  }
+  pop(
+    '画面共有が止まっています',
+    '<p style="margin-top:0">更新で止まりました。押すと、もう一度見せられます。</p><button class="wb go" data-act="scrAgain">画面共有を続ける</button>',
+    'scr',
+  );
+}
 async function toggleScreen() {
   const l = C.local;
   if (!l || C.pick) return;
-  const swap = async (a, b) => {
-    if (a) l.removeTrack(a);
-    if (b) l.addTrack(b);
-    if (a && b) {
-      altSwap(a, b);
-      await C.srv.room.replaceTrack(a, b, { target: callPeers() }).catch(() => {});
-    } else resendAll();
-    if (inCallView()) renderMain();
-    renderPip();
-  };
   if (C.screen) {
     const st = C.screen.getVideoTracks()[0];
     C.screen.getTracks().forEach(x => x.stop());
     C.screen = null;
-    return swap(st, C.camTrack);
+    return swapPic(st, C.camTrack);
   }
   let got;
   C.pick = true;
@@ -9868,12 +9955,7 @@ async function toggleScreen() {
   }
   const st = got.getVideoTracks()[0];
   if (C.local !== l || !st) return got.getTracks().forEach(x => x.stop()); // left the call meanwhile
-  st.contentHint = 'motion'; // games: smooth rather than sharp
-  C.screen = got;
-  st.onended = () => {
-    if (C.screen === got) toggleScreen();
-  };
-  await swap(C.camTrack, st);
+  await showScreen(got);
 }
 
 /* ---------- small call window ----------
@@ -17392,7 +17474,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.26-3';
+const APP_VER = '2026.12.26-4';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -17647,6 +17729,8 @@ function placeNow() {
             cam: !!C.camTrack,
             on: C.camTrack?.enabled !== false,
             mic: mic?.enabled !== false,
+            mini: pipSpot(),
+            scr: scrNow(),
           },
         }
       : {}),
@@ -17668,13 +17752,15 @@ async function backToCall(c) {
   if (C.camTrack) C.camTrack.enabled = c.on;
   renderInbar();
   if (inCallView()) renderMain();
+  pipBack(c.mini);
+  scrBack(c.scr);
 }
 /* updating during a call: afterwards, or now with a short gap */
 let updAfter = false;
 function askUpdate() {
   pop(
     '通話中です',
-    `<p style="margin-top:0">更新すると、アプリを開き直します。いつにしますか？</p><button class="wb go" data-act="updEnd">通話が終わったら、自動で更新する</button><button class="wb" data-act="updNow">いま更新する</button><p class="mute" style="margin-bottom:0">いま更新すると、声と映像が${appNew() ? '30秒くらい' : '数秒'}止まりますが、自動で通話に戻ります。画面共有は、もう一度始めてください。</p>`,
+    `<p style="margin-top:0">更新すると、アプリを開き直します。いつにしますか？</p><button class="wb go" data-act="updEnd">通話が終わったら、自動で更新する</button><button class="wb" data-act="updNow">いま更新する</button><p class="mute" style="margin-bottom:0">いま更新すると、声と映像が${appNew() ? '30秒くらい' : '数秒'}止まりますが、自動で通話に戻ります。${PC ? '画面共有と小窓も、自動で続きます。' : '画面共有は、戻ったあとに1回押すと続けられます。'}</p>`,
     'upd',
   );
 }
@@ -18483,7 +18569,10 @@ document.addEventListener('click', async e => {
     }
   } else if (a === 'screen') toggleScreen();
   else if (a === 'pip') openPip();
-  else if (a === 'crack') crack();
+  else if (a === 'scrAgain') {
+    toggleScreen();
+    popX();
+  } else if (a === 'crack') crack();
   else if (/^hp(On|Stop|Add|Off)$/.test(a)) helpAct(a, id);
   else if (a === 'lgV') {
     V.lgAll = !!b.dataset.v;

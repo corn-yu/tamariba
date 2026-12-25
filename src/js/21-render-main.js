@@ -247,14 +247,18 @@ function renderMain() {
     V.view = t[0];
     const b = $('#main .body'),
       y = b && b.dataset.v === t[0] ? b.scrollTop : 0;
-    const tx0 = $('#ftabs')?.scrollLeft || 0;
+    const tx0 = $('#ftabs')?.scrollLeft || 0,
+      cx0 = b && b.dataset.v === t[0] ? $('#main .cats')?.scrollLeft || 0 : 0;
     $('#main').innerHTML =
       head('あそび場', '<button class="swbk" data-act="toChat">チャットへ <span id="backUn"></span></button>') +
       `<nav id="ftabs" aria-label="あそび場のページ">${TABS.map(([k, n]) => `<button class="${k === t[0] ? 'on' : ''}" data-go="${k}">${n}${k === 'goals' ? badge(claimable()) : ''}</button>`).join('')}</nav><div class="body" data-v="${t[0]}">${funHTML(t[0])}</div>`;
     $('#ftabs').scrollLeft = tx0;
-    {
-      const w = $('#ftabs'),
-        e = w.querySelector('.on');
+    if ($('#main .cats')) $('#main .cats').scrollLeft = cx0;
+    for (const [w, c] of [
+      [$('#ftabs'), '.on'],
+      [$('#main .cats'), '.go'],
+    ]) {
+      const e = w?.querySelector(c);
       if (e && (e.offsetLeft < w.scrollLeft || e.offsetLeft + e.offsetWidth > w.scrollLeft + w.clientWidth))
         w.scrollLeft = e.offsetLeft - 40;
     }

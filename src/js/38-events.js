@@ -507,7 +507,10 @@ document.addEventListener('click', async e => {
     }
   } else if (a === 'screen') toggleScreen();
   else if (a === 'pip') openPip();
-  else if (a === 'crack') crack();
+  else if (a === 'scrAgain') {
+    toggleScreen();
+    popX();
+  } else if (a === 'crack') crack();
   else if (/^hp(On|Stop|Add|Off)$/.test(a)) helpAct(a, id);
   else if (a === 'lgV') {
     V.lgAll = !!b.dataset.v;

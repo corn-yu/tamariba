@@ -554,7 +554,28 @@ function renderPip() {
     soloTiles(d.getElementById('pv'));
   } else renderPipList();
 }
-async function openPip() {
+/* where the small window is, so that it can be put back there after an update */
+const pipSpot = () =>
+  pipWin && !pipWin.closed
+    ? { m: pipMode, x: pipWin.screenX, y: pipWin.screenY, w: pipWin.innerWidth, h: pipWin.innerHeight }
+    : null;
+/* The Windows app's small window outlives this page, but nothing would draw in it any more: a black picture with dead buttons */
+addEventListener('pagehide', () => {
+  if (PC && pipWin)
+    try {
+      pipWin.close();
+    } catch (e) {}
+});
+async function pipBack(o) {
+  if (!C.local || pipWin || o === null) return;
+  if (o) pipMode = o.m === 'list' ? 'list' : 'face';
+  if (PC) return openPip(o || null);
+  if (!o || !window.documentPictureInPicture) return;
+  // browsers open it only after a touch
+  toast('小窓は、画面をどこか1回押すと戻ります');
+  addEventListener('click', () => C.local && !pipWin && openPip(), { once: true });
+}
+async function openPip(at) {
   if (!C.local) return;
   if (pipWin) {
     pipWin.focus();
@@ -563,13 +584,23 @@ async function openPip() {
   if (PC || window.documentPictureInPicture) {
     try {
       // the Windows app keeps this window above everything itself. Our own open() hides the browser's, hence __open
-      if (PC)
-        pipWin = window.__open(
-          'about:blank',
-          'tamariba-mini',
-          pipMode === 'face' ? 'width=360,height=320' : 'width=240,height=240',
-        );
-      else
+      if (PC) {
+        const n = (v, d) => (Number.isFinite(v) ? Math.round(v) : d),
+          face = pipMode === 'face',
+          size =
+            `width=${Math.max(200, n(at?.w, face ? 360 : 240))},height=${Math.max(160, n(at?.h, face ? 320 : 240))}` +
+            (Number.isFinite(at?.x) && Number.isFinite(at?.y) ? `,left=${n(at.x)},top=${n(at.y)}` : ''),
+          show = () => window.__open('about:blank', 'tamariba-mini', size);
+        let w = show();
+        const left = !!w.document.getElementById('pbar'); // left behind by the page before an update
+        if (left || at === null) {
+          w.close();
+          await new Promise(r => setTimeout(r, 400));
+          if (!left || !C.local || pipWin) return;
+          w = show();
+        }
+        pipWin = w;
+      } else
         pipWin = await documentPictureInPicture.requestWindow({
           width: pipMode === 'face' ? 340 : 220,
           height: pipMode === 'face' ? 280 : 200,
@@ -829,24 +860,70 @@ function resendAll() {
     resend(p);
   }
 }
+async function swapPic(a, b) {
+  const l = C.local;
+  if (a) l.removeTrack(a);
+  if (b) l.addTrack(b);
+  if (a && b) {
+    altSwap(a, b);
+    await C.srv.room.replaceTrack(a, b, { target: callPeers() }).catch(() => {});
+  } else resendAll();
+  if (inCallView()) renderMain();
+  renderPip();
+}
+function showScreen(got) {
+  const st = got.getVideoTracks()[0];
+  st.contentHint = 'motion'; // games: smooth rather than sharp
+  C.screen = got;
+  st.onended = () => {
+    if (C.screen === got) toggleScreen();
+  };
+  return swapPic(C.camTrack, st);
+}
+/* The screen that was being shown before an update. The Windows app shows the same one again by itself;
+   browsers always want to be asked by a press. */
+const scrNow = () => (C.screen ? (PC && C.screen.getVideoTracks()[0]?.getSettings().deviceId) || 'ask' : '');
+async function scrBack(id) {
+  const l = C.local;
+  if (!id || !l || C.screen || C.pick) return;
+  if (PC && /^(screen|window):\d+:\d+$/.test(id)) {
+    C.pick = true;
+    let got = null;
+    try {
+      got = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: {
+          mandatory: {
+            chromeMediaSource: 'desktop',
+            chromeMediaSourceId: id,
+            maxWidth: LITE ? 1280 : 1920,
+            maxHeight: LITE ? 720 : 1080,
+            maxFrameRate: LITE ? 15 : 30,
+          },
+        },
+      });
+    } catch (e) {}
+    C.pick = false;
+    if (got && C.local !== l) return got.getTracks().forEach(x => x.stop());
+    if (got) {
+      await showScreen(got);
+      return toast('画面共有も続けています');
+    }
+  }
+  pop(
+    '画面共有が止まっています',
+    '<p style="margin-top:0">更新で止まりました。押すと、もう一度見せられます。</p><button class="wb go" data-act="scrAgain">画面共有を続ける</button>',
+    'scr',
+  );
+}
 async function toggleScreen() {
   const l = C.local;
   if (!l || C.pick) return;
-  const swap = async (a, b) => {
-    if (a) l.removeTrack(a);
-    if (b) l.addTrack(b);
-    if (a && b) {
-      altSwap(a, b);
-      await C.srv.room.replaceTrack(a, b, { target: callPeers() }).catch(() => {});
-    } else resendAll();
-    if (inCallView()) renderMain();
-    renderPip();
-  };
   if (C.screen) {
     const st = C.screen.getVideoTracks()[0];
     C.screen.getTracks().forEach(x => x.stop());
     C.screen = null;
-    return swap(st, C.camTrack);
+    return swapPic(st, C.camTrack);
   }
   let got;
   C.pick = true;
@@ -863,10 +940,5 @@ async function toggleScreen() {
   }
   const st = got.getVideoTracks()[0];
   if (C.local !== l || !st) return got.getTracks().forEach(x => x.stop()); // left the call meanwhile
-  st.contentHint = 'motion'; // games: smooth rather than sharp
-  C.screen = got;
-  st.onended = () => {
-    if (C.screen === got) toggleScreen();
-  };
-  await swap(C.camTrack, st);
+  await showScreen(got);
 }
