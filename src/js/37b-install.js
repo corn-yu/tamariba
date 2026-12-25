@@ -73,6 +73,7 @@ function appBadge(n) {
 }
 
 /* --- inside the Windows app --- */
+let pcUpd = { v: '', st: '', pct: 0 }; // a new version of the app: get = on its way, ready = can be exchanged
 let pcSet = null; // {key, keyOk, auto, tray, ver}
 const PC_KEYS = {
   '': '使わない',
@@ -130,6 +131,17 @@ if (PC) {
     PC.call(was); // the key works only during a call
   }, 400);
   PC.on('mic', micKey);
+  const upd = u => {
+    const was = pcUpd.st;
+    pcUpd = u;
+    if (u.st === was) return;
+    if (u.st === 'ready') showUpd();
+    redrawVer();
+  };
+  if (PC.updNow) {
+    PC.on('upd', upd);
+    PC.updGet().then(upd);
+  } else setTimeout(redrawVer, 0);
   PC.on('wake', () => setTimeout(() => back(60e3), 3000)); // the computer slept; give the network a moment
   PC.on('open', d => {
     if (d?.key) openKey(d.key, d.ch);

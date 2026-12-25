@@ -8,10 +8,11 @@
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.25-5';
+const APP_VER = '2026.12.25-6';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
+  if (say && PC?.updLook) await PC.updLook().catch(() => {});
   if (location.protocol === 'file:') {
     verMsg = 'ファイルで開いているので、自動では確認できません';
     redrawVer();
@@ -26,7 +27,7 @@ async function checkVer(say) {
         ? { v: d.v.slice(0, 20), notes: (Array.isArray(d.notes) ? d.notes : []).filter(n => typeof n === 'string').slice(0, 12) }
         : null;
     verMsg = newVer ? '' : '最新です（' + fmt(Date.now()).split(' ')[1] + ' に確認）';
-    if (say && !newVer) toast('最新の版です');
+    if (say && !newVer) toast(appNew() ? '新しいアプリがあります' : '最新の版です');
     if (newVer && !say && !$('#upd')) showUpd();
   } catch (e) {
     verMsg = '確認できませんでした。ネットを確認してね';
@@ -35,6 +36,7 @@ async function checkVer(say) {
   if (X) renderRail();
 }
 function showUpd() {
+  if ($('#upd')) return;
   const d = document.createElement('div');
   d.id = 'upd';
   d.innerHTML = `<b style="flex:1">新しい版があります</b><button class="go" data-act="update">更新する</button><button data-act="updLater">あとで</button>`;
@@ -49,21 +51,51 @@ async function servedPage() {
 }
 const busyHands = () => popForm() || !!$('#msg')?.value.trim();
 let updWait = 0;
+const updLabel = t => document.querySelectorAll('[data-act=update]').forEach(b => b.textContent !== t && (b.textContent = t));
+async function handsFree() {
+  // not in the middle of writing something
+  for (let i = 0; i < 300 && busyHands(); i++) {
+    updLabel('入力が終わったら更新します');
+    await new Promise(r => setTimeout(r, 2000));
+  }
+}
+/* The Windows app itself has a new version: one press waits until it has arrived, exchanges it and opens again, with the newest page.
+   false: it did not work, then at least the page is renewed */
+const appNew = () => !!PC?.updNow && ['get', 'ready'].includes(pcUpd.st);
+async function updateApp() {
+  for (let i = 0; pcUpd.st === 'get' && i < 900; i++) {
+    updLabel(`アプリを受け取っています… ${pcUpd.pct}%`);
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  if (pcUpd.st !== 'ready') return false;
+  await handsFree();
+  if (C.local) leaveCall();
+  saveP();
+  flushAll();
+  await servedPage().catch(() => {});
+  updLabel('入れ替えています…');
+  toast('アプリを入れ替えています。少し待つと、自動で開き直します');
+  await new Promise(r => setTimeout(r, 900));
+  if (!(await PC.updNow().catch(() => false))) return false;
+  await new Promise(r => setTimeout(r, 60e3)); // the app closes now
+  return false;
+}
 async function doUpdate() {
   if (updWait) return;
   if (C.local && !confirm('通話中です。更新すると通話から抜けます。いいですか？')) return;
   toast('更新しています…');
-  const label = t => document.querySelectorAll('[data-act=update]').forEach(b => (b.textContent = t));
+  const label = updLabel;
+  if (appNew()) {
+    updWait = 1;
+    await updateApp().catch(() => {});
+    updWait = 0;
+  }
   try {
     // it can take a few minutes until a new version is handed out everywhere: wait for it and go on without another tap
     for (updWait = 1; updWait <= 80; updWait++) {
       // one failed look is no reason to give up
       if (await servedPage().catch(() => (updWait > 3 ? false : Promise.reject()))) {
-        // not in the middle of writing something
-        for (let i = 0; i < 300 && busyHands(); i++) {
-          label('入力が終わったら更新します');
-          await new Promise(r => setTimeout(r, 2000));
-        }
+        await handsFree();
         location.reload();
         return;
       }
@@ -128,8 +160,14 @@ const verOf = id => {
 };
 function verCard() {
   const on = [...new Set(links().flatMap(s => [...s.online]))].filter(i => i !== me);
-  return `<div class="card" id="verCard"><h3>アップデート</h3><div class="row" style="justify-content:space-between"><span>いまの版 <b>${APP_VER}</b></span>${newVer ? `<b style="color:var(--acc)">新しい版 ${esc(newVer.v)} があります</b>` : `<b>${esc(verMsg || '確認中…')}</b>`}</div>
-  ${newVer ? `<ul style="margin:10px 0;padding-left:1.3em">${newVer.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}<div class="row" style="margin-top:10px">${newVer ? '<button class="go" data-act="update">更新する</button>' : ''}<button data-act="verChk">今すぐ確認</button></div>
+  return `<div class="card" id="verCard"><h3>アップデート</h3><div class="row" style="justify-content:space-between"><span>いまの版 <b>${APP_VER}</b></span>${newVer ? `<b style="color:var(--acc)">新しい版 ${esc(newVer.v)} があります</b>` : `<b>${esc(verMsg || '確認中…')}</b>`}</div>${
+    PC?.updNow && pcSet
+      ? `<div class="row" style="justify-content:space-between"><span>パソコンのアプリ <b>${esc(pcSet.ver)}</b></span>${appNew() ? `<b style="color:var(--acc)">新しいアプリ ${esc(pcUpd.v)} があります</b>` : '<b>最新です</b>'}</div>`
+      : PC
+        ? '<p>パソコンのアプリに新しい版があります。<b>今回だけ</b>、右下のたまり場のアイコンを右クリック→「終了」して、開き直してください。次からは「更新する」を押すだけで新しくなります。</p>'
+        : ''
+  }
+  ${newVer ? `<ul style="margin:10px 0;padding-left:1.3em">${newVer.notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}<div class="row" style="margin-top:10px">${newVer || appNew() ? '<button class="go" data-act="update">更新する</button>' : ''}<button data-act="verChk">今すぐ確認</button></div>
   ${
     on.length
       ? `<p class="mute" style="margin:12px 0 0">オンラインの友達：${on

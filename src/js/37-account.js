@@ -42,9 +42,10 @@ const FOLDS = {
   mu: () => ['音楽', MU.on && muOfId(MU.now) ? '♪ ' + muOfId(MU.now).n : MU.l.length ? MU.l.length + '曲' : '好きな曲を入れる'],
   bk: () => ['ほかの機種・引き継ぎ', P.bk ? '設定ずみ' : 'まだです'],
   app: () => ['アプリとして使う', inApp() ? '使っています' : 'まだです'],
-  ver: () => ['アップデート', newVer ? '新しい版があります' : '最新です'],
+  ver: () => ['アップデート', newVer || appNew() || (PC && !PC.updNow) ? '新しい版があります' : '最新です'],
 };
-const foldHot = k => (k === 'bk' && !P.bk) || (k === 'ver' && newVer) || (k === 'nt' && !P.notif);
+const foldHot = k =>
+  (k === 'bk' && !P.bk) || (k === 'ver' && (newVer || appNew() || (PC && !PC.updNow))) || (k === 'nt' && !P.notif);
 const fold = (k, h) => {
   const [t, v] = FOLDS[k]();
   return `<details class="fold" data-fold="${k}" ${FOLD_OPEN || foldsOpen.has(k) ? 'open' : ''}><summary><b>${t}</b><span class="fv ${foldHot(k) ? 'hot' : ''}">${esc(v)}</span></summary><div class="fb">${h}</div></details>`;
