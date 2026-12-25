@@ -43,7 +43,7 @@ const muDb = (() => {
       })).then(
       db =>
         new Promise((ok, no) => {
-          const t = db.transaction('m', mode),
+          const t = db.transaction('m', mode, { durability: 'strict' }),
             q = fn(t.objectStore('m'));
           t.oncomplete = () => ok(q.result);
           t.onerror = t.onabort = () => no(t.error);
@@ -53,6 +53,7 @@ const muDb = (() => {
     get: k => run('readonly', s => s.get(k)),
     put: (k, v) => run('readwrite', s => s.put(v, k)),
     del: k => run('readwrite', s => s.delete(k)),
+    keys: () => run('readonly', s => s.getAllKeys()),
   };
 })();
 const muUrl = {};
@@ -228,6 +229,29 @@ async function ping(call) {
 }
 
 /* --- adding songs --- */
+const muItem = (id, f, len) => ({
+  id,
+  n: (f.name || '').replace(/\.[a-z0-9]{2,4}$/i, '').slice(0, 80) || '曲',
+  d: Math.round(len),
+  at: 0,
+});
+/* The songs are written at once, but the list of them a few seconds later. When the device is switched off in between,
+   the song is there and the list doesn't know it: such songs are put back into the list. */
+async function muFind() {
+  let n = 0;
+  for (const id of await muDb.keys().catch(() => [])) {
+    if (muOfId(id) || MU.l.length >= MU_MAX) continue;
+    const f = await muDb.get(id).catch(() => null),
+      len = f && (await muLen(f));
+    if (!len || muOfId(id) || !(await muDb.keys().catch(() => [])).includes(id)) continue; // removed meanwhile
+    MU.l.push(muItem(id, f, len));
+    n++;
+  }
+  if (!n) return;
+  muSave();
+  muDraw();
+}
+setTimeout(muFind, 2500);
 async function muAdd(files) {
   let n = 0,
     bad = '';
@@ -252,7 +276,7 @@ async function muAdd(files) {
       bad = '保存する場所が足りません';
       break;
     }
-    MU.l.push({ id, n: f.name.replace(/\.[a-z0-9]{2,4}$/i, '').slice(0, 80) || '曲', d: Math.round(len), at: 0 });
+    MU.l.push(muItem(id, f, len));
     n++;
   }
   if (n) navigator.storage?.persist?.().catch(() => {});
