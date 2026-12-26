@@ -72,6 +72,11 @@ setInterval(() => {
 }, 1000);
 function showAcct() {
   const a = $('#acct');
+  if (a.hidden) a.__at = ''; // opened, not drawn anew
+  stay(a, () => 'acct', drawAcct);
+}
+function drawAcct() {
+  const a = $('#acct');
   a.innerHTML = `<div class="acbox"><div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><span class="ava ${frCls(me)}" style="width:52px;height:52px;font-size:24px;background:${colorOf(me || P.me || '')}">${esc([...P.name][0] || '?')}</span><span style="flex:1"><b style="font-size:20px;overflow-wrap:anywhere">${esc(P.name)}</b><br><span class="mute">番号 ${P.num ? numFmt(P.num) : '準備中…'}</span></span><button type="button" data-act="acctX">閉じる</button></div>
   ${fold('me', `<form class="card" id="acctForm"><h3>名前</h3><div class="row"><input id="acName" value="${esc(P.name)}" maxlength="24" autocomplete="off" aria-label="名前" style="flex:1 1 160px"><button class="go">保存</button><button type="button" data-act="copyNum" ${P.num ? '' : 'disabled'}>番号をコピー</button></div><p class="mute" style="margin-bottom:0">どのたまり場でもDMでも、この名前で表示されます。番号は変わりません。</p></form>${icCard()}`)}${fold('nt', notifCard())}${fold('mu', musicCard())}${fold('ps', liteCard() + hideCard())}${fold('bk', bkCard())}${fold('app', deskCard())}${fold('ver', verCard())}
   <div class="row ends"><button type="button" data-act="toMine">着せかえ</button><button type="button" class="out" data-act="logout">ログアウト</button></div>

@@ -236,8 +236,11 @@ const sendForm =
     <div class="edbar" id="recbar" hidden><b style="flex:1;color:var(--acc)"></b><button type="button" data-act="recX">やめる</button><button type="button" class="go" data-act="recOk">送る</button></div>
     <div class="edbar" id="edbar" hidden><b style="flex:1">メッセージを編集中</b><button type="button" data-act="edX">やめる</button></div>
     <form class="send" id="sendForm"><button type="button" data-act="attach" aria-label="ファイルを送る" title="ファイルを送る（ドラッグ＆ドロップ、画像の貼りつけもOK）" style="flex:none;padding:0 14px;font-size:20px">＋</button><input type="file" id="fileIn" multiple hidden><input id="msg" autocomplete="off" value="${esc(X.drafts[V.ch] || '')}" placeholder="${ph}" aria-label="メッセージ" maxlength="2000"><button type="button" data-act="rec" aria-label="ボイスメッセージを録音" title="ボイスメッセージ" style="flex:none;padding:0 12px">声</button><button class="go">送る</button></form>`;
+const mainKey = () => (V.at ? '' : [keyOf(X), V.view, V.view === 'chat' ? V.ch : V.view === 'call' ? V.vc : ''].join('|'));
 function renderMain() {
-  if (!X) return;
+  if (X) stay($('#main'), mainKey, drawMain);
+}
+function drawMain() {
   if (V.view === 'call' && document.activeElement && document.activeElement.tagName === 'SELECT') {
     renderVids();
     return;
@@ -245,15 +248,11 @@ function renderMain() {
   if (X.fun) {
     const t = TABS.find(t => t[0] === V.view) || TABS[0];
     V.view = t[0];
-    const b = $('#main .body'),
-      y = b && b.dataset.v === t[0] ? b.scrollTop : 0;
-    const tx0 = $('#ftabs')?.scrollLeft || 0,
-      cx0 = b && b.dataset.v === t[0] ? $('#main .cats')?.scrollLeft || 0 : 0;
+    const tx0 = $('#ftabs')?.scrollLeft || 0;
     $('#main').innerHTML =
       head('あそび場', '<button class="swbk" data-act="toChat">チャットへ <span id="backUn"></span></button>') +
       `<nav id="ftabs" aria-label="あそび場のページ">${TABS.map(([k, n]) => `<button class="${k === t[0] ? 'on' : ''}" data-go="${k}">${n}${k === 'goals' ? badge(claimable()) : ''}</button>`).join('')}</nav><div class="body" data-v="${t[0]}">${funHTML(t[0])}</div>`;
     $('#ftabs').scrollLeft = tx0;
-    if ($('#main .cats')) $('#main .cats').scrollLeft = cx0;
     for (const [w, c] of [
       [$('#ftabs'), '.on'],
       [$('#main .cats'), '.go'],
@@ -263,7 +262,6 @@ function renderMain() {
         w.scrollLeft = e.offsetLeft - 40;
     }
     renderRail();
-    $('#main .body').scrollTop = y;
     return;
   }
   if (X.home && V.view === 'app') {
@@ -472,6 +470,7 @@ function renderAll() {
 function go(view, ch, at) {
   if (X?.dm && !X.home && !X.fun && view === 'call' && !ch) view = 'chat';
   V.at = at || null;
+  if (view === 'chat') $('#main').__at = ''; // going to a conversation shows its newest message
   V.n = 0;
   V.re = null;
   V.view = view;
