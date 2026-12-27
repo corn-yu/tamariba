@@ -6,7 +6,15 @@ const PST = [
   [200, 'こども'],
   [600, 'おとな'],
   [1500, 'でんせつ'],
+  [5000, 'しんわ'],
+  [15000, 'ほしの守り神'],
+  [50000, 'うちゅうの主'],
 ];
+/* a level that never ends: 2 at 4 points, 21 at 1500, 42 at 5000, 81 at 15000, 166 at 50000 */
+const petLv = sum => 1 + Math.floor((sum / 10) ** 0.6);
+const petAt = lv => Math.ceil((lv - 1) ** (1 / 0.6) * 10);
+const MEALS = 3; // a day for each member: more would let anyone with many points raise it in a minute
+const mealsLeft = s => (rollDay(), Math.max(0, MEALS - (G().d['pf' + s.info.code] || 0)));
 /* what the pet looks like: everyone in the hangout may choose, like its name and hat */
 const PKD = {
   axo: [
@@ -23,7 +31,7 @@ const PKD = {
   dragon: ['ちびドラゴン'],
 };
 const petOf = s => {
-  const it = liveIn(s, 'pet').filter(e => e.id === 'pt' + e.by && Number.isInteger(e.n) && e.n >= 0 && e.n <= 1e6),
+  const it = liveIn(s, 'pet').filter(e => e.id === 'pt' + e.by && Number.isInteger(e.n) && e.n >= 0 && e.n <= 1e7),
     sum = it.reduce((a, e) => a + e.n, 0);
   let i = 0;
   PST.forEach((p, k) => {
@@ -33,6 +41,7 @@ const petOf = s => {
     it,
     sum,
     i,
+    lv: petLv(sum),
     name: str(s.D.pet?.name?.name, 12) || 'たまちゃん',
     kind: PKD[s.D.pet?.kind?.k] ? s.D.pet.kind.k : '',
     hat: HT[s.D.pet?.hat?.k] ? s.D.pet.hat.k : '',
@@ -85,6 +94,8 @@ const soft = (h, l = 88) => {
   return '#' + f(0) + f(8) + f(4);
 };
 function petArt(i, h, sad, hat, kind) {
+  const high = Math.max(0, i - 4); // beyond a legend: light around it, more with each step
+  i = Math.min(i, 4);
   const k = PKD[kind],
     c = k ? PT['pt_' + kind][3] : soft(h),
     o = mixC(c, INK, 0.62),
@@ -115,7 +126,16 @@ function petArt(i, h, sad, hat, kind) {
   const star = (x, y, r) =>
     `<path d="M${x} ${y - r}q${r * 0.2} ${r * 0.8} ${r} ${r}q${-r * 0.8} ${r * 0.2} ${-r} ${r}q${-r * 0.2} ${-r * 0.8} ${-r} ${-r}q${r * 0.8} ${-r * 0.2} ${r} ${-r}z" fill="#ffe08a"/>`;
   return svg(
-    `<ellipse cx="100" cy="160" rx="${40 * z}" ry="6" fill="${INK}" opacity=".1"/>${i >= 4 ? star(24, 58, 10) + star(176, 44, 12) + star(168, 122, 7) + star(34, 116, 6) : ''}<g transform="translate(${100 - 100 * z} ${159 - 159 * z}) scale(${z})"><g transform="translate(22 18.300) scale(1.560)">${critter(k ? PT['pt_' + kind][2] : 'mochi', c, '', sad ? 'sad' : '')}</g>${extra}${top}</g>`,
+    `${
+      high
+        ? `<g class="halo">${['#ffe9a8', '#c9e6ff', '#e6ccff']
+            .slice(0, high)
+            .map((x, n) => `<circle cx="100" cy="92" r="${86 - n * 13}" fill="${x}" opacity=".55"/>`)
+            .join(
+              '',
+            )}${Array.from({ length: high * 4 }, (_, n) => ((a, r) => star(100 + Math.cos(a) * r, 92 + Math.sin(a) * r, 5 + (n % 3) * 2))((n / (high * 4)) * 6.283 + 0.4, 80 - (n % 2) * 8)).join('')}</g>`
+        : ''
+    }<ellipse cx="100" cy="160" rx="${40 * z}" ry="6" fill="${INK}" opacity=".1"/>${i >= 4 ? star(24, 58, 10) + star(176, 44, 12) + star(168, 122, 7) + star(34, 116, 6) : ''}<g transform="translate(${100 - 100 * z} ${159 - 159 * z}) scale(${z})"><g transform="translate(22 18.300) scale(1.560)">${critter(k ? PT['pt_' + kind][2] : 'mochi', c, '', sad ? 'sad' : '')}</g>${extra}${top}</g>`,
   );
 }
 function petKinds() {
@@ -141,18 +161,20 @@ function petHTML() {
     sad = p.last && Date.now() - p.last > 2 * 864e5,
     h = hash(X.info.code) % 360,
     top = [...p.it].sort((a, b) => b.n - a.n);
-  return `<div class="card" style="text-align:center"><div class="pt ${sad ? '' : 'hap'}" id="petA">${petArt(p.i, h, sad, p.hat, p.kind)}</div><h2 style="margin:6px 0">${esc(p.name)} <span class="cd">${PST[p.i][1]}</span></h2><p style="min-height:1.6em;margin:4px 0"><b>${esc(petMsg || (sad ? 'さみしそう… ごはんをあげよう' : (PKD[p.kind]?.[1] || ['もぞもぞ動いている', 'お腹をすかせている', '元気いっぱい！', 'みんなを見守っている', 'ただものではない気配'])[p.i]))}</b></p>
-  <div class="meter"><i style="width:${p.nx ? Math.round(((p.sum - PST[p.i][0]) / (p.nx[0] - PST[p.i][0])) * 100) : 100}%"></i></div><span class="mute">${p.nx ? `次の「${p.nx[1]}」まで あと ${p.nx[0] - p.sum}` : '最高まで育った！'}</span>
-  <div class="row" style="justify-content:center;margin-top:12px"><button class="go" data-act="petFeed">ごはんをあげる（10pt）</button><button data-act="petPat">なでる</button><button data-act="petKd">姿を変える</button><button data-act="petName">名前をつける</button><button data-act="hat">帽子</button></div></div>
-  <div class="card"><h3>お世話した人</h3>${top.map(e => `<div class="lb"><span class="n">${top.indexOf(e) + 1}</span><span class="row" style="gap:8px;flex-wrap:nowrap">${ava(e.by)}<b>${esc(nameOf(e.by))}</b></span><span class="p">${e.n}</span></div>`).join('') || '<p class="mute">まだだれもお世話していません。</p>'}</div><p class="mute">このたまり場でメッセージを送る（+1）、通話する（1分で+1）、ミニゲームで遊ぶ（+5）と育ちます。1人1日60まで。ごはんは +20 で、1日の上限とは別です。</p>`;
+  return `<div class="card" style="text-align:center"><div class="pt ${sad ? '' : 'hap'}" id="petA">${petArt(p.i, h, sad, p.hat, p.kind)}</div><h2 style="margin:6px 0">${esc(p.name)} <span class="cd">Lv.${p.lv}　${PST[p.i][1]}</span></h2><p style="min-height:1.6em;margin:4px 0"><b>${esc(petMsg || (sad ? 'さみしそう… ごはんをあげよう' : (PKD[p.kind]?.[1] || ['もぞもぞ動いている', 'お腹をすかせている', '元気いっぱい！', 'みんなを見守っている', 'ただものではない気配'])[Math.min(p.i, 4)]))}</b></p>
+  <div class="meter"><i style="width:${Math.round(((p.sum - petAt(p.lv)) / (petAt(p.lv + 1) - petAt(p.lv))) * 100)}%"></i></div><span class="mute">Lv.${p.lv + 1}まで あと ${petAt(p.lv + 1) - p.sum}${p.nx ? `　・　Lv.${petLv(p.nx[0])}で「${p.nx[1]}」に` : ''}</span>
+  <div class="row" style="justify-content:center;margin-top:12px"><button class="go" data-act="petFeed" ${mealsLeft(X) ? '' : 'disabled'}>${mealsLeft(X) ? `ごはんをあげる（10pt・今日あと${mealsLeft(X)}回）` : 'おなかいっぱい（また明日）'}</button><button data-act="petPat">なでる</button><button data-act="petKd">姿を変える</button><button data-act="petName">名前をつける</button><button data-act="hat">帽子</button></div></div>
+  <div class="card"><h3>お世話した人</h3>${top.map(e => `<div class="lb"><span class="n">${top.indexOf(e) + 1}</span><span class="row" style="gap:8px;flex-wrap:nowrap">${ava(e.by)}<b>${esc(nameOf(e.by))}</b></span><span class="p">${e.n}</span></div>`).join('') || '<p class="mute">まだだれもお世話していません。</p>'}</div><p class="mute">このたまり場でメッセージを送る（+1）、通話する（1分で+1）、ミニゲームで遊ぶ（+5）と育ちます。1人1日60まで。ごはんは +20 で、1人1日${MEALS}回まで。レベルに終わりはありません。</p>`;
 }
 function petFeed() {
   const g = G();
+  if (!mealsLeft(X)) return toast('今日はもうおなかいっぱい。また明日あげてね');
   if (g.bal < 10) {
     toast(`あと${10 - g.bal}pt 足りません`);
     return;
   }
   g.bal -= 10;
+  g.d['pf' + X.info.code] = (g.d['pf' + X.info.code] || 0) + 1;
   saveP();
   petMsg = 'もぐもぐ… おいしい！';
   petGive(X, 20, true);

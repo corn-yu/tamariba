@@ -224,11 +224,11 @@ document.addEventListener('click', async e => {
     renderMain();
     petHop();
   } else if (a === 'petName') {
-    const n = (prompt('ペットの名前（12文字まで）', petOf(X).name) || '').trim().slice(0, 12);
-    if (n) {
-      put('pet', { id: 'name', name: n, by: me, at: Date.now() });
+    const s = X;
+    askText('ペットの名前', 'たまり場のみんなに同じ名前で見えます。12文字まで。', petOf(X).name, 12, n => {
+      put('pet', { id: 'name', name: n, by: me, at: Date.now() }, s);
       renderMain();
-    }
+    });
   } else if (a === 'memMo') {
     V.mo = Math.min(0, +b.dataset.n);
     renderMain();
@@ -410,13 +410,19 @@ document.addEventListener('click', async e => {
   else if (a === 'seedGames') setGames(SEED);
   else if (a === 'addCh') {
     const v = !!b.dataset.v,
-      n = (prompt(v ? '新しい音声チャンネルの名前（例：スプラ部屋）' : '新しいテキストチャンネルの名前（例：マイクラ部）') || '')
-        .trim()
-        .slice(0, 24);
-    if (!n || !me) return;
-    const cid = 'c' + nid();
-    put('chans', { id: cid, name: n, by: me, ed: me, at: Date.now(), ...(v ? { v: true } : {}) });
-    go(v ? 'call' : 'chat', cid);
+      s = X;
+    askText(
+      v ? '新しい音声チャンネル' : '新しいテキストチャンネル',
+      v ? '名前（例：スプラ部屋）' : '名前（例：マイクラ部）',
+      '',
+      24,
+      n => {
+        if (!me || s.gone) return;
+        const cid = 'c' + nid();
+        put('chans', { id: cid, name: n, by: me, ed: me, at: Date.now(), ...(v ? { v: true } : {}) }, s);
+        if (X === s) go(v ? 'call' : 'chat', cid);
+      },
+    );
   } else if (a === 'delCh') {
     if (popIs('more')) popX();
     const vs = chAll(X, true).some(c => c.id === id),
@@ -821,6 +827,7 @@ document.addEventListener(
 document.addEventListener('submit', async e => {
   e.preventDefault();
   const f = e.target;
+  if (f.id === 'askForm') return askEnd();
   if (f.id === 'sendForm') {
     const i = $('#msg'),
       t = i.value.trim();
@@ -940,7 +947,7 @@ document.addEventListener('submit', async e => {
   }
 });
 document.addEventListener('submit', e => {
-  if (!['sendForm', 'startForm', 'acctForm', 'gForm', 'lgForm', 'letForm', 'ttlForm'].includes(e.target.id) && D) {
+  if (!['askForm', 'sendForm', 'startForm', 'acctForm', 'gForm', 'lgForm', 'letForm', 'ttlForm'].includes(e.target.id) && D) {
     document.activeElement?.blur?.();
     renderMain();
   }
