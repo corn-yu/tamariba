@@ -1,6 +1,6 @@
 /* ---------- call ---------- */
 function callList() {
-  return [['me', micS()], ...callPeers().map(p => [p, C.remotes[p] || null])];
+  return [['me', C.local], ...callPeers().map(p => [p, C.remotes[p] || null])];
 }
 const parts = new WeakMap();
 function part(st, k) {
@@ -495,7 +495,7 @@ setInterval(() => {
   for (const [u, s] of callList()) {
     if (!s || !s.getAudioTracks().length) continue;
     let a = C.an[u];
-    const m = isIOS && u !== 'me' ? rxLevel(u) : lvlOf(u, s);
+    const m = isIOS && u !== 'me' ? rxLevel(u) : lvlOf(u, u === 'me' ? micS() : s);
     C.pk[u] = Math.max(m, (C.pk[u] || 0) * 0.97);
     const mt = u === 'me' && micT()?.enabled === false;
     const on = m > 10 && !mt;
