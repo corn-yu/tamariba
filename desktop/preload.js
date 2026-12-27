@@ -11,6 +11,7 @@ if (process.isMainFrame)
     notify: (title, o = {}) => ipcRenderer.send('notify', { title: String(title), body: String(o.body || ''), tag: String(o.tag || ''), data: o.data }),
     badge: n => ipcRenderer.send('badge', Number(n) || 0),
     call: on => ipcRenderer.send('call', !!on),
+    sound: back => ipcRenderer.send('sound', !!back),
     attention: () => ipcRenderer.send('attention'),
     on: (k, f) => {
       if (['mic', 'open', 'wake', 'upd'].includes(k)) ipcRenderer.on(k, (e, d) => f(d));

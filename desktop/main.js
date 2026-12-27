@@ -349,6 +349,12 @@ on('call', v => {
   if (v) setTimeout(readyPicker, 1500);
   else picker?.w.close();
 });
+let soundAsk = 0;
+on('sound', back => {
+  soundAsk = Date.now() + 5e3;
+  // 更新のあとに自動で続けるときも始められるように、「押した」ことにして呼ぶ
+  win?.webContents.executeJavaScript(`window.tbSound?.(${!!back}), 0`, true).catch(() => {});
+});
 on('badge', n => {
   tray?.setToolTip(n ? `たまり場（新着${n}）` : 'たまり場');
   win.setOverlayIcon(n > 0 ? nativeImage.createFromPath(asset(`badge${Math.min(10, Math.floor(n))}.png`)) : null, n ? `新着${n}` : '');
@@ -388,6 +394,13 @@ else {
     ses.setPermissionRequestHandler((wc, p, ok, d) => ok(may.includes(p) && isOurs(d.requestingUrl || wc?.getURL() || '')));
     ses.setPermissionCheckHandler((wc, p, org) => may.includes(p) && org.replace(/\/$/, '') === ORIGIN);
     ses.setDisplayMediaRequestHandler((q, ok) => {
+      // 「パソコンの音も流す」。このアプリ自身の音（友達の声）を除いた、パソコンの音ぜんぶ。画面は使わないが、渡さないと断られる
+      if (Date.now() < soundAsk && q.audioRequested) {
+        soundAsk = 0;
+        return sources(['screen'], NONE)
+          .then(l => ok({ video: l[0], audio: { id: 'loopbackWithoutChrome', name: 'System audio' } }))
+          .catch(() => ok({}));
+      }
       pickScreen()
         .then(s => ok(s ? { video: s } : {}))
         .catch(() => ok({}));
