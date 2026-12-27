@@ -504,7 +504,7 @@ document.addEventListener('click', async e => {
   else if (a === 'joinAudio') joinCall(false);
   else if (a === 'leaveCall') leaveCall();
   else if (a === 'mic' || a === 'cam') {
-    const tr = a === 'mic' ? C.local?.getAudioTracks()[0] : C.camTrack;
+    const tr = a === 'mic' ? micT() : C.camTrack;
     if (tr) {
       tr.enabled = !tr.enabled;
       renderInbar();
@@ -512,6 +512,7 @@ document.addEventListener('click', async e => {
       renderPip();
     }
   } else if (a === 'screen') toggleScreen();
+  else if (a === 'pcsnd') toggleSnd();
   else if (a === 'pip') openPip();
   else if (a === 'scrAgain') {
     toggleScreen();

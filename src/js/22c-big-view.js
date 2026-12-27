@@ -47,7 +47,7 @@ function syncBig() {
   w.classList.toggle('turn', BIG.turn);
   w.querySelector('b').textContent = callName(BIG.u) + callTag(BIG.u);
   w.querySelector('[data-act=bigTurn]').textContent = BIG.turn ? '縦に戻す' : '横向き';
-  const t = C.local.getAudioTracks()[0],
+  const t = micT(),
     m = w.querySelector('[data-act=mic]'),
     off = !!t && !t.enabled;
   m.textContent = off ? 'マイクOFF' : 'マイクON';

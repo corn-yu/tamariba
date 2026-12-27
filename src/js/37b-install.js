@@ -104,7 +104,7 @@ function pcDraw() {
   if (PC && c) c.outerHTML = pcCard();
 }
 function micKey() {
-  const t = C.local?.getAudioTracks()[0];
+  const t = micT();
   if (!t) return;
   t.enabled = !t.enabled;
   beep(t.enabled ? 880 : 440, t.enabled ? 2 : 1);

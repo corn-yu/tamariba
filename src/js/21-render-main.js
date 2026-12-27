@@ -389,12 +389,12 @@ function drawMain() {
       h = `${C.local ? `<div class="card">いまは「${esc(callTitle())}」で通話中です。ここに入ると、そちらからは抜けます。</div>` : ''}<div class="lead"><h2 style="color:var(--sun)">${vn}</h2><p>${others.length ? esc(others.map(u => nameOf(u)).join('、')) + (X.dm ? ' が待っています！' : ' が通話中！') : X.dm ? '通話を始めると、相手に呼び出し音が鳴ります。' : 'いまは誰も通話していません。'}</p><div class="row"><button class="go" data-act="joinCall">通話に入る（カメラ＋マイク）</button><button data-act="joinAudio" style="background:var(--band2);color:#fff4ea">声だけで入る</button></div></div>
       <details class="dvb" id="dvb" ${V.dv ? 'open' : ''}><summary>音の設定・マイクのテスト</summary><div class="card" id="devs"></div></details><p class="mute">${TOUCH ? '通話中にチャットやミニゲームを開くと、小窓で顔が見えます。' : 'パソコンのChromeかEdgeなら、通話中に「その他」→「ゲーム中は小窓で表示」で、ゲームの上に小さな通話画面を出せます。'}カメラありは5〜6人くらいまで、それより多いときは「声だけ」がおすすめです。</p>`;
     } else {
-      const mic = C.local.getAudioTracks()[0],
+      const mic = micT(),
         cam = C.camTrack;
       h = `<div class="vids" id="vids"></div><div class="callbar">
       <button data-act="mic" class="big1b ${mic && !mic.enabled ? 'off' : ''}">${mic && !mic.enabled ? 'マイクOFF' : 'マイクON'}</button>
       ${cam ? `<button data-act="cam" class="big1b ${!cam.enabled ? 'off' : ''}">${cam.enabled ? 'カメラON' : 'カメラOFF'}</button>` : ''}
-      <button data-act="fxRow" class="big1b" aria-expanded="${!!V.fx}">効果音</button><button data-act="callMore" class="big1b" aria-expanded="${!!V.cm}">${V.cm ? 'しまう' : 'その他'}</button><button class="end big1b" data-act="leaveCall">退出</button>
+      ${C.mix ? '<button data-act="pcsnd" class="big1b" title="押すと止まります">PCの音ON</button>' : ''}<button data-act="fxRow" class="big1b" aria-expanded="${!!V.fx}">効果音</button><button data-act="callMore" class="big1b" aria-expanded="${!!V.cm}">${V.cm ? 'しまう' : 'その他'}</button><button class="end big1b" data-act="leaveCall">退出</button>
       ${
         V.fx
           ? `<div class="cmore">${Object.entries(SFX)
@@ -404,8 +404,9 @@ function drawMain() {
       }
       ${
         V.cm
-          ? `<div class="cmore"><div id="vols" style="flex-basis:100%">${volHTML()}</div>${cam && TOUCH ? `<button data-act="flip">${C.face === 'user' ? '外カメにする' : 'インカメにする'}</button>` : ''}
+          ? `<div class="cmore"><div id="vols" style="flex-basis:100%">${volHTML()}</div>${sndHTML()}${cam && TOUCH ? `<button data-act="flip">${C.face === 'user' ? '外カメにする' : 'インカメにする'}</button>` : ''}
       ${navigator.mediaDevices?.getDisplayMedia ? `<button data-act="screen">${C.screen ? '画面共有をやめる' : 'ゲーム画面を共有'}</button>` : ''}
+      ${canSnd() ? `<button data-act="pcsnd">${C.mix ? 'パソコンの音を止める' : 'パソコンの音も流す'}</button>` : ''}
       <button data-act="pip">${pipWin ? '小窓を表示中' : PC || window.documentPictureInPicture ? 'ゲーム中は小窓で表示' : '小窓で表示'}</button><button data-act="gather">${X.dm ? 'もう一度呼ぶ' : 'みんなを呼ぶ'}</button><button data-act="rejoin">つなぎ直す</button></div>`
           : ''
       }</div><details class="dvb" id="dvb" ${V.dv ? 'open' : ''}><summary>音の設定・声が聞こえないとき</summary><div class="card" id="devs"></div></details>`;

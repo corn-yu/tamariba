@@ -1,6 +1,6 @@
 /* ---------- call ---------- */
 function callList() {
-  return [['me', C.local], ...callPeers().map(p => [p, C.remotes[p] || null])];
+  return [['me', micS()], ...callPeers().map(p => [p, C.remotes[p] || null])];
 }
 const parts = new WeakMap();
 function part(st, k) {
@@ -159,7 +159,7 @@ async function renderDevs() {
   } catch (e) {}
   const outs = ds.filter(d => d.kind === 'audiooutput'),
     ins = ds.filter(d => d.kind === 'audioinput');
-  const curMic = C.local?.getAudioTracks()[0]?.getSettings?.().deviceId || P.mic;
+  const curMic = micT()?.getSettings?.().deviceId || P.mic;
   const named = ds.some(d => d.label);
   box.innerHTML = `<h3>音の設定</h3>
   <div class="grid2"><label>スピーカー・ヘッドホン（聞こえる方）<select id="sinkSel" ${canSink && outs.length ? '' : 'disabled'}>${canSink && outs.length ? outs.map(d => `<option value="${esc(d.deviceId)}" ${d.deviceId === (P.sink || 'default') ? 'selected' : ''}>${esc(d.label || 'スピーカー')}</option>`).join('') : '<option>本体の設定に従う</option>'}</select></label>
@@ -190,15 +190,14 @@ async function switchMic(id) {
       audio: { deviceId: { exact: id }, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
     const nt = ns.getAudioTracks()[0],
-      old = C.local.getAudioTracks()[0];
-    if (old) {
-      nt.enabled = old.enabled;
-      C.local.removeTrack(old);
-    }
-    C.local.addTrack(nt);
+      old = micT();
+    if (old) nt.enabled = old.enabled;
+    if (old) micS().removeTrack(old);
+    micS().addTrack(nt);
     const t = callPeers();
-    altSwap(old, nt);
-    if (old && t.length) await C.srv.room.replaceTrack(old, nt, { target: t }).catch(() => {});
+    if (C.mix) sndMic();
+    else altSwap(old, nt);
+    if (!C.mix && old && t.length) await C.srv.room.replaceTrack(old, nt, { target: t }).catch(() => {});
     if (old) old.stop();
     delete C.an.me;
     toast('マイクを切り替えました');
@@ -354,7 +353,7 @@ const bars = v => '▮'.repeat(Math.max(1, Math.min(6, Math.ceil(v / 8)))).padEn
 async function callReport() {
   const box = $('#callSt');
   if (!box || !C.local) return;
-  const tr = C.local.getAudioTracks()[0],
+  const tr = micT(),
     peers = C.srv.room.getPeers(),
     L = [],
     extra = [];
@@ -471,7 +470,7 @@ function micStatus(tr) {
   return '声を出すとバーが動けばOK。動かないときは上でマイクを選び直してね';
 }
 setInterval(() => {
-  const src = C.local || C.test;
+  const src = micS() || C.test;
   const bar = $('#micLvl');
   if (!src) {
     C.talk = {};
@@ -498,7 +497,7 @@ setInterval(() => {
     let a = C.an[u];
     const m = isIOS && u !== 'me' ? rxLevel(u) : lvlOf(u, s);
     C.pk[u] = Math.max(m, (C.pk[u] || 0) * 0.97);
-    const mt = u === 'me' && C.local.getAudioTracks()[0]?.enabled === false;
+    const mt = u === 'me' && micT()?.enabled === false;
     const on = m > 10 && !mt;
     if (!!C.talk[u] !== on) {
       C.talk[u] = on;
@@ -539,7 +538,7 @@ function renderPipList() {
 function renderPip() {
   if (!pipWin) return;
   const d = pipWin.document;
-  const mic = C.local?.getAudioTracks()[0];
+  const mic = micT();
   if (!d.getElementById('pbar')) {
     d.body.innerHTML =
       (PC ? '<div id="pdrag" title="ここをつかむと動かせます"></div>' : '') +
@@ -629,7 +628,7 @@ async function openPip(at) {
       if (!b) return;
       const a = b.dataset.p;
       if (a === 'mic') {
-        const t = C.local?.getAudioTracks()[0];
+        const t = micT();
         if (t) t.enabled = !t.enabled;
         renderInbar();
         if (inCallView()) renderMain();
@@ -728,10 +727,10 @@ async function joinCall(video, s = X, vc = V.vc) {
     FOCUS.u = null;
     if (TOUCH) newTone();
     sayCv(s);
-    const mt = C.local.getAudioTracks()[0];
+    const mt = micT();
     if (mt)
       mt.onended = () => {
-        if (C.local && C.local.getAudioTracks()[0] === mt) {
+        if (C.local && micT() === mt) {
           toast('マイクが止まったので、つなぎ直します');
           rejoin();
         }
@@ -803,10 +802,12 @@ async function rejoin() {
     vc = C.vc,
     v = C.cvid;
   if (!s || C.joining) return;
+  const snd = sndOff(true);
   leaveCall();
   await new Promise(r => setTimeout(r, 500));
   C.altNow = Date.now(); // pressing this means something is wrong: do not wait long for the usual way
   await joinCall(v, s, vc);
+  if (snd) sndOn(snd);
 }
 function leaveCall() {
   if (!C.local) return;
@@ -820,8 +821,13 @@ function leaveCall() {
     C.screen = null;
     C.camTrack?.stop();
   }
+  const mx = C.mix;
   C.local.getTracks().forEach(x => x.stop());
   C.local = null;
+  if (mx) {
+    mx.raw.getTracks().forEach(x => x.stop());
+    sndOff();
+  }
   C.srv = null;
   C.vc = null;
   C.camTrack = null;

@@ -60,7 +60,7 @@ function syncMini() {
   }
   w.querySelector('[data-act=miniNext]').hidden = !only || withPicture().length < 2;
   w.querySelector('[data-act=miniGo]').hidden = !only || !$('#play').hidden;
-  const t = C.local.getAudioTracks()[0],
+  const t = micT(),
     b = w.querySelector('[data-act=mic]'),
     off = !!t && !t.enabled;
   if (b.textContent !== (off ? 'マイクOFF' : 'マイクON')) b.textContent = off ? 'マイクOFF' : 'マイクON';

@@ -44,7 +44,7 @@ function renderRail() {
 }
 const inbar = () => {
   if (!C.local) return '';
-  const t = C.local.getAudioTracks()[0];
+  const t = micT();
   return `<div class="inbar" id="inbar"><b>通話中：${esc(callTitle())}</b>${C.srv.pair ? '' : '（' + esc(C.srv.info.title) + '）'}<div class="row" style="margin-top:6px;gap:6px"><button data-act="mic" class="${t && !t.enabled ? 'off' : ''}">${t && !t.enabled ? 'マイクOFF' : 'マイクON'}</button><button data-act="backCall">画面へ</button><button class="end" data-act="leaveCall">退出</button></div></div>`;
 };
 function renderInbar() {

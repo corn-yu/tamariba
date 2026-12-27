@@ -52,7 +52,7 @@ async function relayReady() {
 function placeNow() {
   const i = $('#msg');
   if (i && !V.edit) X.drafts[V.ch] = i.value;
-  const mic = C.local?.getAudioTracks()[0];
+  const mic = micT();
   return {
     k: X.fun ? 'fun' : X.home ? 'home' : keyOf(X),
     v: V.view,
@@ -70,6 +70,7 @@ function placeNow() {
             mic: mic?.enabled !== false,
             mini: pipSpot(),
             scr: scrNow(),
+            snd: PC?.sound && C.mix ? 1 : 0,
           },
         }
       : {}),
@@ -86,12 +87,13 @@ async function backToCall(c) {
   C.again = Date.now();
   await joinCall(c.cam, s, c.vc);
   if (!C.local) return toast('自動で戻れませんでした。「通話に入る」を押してね');
-  const m = C.local.getAudioTracks()[0];
+  const m = micT();
   if (m) m.enabled = c.mic;
   if (C.camTrack) C.camTrack.enabled = c.on;
   renderInbar();
   if (inCallView()) renderMain();
   pipBack(c.mini);
+  if (c.snd && PC?.sound) PC.sound(true);
   scrBack(c.scr);
 }
 /* updating during a call: afterwards, or now with a short gap */

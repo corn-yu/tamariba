@@ -13,7 +13,7 @@ async function recStart() {
   let st,
     own = false;
   try {
-    const m = C.local?.getAudioTracks()[0];
+    const m = micT();
     if (m?.readyState === 'live') {
       st = new MediaStream([m.clone()]);
       st.getTracks()[0].enabled = true;

@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.27-4' APP_VER='2026.12.27-3' APP_VER='2026.12.27-2' APP_VER='2026.12.26-5' APP_VER='2026.12.26-4' APP_VER='2026.12.26-3' APP_VER='2026.12.26-2' APP_VER='2026.12.26-1' APP_VER='2026.12.25-8' APP_VER='2026.12.25-7' APP_VER='2026.12.25-6' APP_VER='2026.12.25-5' APP_VER='2026.12.25-4' APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.27-5' APP_VER='2026.12.27-4' APP_VER='2026.12.27-3' APP_VER='2026.12.27-2' APP_VER='2026.12.26-5' APP_VER='2026.12.26-4' APP_VER='2026.12.26-3' APP_VER='2026.12.26-2' APP_VER='2026.12.26-1' APP_VER='2026.12.25-8' APP_VER='2026.12.25-7' APP_VER='2026.12.25-6' APP_VER='2026.12.25-5' APP_VER='2026.12.25-4' APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -7134,7 +7134,7 @@ async function recStart() {
   let st,
     own = false;
   try {
-    const m = C.local?.getAudioTracks()[0];
+    const m = micT();
     if (m?.readyState === 'live') {
       st = new MediaStream([m.clone()]);
       st.getTracks()[0].enabled = true;
@@ -8527,7 +8527,7 @@ function renderRail() {
 }
 const inbar = () => {
   if (!C.local) return '';
-  const t = C.local.getAudioTracks()[0];
+  const t = micT();
   return `<div class="inbar" id="inbar"><b>通話中：${esc(callTitle())}</b>${C.srv.pair ? '' : '（' + esc(C.srv.info.title) + '）'}<div class="row" style="margin-top:6px;gap:6px"><button data-act="mic" class="${t && !t.enabled ? 'off' : ''}">${t && !t.enabled ? 'マイクOFF' : 'マイクON'}</button><button data-act="backCall">画面へ</button><button class="end" data-act="leaveCall">退出</button></div></div>`;
 };
 function renderInbar() {
@@ -8983,12 +8983,12 @@ function drawMain() {
       h = `${C.local ? `<div class="card">いまは「${esc(callTitle())}」で通話中です。ここに入ると、そちらからは抜けます。</div>` : ''}<div class="lead"><h2 style="color:var(--sun)">${vn}</h2><p>${others.length ? esc(others.map(u => nameOf(u)).join('、')) + (X.dm ? ' が待っています！' : ' が通話中！') : X.dm ? '通話を始めると、相手に呼び出し音が鳴ります。' : 'いまは誰も通話していません。'}</p><div class="row"><button class="go" data-act="joinCall">通話に入る（カメラ＋マイク）</button><button data-act="joinAudio" style="background:var(--band2);color:#fff4ea">声だけで入る</button></div></div>
       <details class="dvb" id="dvb" ${V.dv ? 'open' : ''}><summary>音の設定・マイクのテスト</summary><div class="card" id="devs"></div></details><p class="mute">${TOUCH ? '通話中にチャットやミニゲームを開くと、小窓で顔が見えます。' : 'パソコンのChromeかEdgeなら、通話中に「その他」→「ゲーム中は小窓で表示」で、ゲームの上に小さな通話画面を出せます。'}カメラありは5〜6人くらいまで、それより多いときは「声だけ」がおすすめです。</p>`;
     } else {
-      const mic = C.local.getAudioTracks()[0],
+      const mic = micT(),
         cam = C.camTrack;
       h = `<div class="vids" id="vids"></div><div class="callbar">
       <button data-act="mic" class="big1b ${mic && !mic.enabled ? 'off' : ''}">${mic && !mic.enabled ? 'マイクOFF' : 'マイクON'}</button>
       ${cam ? `<button data-act="cam" class="big1b ${!cam.enabled ? 'off' : ''}">${cam.enabled ? 'カメラON' : 'カメラOFF'}</button>` : ''}
-      <button data-act="fxRow" class="big1b" aria-expanded="${!!V.fx}">効果音</button><button data-act="callMore" class="big1b" aria-expanded="${!!V.cm}">${V.cm ? 'しまう' : 'その他'}</button><button class="end big1b" data-act="leaveCall">退出</button>
+      ${C.mix ? '<button data-act="pcsnd" class="big1b" title="押すと止まります">PCの音ON</button>' : ''}<button data-act="fxRow" class="big1b" aria-expanded="${!!V.fx}">効果音</button><button data-act="callMore" class="big1b" aria-expanded="${!!V.cm}">${V.cm ? 'しまう' : 'その他'}</button><button class="end big1b" data-act="leaveCall">退出</button>
       ${
         V.fx
           ? `<div class="cmore">${Object.entries(SFX)
@@ -8998,8 +8998,9 @@ function drawMain() {
       }
       ${
         V.cm
-          ? `<div class="cmore"><div id="vols" style="flex-basis:100%">${volHTML()}</div>${cam && TOUCH ? `<button data-act="flip">${C.face === 'user' ? '外カメにする' : 'インカメにする'}</button>` : ''}
+          ? `<div class="cmore"><div id="vols" style="flex-basis:100%">${volHTML()}</div>${sndHTML()}${cam && TOUCH ? `<button data-act="flip">${C.face === 'user' ? '外カメにする' : 'インカメにする'}</button>` : ''}
       ${navigator.mediaDevices?.getDisplayMedia ? `<button data-act="screen">${C.screen ? '画面共有をやめる' : 'ゲーム画面を共有'}</button>` : ''}
+      ${canSnd() ? `<button data-act="pcsnd">${C.mix ? 'パソコンの音を止める' : 'パソコンの音も流す'}</button>` : ''}
       <button data-act="pip">${pipWin ? '小窓を表示中' : PC || window.documentPictureInPicture ? 'ゲーム中は小窓で表示' : '小窓で表示'}</button><button data-act="gather">${X.dm ? 'もう一度呼ぶ' : 'みんなを呼ぶ'}</button><button data-act="rejoin">つなぎ直す</button></div>`
           : ''
       }</div><details class="dvb" id="dvb" ${V.dv ? 'open' : ''}><summary>音の設定・声が聞こえないとき</summary><div class="card" id="devs"></div></details>`;
@@ -9117,7 +9118,7 @@ const HOME = {
 
 /* ---------- call ---------- */
 function callList() {
-  return [['me', C.local], ...callPeers().map(p => [p, C.remotes[p] || null])];
+  return [['me', micS()], ...callPeers().map(p => [p, C.remotes[p] || null])];
 }
 const parts = new WeakMap();
 function part(st, k) {
@@ -9276,7 +9277,7 @@ async function renderDevs() {
   } catch (e) {}
   const outs = ds.filter(d => d.kind === 'audiooutput'),
     ins = ds.filter(d => d.kind === 'audioinput');
-  const curMic = C.local?.getAudioTracks()[0]?.getSettings?.().deviceId || P.mic;
+  const curMic = micT()?.getSettings?.().deviceId || P.mic;
   const named = ds.some(d => d.label);
   box.innerHTML = `<h3>音の設定</h3>
   <div class="grid2"><label>スピーカー・ヘッドホン（聞こえる方）<select id="sinkSel" ${canSink && outs.length ? '' : 'disabled'}>${canSink && outs.length ? outs.map(d => `<option value="${esc(d.deviceId)}" ${d.deviceId === (P.sink || 'default') ? 'selected' : ''}>${esc(d.label || 'スピーカー')}</option>`).join('') : '<option>本体の設定に従う</option>'}</select></label>
@@ -9307,15 +9308,14 @@ async function switchMic(id) {
       audio: { deviceId: { exact: id }, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
     const nt = ns.getAudioTracks()[0],
-      old = C.local.getAudioTracks()[0];
-    if (old) {
-      nt.enabled = old.enabled;
-      C.local.removeTrack(old);
-    }
-    C.local.addTrack(nt);
+      old = micT();
+    if (old) nt.enabled = old.enabled;
+    if (old) micS().removeTrack(old);
+    micS().addTrack(nt);
     const t = callPeers();
-    altSwap(old, nt);
-    if (old && t.length) await C.srv.room.replaceTrack(old, nt, { target: t }).catch(() => {});
+    if (C.mix) sndMic();
+    else altSwap(old, nt);
+    if (!C.mix && old && t.length) await C.srv.room.replaceTrack(old, nt, { target: t }).catch(() => {});
     if (old) old.stop();
     delete C.an.me;
     toast('マイクを切り替えました');
@@ -9471,7 +9471,7 @@ const bars = v => '▮'.repeat(Math.max(1, Math.min(6, Math.ceil(v / 8)))).padEn
 async function callReport() {
   const box = $('#callSt');
   if (!box || !C.local) return;
-  const tr = C.local.getAudioTracks()[0],
+  const tr = micT(),
     peers = C.srv.room.getPeers(),
     L = [],
     extra = [];
@@ -9588,7 +9588,7 @@ function micStatus(tr) {
   return '声を出すとバーが動けばOK。動かないときは上でマイクを選び直してね';
 }
 setInterval(() => {
-  const src = C.local || C.test;
+  const src = micS() || C.test;
   const bar = $('#micLvl');
   if (!src) {
     C.talk = {};
@@ -9615,7 +9615,7 @@ setInterval(() => {
     let a = C.an[u];
     const m = isIOS && u !== 'me' ? rxLevel(u) : lvlOf(u, s);
     C.pk[u] = Math.max(m, (C.pk[u] || 0) * 0.97);
-    const mt = u === 'me' && C.local.getAudioTracks()[0]?.enabled === false;
+    const mt = u === 'me' && micT()?.enabled === false;
     const on = m > 10 && !mt;
     if (!!C.talk[u] !== on) {
       C.talk[u] = on;
@@ -9656,7 +9656,7 @@ function renderPipList() {
 function renderPip() {
   if (!pipWin) return;
   const d = pipWin.document;
-  const mic = C.local?.getAudioTracks()[0];
+  const mic = micT();
   if (!d.getElementById('pbar')) {
     d.body.innerHTML =
       (PC ? '<div id="pdrag" title="ここをつかむと動かせます"></div>' : '') +
@@ -9746,7 +9746,7 @@ async function openPip(at) {
       if (!b) return;
       const a = b.dataset.p;
       if (a === 'mic') {
-        const t = C.local?.getAudioTracks()[0];
+        const t = micT();
         if (t) t.enabled = !t.enabled;
         renderInbar();
         if (inCallView()) renderMain();
@@ -9845,10 +9845,10 @@ async function joinCall(video, s = X, vc = V.vc) {
     FOCUS.u = null;
     if (TOUCH) newTone();
     sayCv(s);
-    const mt = C.local.getAudioTracks()[0];
+    const mt = micT();
     if (mt)
       mt.onended = () => {
-        if (C.local && C.local.getAudioTracks()[0] === mt) {
+        if (C.local && micT() === mt) {
           toast('マイクが止まったので、つなぎ直します');
           rejoin();
         }
@@ -9920,10 +9920,12 @@ async function rejoin() {
     vc = C.vc,
     v = C.cvid;
   if (!s || C.joining) return;
+  const snd = sndOff(true);
   leaveCall();
   await new Promise(r => setTimeout(r, 500));
   C.altNow = Date.now(); // pressing this means something is wrong: do not wait long for the usual way
   await joinCall(v, s, vc);
+  if (snd) sndOn(snd);
 }
 function leaveCall() {
   if (!C.local) return;
@@ -9937,8 +9939,13 @@ function leaveCall() {
     C.screen = null;
     C.camTrack?.stop();
   }
+  const mx = C.mix;
   C.local.getTracks().forEach(x => x.stop());
   C.local = null;
+  if (mx) {
+    mx.raw.getTracks().forEach(x => x.stop());
+    sndOff();
+  }
   C.srv = null;
   C.vc = null;
   C.camTrack = null;
@@ -10122,7 +10129,7 @@ function syncMini() {
   }
   w.querySelector('[data-act=miniNext]').hidden = !only || withPicture().length < 2;
   w.querySelector('[data-act=miniGo]').hidden = !only || !$('#play').hidden;
-  const t = C.local.getAudioTracks()[0],
+  const t = micT(),
     b = w.querySelector('[data-act=mic]'),
     off = !!t && !t.enabled;
   if (b.textContent !== (off ? 'マイクOFF' : 'マイクON')) b.textContent = off ? 'マイクOFF' : 'マイクON';
@@ -10348,7 +10355,7 @@ function syncBig() {
   w.classList.toggle('turn', BIG.turn);
   w.querySelector('b').textContent = callName(BIG.u) + callTag(BIG.u);
   w.querySelector('[data-act=bigTurn]').textContent = BIG.turn ? '縦に戻す' : '横向き';
-  const t = C.local.getAudioTracks()[0],
+  const t = micT(),
     m = w.querySelector('[data-act=mic]'),
     off = !!t && !t.enabled;
   m.textContent = off ? 'マイクOFF' : 'マイクON';
@@ -10695,6 +10702,192 @@ async function camPut(old, nt) {
   const target = callPeers();
   if (target.length) await C.srv.room.replaceTrack(old, nt, { target }).catch(() => {});
 }
+
+/* ---------- the computer's own sound in a call ----------
+   While it is on, what is sent (the audio track in C.local) is the voice and the computer's sound mixed.
+   C.mix.raw keeps the microphone alone, so switching the mic off silences only the voice.
+   The friends' voices must never go back to them: the Windows app takes every sound except its own,
+   and a browser that cannot leave its own sound out is refused. */
+const micT = () => (C.mix ? C.mix.raw : C.local)?.getAudioTracks()[0];
+const micS = () => (C.mix ? C.mix.raw : C.local);
+const canSnd = () => !TOUCH && !!navigator.mediaDevices?.getDisplayMedia;
+const sndVol = () => (Number.isFinite(P.sndv) ? Math.max(0, Math.min(100, P.sndv)) : 50);
+const sndGain = () => (sndVol() / 50) ** 1.5 * 0.6; // half way sits a little under a voice
+function toggleSnd() {
+  if (!C.local || C.pick) return;
+  if (C.mix) {
+    sndOff();
+    return toast('パソコンの音を止めました');
+  }
+  if (!PC) return tbSound();
+  if (!PC.sound) return toast('先にパソコンアプリを新しくしてね。自動で新しい版が届くので、「更新する」が出たら押してください');
+  PC.sound(); // the app comes back to tbSound, with leave to start without asking which screen
+}
+async function tbSound(back) {
+  const l = C.local;
+  if (!l || C.pick || C.mix) return;
+  C.pick = true;
+  let got = null;
+  const own = !PC && !!navigator.mediaDevices.getSupportedConstraints().restrictOwnAudio;
+  try {
+    got = await navigator.mediaDevices.getDisplayMedia({
+      video: true,
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+        ...(own ? { restrictOwnAudio: true } : {}),
+      },
+      systemAudio: 'include',
+      selfBrowserSurface: 'exclude',
+    });
+  } catch (e) {
+    if (PC) toast('パソコンの音を取れませんでした');
+  }
+  C.pick = false;
+  if (!got) return;
+  const stop = m => {
+    got.getTracks().forEach(t => t.stop());
+    if (m) toast(m);
+  };
+  if (C.local !== l || C.mix) return stop();
+  const t = got.getAudioTracks()[0],
+    v = got.getVideoTracks()[0];
+  if (!t) return stop('音が入っていませんでした。選ぶ画面で「音声も共有する」をONにしてね');
+  if (!PC && !own && v?.getSettings().displaySurface !== 'browser')
+    return stop('このブラウザだと友達の声が友達に返ってしまうので止めました。タブを選ぶか、パソコンアプリを使ってね');
+  if (PC) v?.stop(); // a browser stops the sound together with the picture, the app does not
+  if (await sndOn(got)) toast(back === true ? 'パソコンの音も続けています' : 'パソコンの音が友達にも聞こえます');
+}
+async function sndOn(got) {
+  const l = C.local,
+    mic = l?.getAudioTracks()[0],
+    t = got.getAudioTracks()[0];
+  if (!l || C.mix || t?.readyState !== 'live') {
+    got.getTracks().forEach(x => x.stop());
+    return false;
+  }
+  let ctx;
+  try {
+    ctx = new AudioContext({ sampleRate: 48000, sinkId: { type: 'none' } }); // goes on when headphones are pulled out
+  } catch (e) {
+    ctx = new AudioContext();
+  }
+  await Promise.race([ctx.resume().catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
+  if (ctx.state !== 'running' || C.local !== l || C.mix || l.getAudioTracks()[0] !== mic) {
+    ctx.close().catch(() => {});
+    got.getTracks().forEach(x => x.stop());
+    if (C.local === l) toast('パソコンの音を流せませんでした。もう一度押してみてね');
+    return false;
+  }
+  const out = ctx.createMediaStreamDestination(),
+    lim = ctx.createDynamicsCompressor(),
+    g = ctx.createGain();
+  // both loud at once must not crackle
+  lim.threshold.value = -3;
+  lim.knee.value = 0;
+  lim.ratio.value = 20;
+  lim.attack.value = 0.002;
+  lim.release.value = 0.1;
+  lim.connect(out);
+  g.gain.value = sndGain();
+  ctx
+    .createMediaStreamSource(new MediaStream([t]))
+    .connect(g)
+    .connect(lim);
+  const mt = out.stream.getAudioTracks()[0];
+  mt.contentHint = 'music';
+  const m = { ctx, g, lim, got, out: mt, raw: new MediaStream(mic ? [mic] : []), src: null };
+  C.mix = m;
+  sndMic();
+  t.onended = () => {
+    if (C.mix !== m) return;
+    sndOff();
+    toast('パソコンの音が止まりました');
+  };
+  await sndSwap(mic, mt);
+  sndDraw();
+  return true;
+}
+/* the voice goes into the mix; again after the mic has been changed */
+function sndMic() {
+  const m = C.mix;
+  m.src?.disconnect();
+  m.src = m.raw.getAudioTracks().length ? m.ctx.createMediaStreamSource(new MediaStream(m.raw.getAudioTracks())) : null;
+  m.src?.connect(m.lim);
+}
+async function sndSwap(a, b) {
+  const l = C.local;
+  if (a) l.removeTrack(a);
+  if (b) l.addTrack(b);
+  if (a && b) {
+    altSwap(a, b);
+    const target = callPeers();
+    if (target.length) await C.srv.room.replaceTrack(a, b, { target }).catch(() => {});
+  } else resendAll();
+  tuneSnd();
+}
+/* keep: hand the sound over instead of stopping it (joining again) */
+function sndOff(keep) {
+  const m = C.mix;
+  if (!m) return null;
+  const mic = m.raw.getAudioTracks()[0];
+  C.mix = null;
+  m.got.getTracks().forEach(t => {
+    t.onended = null;
+    if (!keep) t.stop();
+  });
+  const end = () => {
+    m.out.stop();
+    m.ctx.close().catch(() => {});
+  };
+  if (C.local) sndSwap(m.out, mic).then(end, end);
+  else end();
+  sndDraw();
+  return keep ? m.got : null;
+}
+function sndDraw() {
+  if (inCallView()) renderMain();
+  renderInbar();
+  renderPip();
+}
+/* music needs more room on the line than a voice */
+function tuneSnd() {
+  const s = C.srv;
+  if (!C.local || !s?.room) return;
+  const ps = s.room.getPeers(),
+    r = C.mix ? (LITE ? 48e3 : 96e3) : 0;
+  for (const p of callPeers())
+    for (const pc of [ps[p]?.connection, ALT.get(p)?.pc])
+      for (const q of pc?.getSenders?.() || []) {
+        if (q.track?.kind !== 'audio') continue;
+        try {
+          const o = q.getParameters(),
+            e = o.encodings?.[0];
+          if (!e || (e.maxBitrate || 0) === r) continue;
+          if (r) e.maxBitrate = r;
+          else delete e.maxBitrate;
+          q.setParameters(o).catch(() => {});
+        } catch (x) {}
+      }
+}
+setInterval(() => {
+  if (!C.mix) return;
+  if (C.mix.ctx.state !== 'running') C.mix.ctx.resume().catch(() => {});
+  tuneSnd();
+}, 3000);
+const sndHTML = () =>
+  C.mix
+    ? `<div style="flex-basis:100%"><label class="vol"><span>パソコンの音の大きさ</span><input type="range" min="0" max="100" step="5" value="${sndVol()}" id="sndVol"><b>${sndVol()}%</b></label></div>`
+    : '';
+document.addEventListener('input', e => {
+  if (e.target.id !== 'sndVol') return;
+  P.sndv = +e.target.value;
+  e.target.parentNode.querySelector('b').textContent = P.sndv + '%';
+  if (C.mix) C.mix.g.gain.value = sndGain();
+});
+document.addEventListener('change', e => e.target.id === 'sndVol' && saveP());
+if (PC) window.tbSound = tbSound;
 
 /* ---------- backup ----------
    A transfer code (about 119 bits) makes three separate values: where the backup is kept, the right to write it, and the key.
@@ -17598,7 +17791,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.27-4';
+const APP_VER = '2026.12.27-5';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -17837,7 +18030,7 @@ async function relayReady() {
 function placeNow() {
   const i = $('#msg');
   if (i && !V.edit) X.drafts[V.ch] = i.value;
-  const mic = C.local?.getAudioTracks()[0];
+  const mic = micT();
   return {
     k: X.fun ? 'fun' : X.home ? 'home' : keyOf(X),
     v: V.view,
@@ -17855,6 +18048,7 @@ function placeNow() {
             mic: mic?.enabled !== false,
             mini: pipSpot(),
             scr: scrNow(),
+            snd: PC?.sound && C.mix ? 1 : 0,
           },
         }
       : {}),
@@ -17871,12 +18065,13 @@ async function backToCall(c) {
   C.again = Date.now();
   await joinCall(c.cam, s, c.vc);
   if (!C.local) return toast('自動で戻れませんでした。「通話に入る」を押してね');
-  const m = C.local.getAudioTracks()[0];
+  const m = micT();
   if (m) m.enabled = c.mic;
   if (C.camTrack) C.camTrack.enabled = c.on;
   renderInbar();
   if (inCallView()) renderMain();
   pipBack(c.mini);
+  if (c.snd && PC?.sound) PC.sound(true);
   scrBack(c.scr);
 }
 /* updating during a call: afterwards, or now with a short gap */
@@ -18138,7 +18333,7 @@ function pcDraw() {
   if (PC && c) c.outerHTML = pcCard();
 }
 function micKey() {
-  const t = C.local?.getAudioTracks()[0];
+  const t = micT();
   if (!t) return;
   t.enabled = !t.enabled;
   beep(t.enabled ? 880 : 440, t.enabled ? 2 : 1);
@@ -18695,7 +18890,7 @@ document.addEventListener('click', async e => {
   else if (a === 'joinAudio') joinCall(false);
   else if (a === 'leaveCall') leaveCall();
   else if (a === 'mic' || a === 'cam') {
-    const tr = a === 'mic' ? C.local?.getAudioTracks()[0] : C.camTrack;
+    const tr = a === 'mic' ? micT() : C.camTrack;
     if (tr) {
       tr.enabled = !tr.enabled;
       renderInbar();
@@ -18703,6 +18898,7 @@ document.addEventListener('click', async e => {
       renderPip();
     }
   } else if (a === 'screen') toggleScreen();
+  else if (a === 'pcsnd') toggleSnd();
   else if (a === 'pip') openPip();
   else if (a === 'scrAgain') {
     toggleScreen();
