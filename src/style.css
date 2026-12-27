@@ -3044,7 +3044,30 @@ aside {
   max-width: min(88%, 720px);
 }
 .m.cont {
-  margin-top: -8px;
+  margin-top: -7px;
+}
+.m.more .bub {
+  border-end-start-radius: 5px;
+}
+.m.cont .bub {
+  border-start-start-radius: 5px;
+}
+.m.mine.more .bub {
+  border-end-start-radius: 18px;
+  border-end-end-radius: 5px;
+}
+.m.mine.cont .bub {
+  border-start-start-radius: 18px;
+  border-start-end-radius: 5px;
+}
+.m.cont:not(.more) .bub {
+  border-end-start-radius: 18px;
+}
+.m.mine.cont:not(.more) .bub {
+  border-end-end-radius: 18px;
+}
+.who time {
+  font-variant-numeric: tabular-nums;
 }
 .m .who {
   margin-bottom: 3px;

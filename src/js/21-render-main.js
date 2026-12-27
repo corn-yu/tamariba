@@ -2,7 +2,18 @@
 const HB = '<button class="x" data-act="search">検索</button><button class="x" data-act="more" aria-label="その他">⋯</button>';
 const head = (t, extra = '') =>
   `<div class="top"><button id="menuBtn" data-act="menu" aria-label="メニュー">☰</button><h1>${t}</h1>${extra}<button class="x rld" data-act="reload" title="読み込み直す" aria-label="読み込み直す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.5 3.5v4.6h-4.6"/></svg></button></div>`;
-function msgHTML(m, prev) {
+/* Messages one person sends within five minutes stand together: the time once above the first, the bubbles close to each other
+   with straight corners where they meet, and "read" once at the last. */
+const follows = (p, m) =>
+  !!p &&
+  !!m &&
+  p.kind !== 'system' &&
+  m.kind !== 'system' &&
+  p.by === m.by &&
+  !m.re &&
+  m.at - p.at < 5 * 60e3 &&
+  sameDay(p.at, m.at);
+function msgHTML(m, prev, next) {
   if (m.kind === 'system') return `<div class="sys">${esc(str(m.text, 300))}</div>`;
   const mine = m.by === me;
   let body;
@@ -45,10 +56,13 @@ function msgHTML(m, prev) {
       ? `<span class="rd" title="${esc(rs.map(u => nameOf(u)).join('、'))}">既読${X.dm ? '' : ' ' + rs.length}</span>`
       : '';
   }
-  const cont =
-      !!prev && prev.kind !== 'system' && prev.by === m.by && !m.re && m.at - prev.at < 5 * 60e3 && sameDay(prev.at, m.at),
+  const cont = follows(prev, m),
+    more = follows(m, next),
+    when = `<time title="${esc(fmt(m.at))}">${esc(fmt(m.at).split(' ').pop())}</time>`,
+    // further up it only says so where the reading stopped
+    seen = more && mine && !!readers(m).length === !!readers(next).length ? '' : rd,
     note = [m.ed ? '編集済み' : '', pinned ? 'ピン留め' : ''].filter(Boolean);
-  return `<div class="m ${mine ? 'mine' : ''} ${V.edit === m.id ? 'edg' : ''} ${meant(m) ? 'men' : ''} ${V.at === m.id ? 'hitm' : ''} ${cont ? 'cont' : ''}" data-m="${esc(m.id)}">${mine || cont ? '' : `<div class="who">${nmH(m.by)}${bdTag(m.by)}${lvTag(m.by)}</div>`}<div class="mrow"><div class="mbody">${body}</div><div class="mside"><button class="add" data-act="rxOpen" data-id="${esc(m.id)}" aria-label="返信・リアクションなど" title="返信・リアクションなど">${V.openRx === m.id ? '×' : '⋯'}</button><div class="mt">${note.map(t => `<span>${t}</span>`).join('')}${rd}<time title="${esc(fmt(m.at))}">${esc(fmt(m.at).split(' ').pop())}</time></div></div></div>${chips || open ? `<div class="rx">${chips}${open}</div>` : ''}</div>`;
+  return `<div class="m ${mine ? 'mine' : ''} ${V.edit === m.id ? 'edg' : ''} ${meant(m) ? 'men' : ''} ${V.at === m.id ? 'hitm' : ''} ${cont ? 'cont' : ''} ${more ? 'more' : ''}" data-m="${esc(m.id)}">${cont ? '' : `<div class="who">${mine ? '' : `${nmH(m.by)}${bdTag(m.by)}${lvTag(m.by)} `}${when}</div>`}<div class="mrow"><div class="mbody">${body}</div><div class="mside"><button class="add" data-act="rxOpen" data-id="${esc(m.id)}" aria-label="返信・リアクションなど" title="返信・リアクションなど">${V.openRx === m.id ? '×' : '⋯'}</button><div class="mt">${note.map(t => `<span>${t}</span>`).join('')}${seen}${cont && V.openRx === m.id ? when : ''}</div></div></div>${chips || open ? `<div class="rx">${chips}${open}</div>` : ''}</div>`;
 }
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 /* messages with a line between days; a run of messages from one person is drawn together */
@@ -57,7 +71,7 @@ const dayName = t => (sameDay(t, Date.now()) ? 'きょう' : sameDay(t, Date.now
 const threadParts = a =>
   a.flatMap((m, i) => [
     ...(i && sameDay(a[i - 1].at, m.at) ? [] : [`<div class="day"><span>${esc(dayName(m.at))}</span></div>`]),
-    msgHTML(m, a[i - 1]),
+    msgHTML(m, a[i - 1], a[i + 1]),
   ]);
 /* Redraws only the entries that changed. Rebuilding a long conversation for every reaction or read mark froze phones for a moment. */
 function patchList(l, parts) {
