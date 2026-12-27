@@ -802,15 +802,8 @@ document.addEventListener('keydown', e => {
     if (!e.repeat) gTap();
   } else $('#play').k?.(e);
 });
-/* iPhones have no long press for pages: in a shared bubble a tap chooses the line */
-document.addEventListener('click', e => {
-  const m = e.target.closest('.run .mln');
-  if (!m || e.target.closest('a,button') || String(getSelection())) return;
-  V.openRx = V.openRx === m.dataset.m ? null : m.dataset.m;
-  renderChatList();
-});
 document.addEventListener('contextmenu', e => {
-  const m = e.target.closest('.mln[data-m], .m[data-m]');
+  const m = e.target.closest('.m[data-m]');
   if (!m || e.target.closest('a,img,video,audio') || String(getSelection())) return;
   e.preventDefault();
   V.openRx = m.dataset.m;

@@ -2,41 +2,6 @@
 const HB = '<button class="x" data-act="search">検索</button><button class="x" data-act="more" aria-label="その他">⋯</button>';
 const head = (t, extra = '') =>
   `<div class="top"><button id="menuBtn" data-act="menu" aria-label="メニュー">☰</button><h1>${t}</h1>${extra}<button class="x rld" data-act="reload" title="読み込み直す" aria-label="読み込み直す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.3-5.4M19.5 3.5v4.6h-4.6"/></svg></button></div>`;
-const isPinned = m => D.pins[pinId(m.id)]?.on;
-function chipsOf(m) {
-  const agg = {};
-  for (const [u, e] of Object.entries(m.react || {}))
-    if (e && Array.isArray(e.v))
-      e.v.forEach(k => {
-        if (RX.includes(k)) (agg[k] = agg[k] || []).push(u);
-      });
-  return Object.entries(agg)
-    .map(
-      ([k, us]) =>
-        `<button data-act="rx" data-id="${esc(m.id)}" data-e="${esc(k)}" class="${us.includes(me) ? 'me' : ''}" title="${esc(us.map(u => nameOf(u)).join('、'))}">${esc(k)} ${us.length}</button>`,
-    )
-    .join('');
-}
-/* what can be done with a message, shown below it once it is chosen */
-function openOf(m) {
-  const mine = m.by === me,
-    pinned = isPinned(m);
-  return V.openRx === m.id
-    ? `<button data-act="reply" data-id="${esc(m.id)}">返信</button><button data-act="pin" data-id="${esc(m.id)}">${pinned ? 'ピンを外す' : 'ピン留め'}</button>` +
-        RX.map(k => `<button data-act="rx" data-id="${esc(m.id)}" data-e="${esc(k)}">${esc(k)}</button>`).join('') +
-        (!mine && !X.dm && isAdm(X) ? `<button data-act="delMsg" data-id="${esc(m.id)}">削除（管理者）</button>` : '') +
-        (mine
-          ? `${m.kind === 'text' ? `<button data-act="edMsg" data-id="${esc(m.id)}">編集</button>` : ''}<button data-act="delMsg" data-id="${esc(m.id)}">削除</button>`
-          : '')
-    : '';
-}
-function readOf(m) {
-  if (m.by !== me) return '';
-  const rs = readers(m);
-  return rs.length
-    ? `<span class="rd" title="${esc(rs.map(u => nameOf(u)).join('、'))}">既読${X.dm ? '' : ' ' + rs.length}</span>`
-    : '';
-}
 function msgHTML(m, prev) {
   if (m.kind === 'system') return `<div class="sys">${esc(str(m.text, 300))}</div>`;
   const mine = m.by === me;
@@ -50,55 +15,50 @@ function msgHTML(m, prev) {
   else if (m.kind === 'stamp' && ST[m.sid]) body = `<span class="sti">${art(m.sid)}</span>`;
   else
     body = `<span class="bub ${m.big === 1 && m.kind === 'text' ? 'bigm ' : ''}${m.kind === 'stamp' ? 'stamp' : m.kind === 'pick' || m.kind === 'fx' ? 'pick' : eqOf(m.by).b}">${isTx(m.tx) ? moveText(m) : richText(m)}</span>`;
-  const chips = chipsOf(m);
+  const agg = {};
+  for (const [u, e] of Object.entries(m.react || {}))
+    if (e && Array.isArray(e.v))
+      e.v.forEach(k => {
+        if (RX.includes(k)) (agg[k] = agg[k] || []).push(u);
+      });
+  const chips = Object.entries(agg)
+    .map(
+      ([k, us]) =>
+        `<button data-act="rx" data-id="${esc(m.id)}" data-e="${esc(k)}" class="${us.includes(me) ? 'me' : ''}" title="${esc(us.map(u => nameOf(u)).join('、'))}">${esc(k)} ${us.length}</button>`,
+    )
+    .join('');
   if (m.re && typeof m.re === 'object' && idOk(m.re.id)) body = quote(m) + body;
-  const pinned = D.pins[pinId(m.id)]?.on,
-    open = openOf(m),
-    rd = readOf(m);
-  const cont = follows(prev, m),
+  const pinned = D.pins[pinId(m.id)]?.on;
+  const open =
+    V.openRx === m.id
+      ? `<button data-act="reply" data-id="${esc(m.id)}">返信</button><button data-act="pin" data-id="${esc(m.id)}">${pinned ? 'ピンを外す' : 'ピン留め'}</button>` +
+        RX.map(k => `<button data-act="rx" data-id="${esc(m.id)}" data-e="${esc(k)}">${esc(k)}</button>`).join('') +
+        (!mine && !X.dm && isAdm(X) ? `<button data-act="delMsg" data-id="${esc(m.id)}">削除（管理者）</button>` : '') +
+        (mine
+          ? `${m.kind === 'text' ? `<button data-act="edMsg" data-id="${esc(m.id)}">編集</button>` : ''}<button data-act="delMsg" data-id="${esc(m.id)}">削除</button>`
+          : '')
+      : '';
+  let rd = '';
+  if (mine) {
+    const rs = readers(m);
+    rd = rs.length
+      ? `<span class="rd" title="${esc(rs.map(u => nameOf(u)).join('、'))}">既読${X.dm ? '' : ' ' + rs.length}</span>`
+      : '';
+  }
+  const cont =
+      !!prev && prev.kind !== 'system' && prev.by === m.by && !m.re && m.at - prev.at < 5 * 60e3 && sameDay(prev.at, m.at),
     note = [m.ed ? '編集済み' : '', pinned ? 'ピン留め' : ''].filter(Boolean);
   return `<div class="m ${mine ? 'mine' : ''} ${V.edit === m.id ? 'edg' : ''} ${meant(m) ? 'men' : ''} ${V.at === m.id ? 'hitm' : ''} ${cont ? 'cont' : ''}" data-m="${esc(m.id)}">${mine || cont ? '' : `<div class="who">${nmH(m.by)}${bdTag(m.by)}${lvTag(m.by)}</div>`}<div class="mrow"><div class="mbody">${body}</div><div class="mside"><button class="add" data-act="rxOpen" data-id="${esc(m.id)}" aria-label="返信・リアクションなど" title="返信・リアクションなど">${V.openRx === m.id ? '×' : '⋯'}</button><div class="mt">${note.map(t => `<span>${t}</span>`).join('')}${rd}<time title="${esc(fmt(m.at))}">${esc(fmt(m.at).split(' ').pop())}</time></div></div></div>${chips || open ? `<div class="rx">${chips}${open}</div>` : ''}</div>`;
-}
-const follows = (p, m) => !!p && p.kind !== 'system' && p.by === m.by && !m.re && m.at - p.at < 5 * 60e3 && sameDay(p.at, m.at);
-/* Plain words sent one after another share a bubble, a line for each. Every line is still a message of its own that can be chosen,
-   answered, changed or deleted. Reactions stand below the bubble, so a message that has some is the last in it. */
-const plain = m => m.kind === 'text' && m.big !== 1 && !isTx(m.tx);
-const joins = (p, m) => plain(p) && plain(m) && follows(p, m) && !chipsOf(p);
-function runHTML(run, prev) {
-  const m0 = run[0],
-    m = run[run.length - 1],
-    mine = m.by === me,
-    cont = follows(prev, m0),
-    ch = run.find(r => r.id === V.openRx),
-    chips = chipsOf(m),
-    open = ch ? openOf(ch) : '',
-    rd = run.map(readOf);
-  const line = (r, i) => {
-    const note = [r.ed ? '編集済み' : '', isPinned(r) ? 'ピン留め' : ''].filter(Boolean).join('・'),
-      seen = i < run.length - 1 && rd[i] !== rd[i + 1] ? rd[i] : '';
-    return `<span class="mln ${V.edit === r.id ? 'edg' : ''} ${V.at === r.id ? 'hitm' : ''} ${ch === r ? 'sel' : ''} ${meant(r) ? 'men' : ''}" data-m="${esc(r.id)}" title="${esc(fmt(r.at))}">${richText(r)}${note ? ` <small>${note}</small>` : ''}${seen ? ` <small>${seen}</small>` : ''}</span>`;
-  };
-  const body =
-    (m0.re && typeof m0.re === 'object' && idOk(m0.re.id) ? quote(m0) : '') +
-    `<span class="bub run ${eqOf(m.by).b}">${run.map(line).join('')}</span>`;
-  return `<div class="m ${mine ? 'mine' : ''} ${cont ? 'cont' : ''}" data-m="${esc(m.id)}">${mine || cont ? '' : `<div class="who">${nmH(m.by)}${bdTag(m.by)}${lvTag(m.by)}</div>`}<div class="mrow"><div class="mbody">${body}</div><div class="mside"><button class="add" data-act="rxOpen" data-id="${esc((ch || m).id)}" aria-label="返信・リアクションなど" title="返信・リアクションなど">${ch ? '×' : '⋯'}</button><div class="mt">${rd[run.length - 1]}<time title="${esc(fmt(m.at))}">${esc(fmt(m.at).split(' ').pop())}</time></div></div></div>${chips || open ? `<div class="rx">${chips}${open}</div>` : ''}</div>`;
 }
 const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
 /* messages with a line between days; a run of messages from one person is drawn together */
 const dayName = t => (sameDay(t, Date.now()) ? 'きょう' : sameDay(t, Date.now() - 864e5) ? 'きのう' : fmt(t).split(' ')[0]);
 /* one entry for each element of the list */
-const threadParts = a => {
-  const o = [];
-  for (let i = 0; i < a.length; i++) {
-    const m = a[i],
-      prev = a[i - 1],
-      run = [m];
-    if (!i || !sameDay(prev.at, m.at)) o.push(`<div class="day"><span>${esc(dayName(m.at))}</span></div>`);
-    while (run.length < 30 && a[i + 1] && joins(a[i], a[i + 1])) run.push(a[++i]);
-    o.push(run.length > 1 ? runHTML(run, prev) : msgHTML(m, prev));
-  }
-  return o;
-};
+const threadParts = a =>
+  a.flatMap((m, i) => [
+    ...(i && sameDay(a[i - 1].at, m.at) ? [] : [`<div class="day"><span>${esc(dayName(m.at))}</span></div>`]),
+    msgHTML(m, a[i - 1]),
+  ]);
 /* Redraws only the entries that changed. Rebuilding a long conversation for every reaction or read mark froze phones for a moment. */
 function patchList(l, parts) {
   const old = l.__p,
@@ -183,7 +143,7 @@ function renderChatList() {
   if (V.at) {
     if (V.stick) {
       V.stick = false;
-      [...l.querySelectorAll('.mln[data-m], .m')].find(e => e.dataset.m === V.at)?.scrollIntoView({ block: 'center' });
+      [...l.querySelectorAll('.m')].find(e => e.dataset.m === V.at)?.scrollIntoView({ block: 'center' });
     }
   } else if (bottom || V.stick) {
     l.scrollTop = l.scrollHeight;

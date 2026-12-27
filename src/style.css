@@ -4013,36 +4013,3 @@ aside .nm_lv45 {
   text-align: center;
   pointer-events: none;
 }
-
-/* several messages in one bubble */
-.bub.run {
-  display: inline-flex;
-  flex-direction: column;
-  max-width: 100%;
-}
-.run .mln {
-  display: block;
-  margin: 0 -8px;
-  padding: 1px 8px;
-  border-radius: 8px;
-  overflow-wrap: anywhere;
-}
-.run .mln.sel {
-  background: color-mix(in srgb, currentColor 18%, transparent);
-}
-.run .mln.edg {
-  outline: 3px solid var(--sun);
-}
-.run .mln.men {
-  box-shadow: inset 3px 0 0 var(--sun);
-}
-.run .mln.hitm {
-  animation: hitm 1.8s;
-}
-.run small {
-  font-size: 11px;
-  opacity: 0.8;
-}
-.run small .rd {
-  color: inherit;
-}
