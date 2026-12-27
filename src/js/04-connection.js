@@ -428,6 +428,7 @@ async function connect(s) {
     'vis',
     'bell',
     'md',
+    'chk',
   ])
     A[k] = room.makeAction(k);
   setupFiles(s);
@@ -436,6 +437,7 @@ async function connect(s) {
   A.icon.onMessage((d, c) => takeIcon(d, c.userId));
   A.sfx.onMessage((d, c) => onSfx(s, d, c.userId));
   A.rt.onMessage((d, c) => onRoute(s, d, c));
+  A.chk.onMessage((d, c) => onEven(s, d, c));
   A.md.onMessage((d, c) => onAlt(s, d, c));
   s.vis = new Map();
   A.vis.onMessage((d, c) => {

@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.27-5' APP_VER='2026.12.27-4' APP_VER='2026.12.27-3' APP_VER='2026.12.27-2' APP_VER='2026.12.26-5' APP_VER='2026.12.26-4' APP_VER='2026.12.26-3' APP_VER='2026.12.26-2' APP_VER='2026.12.26-1' APP_VER='2026.12.25-8' APP_VER='2026.12.25-7' APP_VER='2026.12.25-6' APP_VER='2026.12.25-5' APP_VER='2026.12.25-4' APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.27-6' APP_VER='2026.12.27-5' APP_VER='2026.12.27-4' APP_VER='2026.12.27-3' APP_VER='2026.12.27-2' APP_VER='2026.12.26-5' APP_VER='2026.12.26-4' APP_VER='2026.12.26-3' APP_VER='2026.12.26-2' APP_VER='2026.12.26-1' APP_VER='2026.12.25-8' APP_VER='2026.12.25-7' APP_VER='2026.12.25-6' APP_VER='2026.12.25-5' APP_VER='2026.12.25-4' APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -4608,7 +4608,8 @@ function getDM(uid, create) {
 function dmSend(uid, msg) {
   const s = routes(uid)[0];
   if (!s || P.block.includes(uid)) return false;
-  s.A.dm.send(msg, { target: peersOf(s, uid) }).catch(() => {});
+  // a message goes over every line we share: one of them may be dead without knowing it yet
+  for (const r of msg.t === 'put' ? routes(uid) : [s]) r.A.dm.send(msg, { target: peersOf(r, uid) }).catch(() => {});
   return true;
 }
 function dmSyncTo(s, uid, peerId) {
@@ -5115,6 +5116,7 @@ async function connect(s) {
     'vis',
     'bell',
     'md',
+    'chk',
   ])
     A[k] = room.makeAction(k);
   setupFiles(s);
@@ -5123,6 +5125,7 @@ async function connect(s) {
   A.icon.onMessage((d, c) => takeIcon(d, c.userId));
   A.sfx.onMessage((d, c) => onSfx(s, d, c.userId));
   A.rt.onMessage((d, c) => onRoute(s, d, c));
+  A.chk.onMessage((d, c) => onEven(s, d, c));
   A.md.onMessage((d, c) => onAlt(s, d, c));
   s.vis = new Map();
   A.vis.onMessage((d, c) => {
@@ -5585,7 +5588,7 @@ function stay(root, key, draw) {
   const at = root.__at,
     old = at ? partsOf(root) : {},
     l0 = at && root.querySelector('#msgs'),
-    up = l0 && l0.scrollHeight - l0.scrollTop - l0.clientHeight >= 90 ? l0.scrollTop : -1;
+    up = l0 && !atEnd(l0) ? l0.scrollTop : -1;
   draw();
   root.__at = key();
   if (!at || root.__at !== at) return;
@@ -5671,6 +5674,114 @@ setInterval(() => {
   if (away || !known || any) lone = n;
   else if (n - lone > 40e3 && n - LK.kick > 90e3) kick();
 }, 3000);
+
+/* ---------- do both sides hold the same messages? ----------
+   A message is sent once, without an answer. When a line breaks and comes back at that very moment it was simply gone, until the
+   friend opened the app anew. So connected devices keep telling each other, in a few letters, what their newest messages add up to.
+   Where that differs they compare lists and hand over what the other lacks. */
+const EVEN = { n: 100, beat: 15e3, wait: 1200 };
+const evSig = m => (m.deleted ? 'x' : (+m.ed || 0) + '.' + Object.values(m.react || {}).reduce((a, r) => a + (+r?.t || 0), 0));
+const evList = x => Object.fromEntries(newest(x, EVEN.n).map(m => [m.id, evSig(m)]));
+function evSum(x) {
+  const l = evList(x),
+    t = Object.keys(l)
+      .sort()
+      .map(k => k + l[k])
+      .join();
+  let a = 5381,
+    b = 52711;
+  for (let i = 0; i < t.length; i++) {
+    a = (a * 33) ^ t.charCodeAt(i);
+    b = (b * 31) ^ t.charCodeAt(i);
+  }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+}
+/* what is shared with that person over this line: s the hangout, d the two of us */
+const evCtx = (s, u, k) =>
+  k === 's'
+    ? s.pair || isBan(s, u)
+      ? null
+      : s
+    : k === 'd' && !P.block.includes(u) && routes(u)[0] === s
+      ? DM.get(u) || null
+      : null;
+const evPeers = s => Object.entries(s.room?.getPeers?.() || {}).filter(([, i]) => i.userId && i.userId !== me);
+function evenTell() {
+  if (!me) return;
+  const sums = new Map(),
+    sum = x => {
+      if (!sums.has(x)) sums.set(x, evSum(x));
+      return sums.get(x);
+    };
+  for (const s of links()) {
+    if (!s.A.chk) continue;
+    const now = (s.evT = s.evT || new Map()),
+      ps = evPeers(s);
+    for (const p of now.keys()) if (!ps.some(e => e[0] === p)) now.delete(p);
+    for (const [p, i] of ps) {
+      const d = {};
+      for (const k of ['s', 'd']) {
+        const x = evCtx(s, i.userId, k);
+        if (x) d[k] = sum(x);
+      }
+      const t = JSON.stringify(d),
+        o = now.get(p);
+      if (t === '{}' || (o && o.t === t && Date.now() - o.at < EVEN.beat)) continue;
+      now.set(p, { ...o, t, at: Date.now() });
+      s.A.chk.send(d, { target: p }).catch(() => {});
+    }
+  }
+}
+setInterval(evenTell, 2000);
+function onEven(s, d, c) {
+  const u = c.userId,
+    p = c.peerId;
+  if (!d || typeof d !== 'object' || !me || u === me) return;
+  if (d.l && typeof d.l === 'object') return evGive(s, u, p, d.k, d.l);
+  s.evH = s.evH || new Map();
+  for (const k of ['s', 'd']) {
+    if (typeof d[k] !== 'string' || d[k].length > 20) continue;
+    const key = p + k,
+      o = s.evH.get(key) || { n: 0, last: '' };
+    if (s.evH.size > 400) s.evH.clear();
+    s.evH.set(key, o);
+    o.h = d[k];
+    clearTimeout(o.w);
+    // something may just be on its way
+    o.w = setTimeout(() => {
+      const x = evCtx(s, u, k);
+      if (!x) return;
+      const mine = evSum(x);
+      if (mine === o.h) {
+        o.n = 0;
+        return;
+      }
+      const pair = mine + o.h;
+      if (o.last !== pair) o.n = 0;
+      o.last = pair;
+      if (++o.n > 2) return; // some differences stay, such as what one side has thrown away
+      s.A.chk.send({ k, l: evList(x) }, { target: p }).catch(() => {});
+    }, EVEN.wait);
+  }
+}
+function evGive(s, u, p, k, l) {
+  const x = evCtx(s, u, k);
+  if (!x) return;
+  const give = newest(x, EVEN.n)
+    .filter(m => l[m.id] !== evSig(m) && l[m.id] !== 'x')
+    .slice(0, 60);
+  if (!give.length) return;
+  const all = a => Object.fromEntries(a.map(m => [m.id, m]));
+  if (k === 'd') return void s.A.dm.send({ t: 'sync', msgs: all(give) }, { target: p }).catch(() => {});
+  // our own go the usual way, so that a late one still makes itself known
+  const own = give
+      .filter(m => m.by === me)
+      .slice(0, 10)
+      .reverse(),
+    rest = give.filter(m => !own.includes(m));
+  for (const item of own) s.A.put.send({ col: 'msgs', item }, { target: p }).catch(() => {});
+  if (rest.length) s.A.sync.send({ msgs: all(rest) }, { target: p }).catch(() => {});
+}
 
 /* ---------- letter box: messages for people who are not here ----------
    When someone is away, the latest messages are left sealed in the same storage as the backups. The key comes from the
@@ -8723,10 +8834,42 @@ function nextPlan() {
     .filter(p => typeof p.ts === 'number' && p.ts > Date.now() - 3600e3)
     .sort((a, b) => a.ts - b.ts)[0];
 }
+/* Whoever is at the newest message stays there, also when a picture finishes loading or the window changes size and pushes it down.
+   Only scrolling ends that. */
+const endGap = l => l.scrollHeight - l.scrollTop - l.clientHeight;
+const atEnd = l => l.__end ?? endGap(l) < 90;
+const toEnd = l => {
+  if (l?.__end && !V.at && endGap(l) > 0) l.scrollTop = l.scrollHeight;
+};
+const endWatch = new ResizeObserver(a => a.forEach(e => toEnd(e.target)));
+for (const t of ['load', 'loadedmetadata']) document.addEventListener(t, e => toEnd(e.target?.closest?.('#msgs')), true);
+document.addEventListener(
+  'scroll',
+  e => {
+    const l = e.target;
+    if (l.id !== 'msgs') return;
+    l.__end = endGap(l) < 90;
+    if (l.__end && l.__new) {
+      l.__new = false;
+      newBelow(l);
+    }
+  },
+  { capture: true, passive: true },
+);
+function newBelow(l) {
+  const e = $('#latest');
+  if (!e) return;
+  e.hidden = !l.__past && !l.__new;
+  e.textContent = l.__new ? '新しいメッセージ ↓' : '最新のメッセージへ';
+}
 function renderChatList() {
   const l = $('#msgs');
   if (!l) return;
-  const bottom = l.scrollHeight - l.scrollTop - l.clientHeight < 90;
+  const bottom = atEnd(l);
+  if (!l.__ro) {
+    l.__ro = true;
+    endWatch.observe(l);
+  }
   const all = live('msgs')
     .filter(m => m.ch === V.ch && typeof m.at === 'number')
     .sort(byOrd);
@@ -8737,8 +8880,11 @@ function renderChatList() {
   l.__from = at < 0 && a[0]?.id;
   l.__more = at < 0 && all.length > a.length;
   renderPins();
-  const lt = $('#latest');
-  if (lt) lt.hidden = at < 0;
+  const nw = all[all.length - 1];
+  if (nw && l.__nw && nw.id !== l.__nw && nw.by !== me && !bottom && !V.stick) l.__new = true;
+  l.__nw = nw?.id;
+  l.__past = at >= 0;
+  newBelow(l);
   const cn = esc(chans().find(c => c.id === V.ch)?.name);
   patchList(
     l,
@@ -8756,6 +8902,7 @@ function renderChatList() {
   } else if (bottom || V.stick) {
     l.scrollTop = l.scrollHeight;
     V.stick = false;
+    l.__end = true;
   }
   const last = a.length ? ord(a[a.length - 1]) : 0;
   if (last > (D.lastRead[V.ch] || 0) && !document.hidden && document.hasFocus()) {
@@ -17791,7 +17938,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.27-5';
+const APP_VER = '2026.12.27-6';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {

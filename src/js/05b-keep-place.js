@@ -21,7 +21,7 @@ function stay(root, key, draw) {
   const at = root.__at,
     old = at ? partsOf(root) : {},
     l0 = at && root.querySelector('#msgs'),
-    up = l0 && l0.scrollHeight - l0.scrollTop - l0.clientHeight >= 90 ? l0.scrollTop : -1;
+    up = l0 && !atEnd(l0) ? l0.scrollTop : -1;
   draw();
   root.__at = key();
   if (!at || root.__at !== at) return;

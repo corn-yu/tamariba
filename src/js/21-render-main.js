@@ -129,10 +129,42 @@ function nextPlan() {
     .filter(p => typeof p.ts === 'number' && p.ts > Date.now() - 3600e3)
     .sort((a, b) => a.ts - b.ts)[0];
 }
+/* Whoever is at the newest message stays there, also when a picture finishes loading or the window changes size and pushes it down.
+   Only scrolling ends that. */
+const endGap = l => l.scrollHeight - l.scrollTop - l.clientHeight;
+const atEnd = l => l.__end ?? endGap(l) < 90;
+const toEnd = l => {
+  if (l?.__end && !V.at && endGap(l) > 0) l.scrollTop = l.scrollHeight;
+};
+const endWatch = new ResizeObserver(a => a.forEach(e => toEnd(e.target)));
+for (const t of ['load', 'loadedmetadata']) document.addEventListener(t, e => toEnd(e.target?.closest?.('#msgs')), true);
+document.addEventListener(
+  'scroll',
+  e => {
+    const l = e.target;
+    if (l.id !== 'msgs') return;
+    l.__end = endGap(l) < 90;
+    if (l.__end && l.__new) {
+      l.__new = false;
+      newBelow(l);
+    }
+  },
+  { capture: true, passive: true },
+);
+function newBelow(l) {
+  const e = $('#latest');
+  if (!e) return;
+  e.hidden = !l.__past && !l.__new;
+  e.textContent = l.__new ? '新しいメッセージ ↓' : '最新のメッセージへ';
+}
 function renderChatList() {
   const l = $('#msgs');
   if (!l) return;
-  const bottom = l.scrollHeight - l.scrollTop - l.clientHeight < 90;
+  const bottom = atEnd(l);
+  if (!l.__ro) {
+    l.__ro = true;
+    endWatch.observe(l);
+  }
   const all = live('msgs')
     .filter(m => m.ch === V.ch && typeof m.at === 'number')
     .sort(byOrd);
@@ -143,8 +175,11 @@ function renderChatList() {
   l.__from = at < 0 && a[0]?.id;
   l.__more = at < 0 && all.length > a.length;
   renderPins();
-  const lt = $('#latest');
-  if (lt) lt.hidden = at < 0;
+  const nw = all[all.length - 1];
+  if (nw && l.__nw && nw.id !== l.__nw && nw.by !== me && !bottom && !V.stick) l.__new = true;
+  l.__nw = nw?.id;
+  l.__past = at >= 0;
+  newBelow(l);
   const cn = esc(chans().find(c => c.id === V.ch)?.name);
   patchList(
     l,
@@ -162,6 +197,7 @@ function renderChatList() {
   } else if (bottom || V.stick) {
     l.scrollTop = l.scrollHeight;
     V.stick = false;
+    l.__end = true;
   }
   const last = a.length ? ord(a[a.length - 1]) : 0;
   if (last > (D.lastRead[V.ch] || 0) && !document.hidden && document.hasFocus()) {

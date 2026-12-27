@@ -29,7 +29,8 @@ function getDM(uid, create) {
 function dmSend(uid, msg) {
   const s = routes(uid)[0];
   if (!s || P.block.includes(uid)) return false;
-  s.A.dm.send(msg, { target: peersOf(s, uid) }).catch(() => {});
+  // a message goes over every line we share: one of them may be dead without knowing it yet
+  for (const r of msg.t === 'put' ? routes(uid) : [s]) r.A.dm.send(msg, { target: peersOf(r, uid) }).catch(() => {});
   return true;
 }
 function dmSyncTo(s, uid, peerId) {
