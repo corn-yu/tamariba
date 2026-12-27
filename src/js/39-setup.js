@@ -198,6 +198,7 @@ renderMain = sturdy(renderMain, 'main', () => {
 renderSide = sturdy(renderSide, 'side');
 renderRail = sturdy(renderRail, 'rail');
 msgHTML = sturdy(msgHTML, 'msg', () => '');
+runHTML = sturdy(runHTML, 'run', () => '');
 renderChatList = sturdy(renderChatList, 'chat');
 onlyOne().then(ok => (ok ? boot() : cover()));
 const flushAll = () => {
