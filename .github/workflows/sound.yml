@@ -1,0 +1,40 @@
+# パソコンの音を流すとき、自分のアプリの音（友達の声）が混ざらないかを本物の Windows で確かめる
+name: sound
+on:
+  push:
+    paths: ['desktop/sound-test/**', '.github/workflows/sound.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: LABSN/sound-ci-helpers@v1 # a pretended sound card; this job holds no rights to the repository
+      - run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Get-CimInstance Win32_SoundDevice | Select-Object Name, Status | ConvertTo-Json | Set-Content -Encoding utf8 out\cards.json
+          cd desktop; npm ci; node node_modules/electron/install.js
+          $env:OUT = (Resolve-Path ..\out).Path
+          $p = Start-Process -PassThru node_modules\electron\dist\electron.exe -ArgumentList 'sound-test/main.js' -RedirectStandardError ..\out\err.txt
+          $null = $p.WaitForExit(90000)
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: sound, path: out, retention-days: 3 }
+  tell:
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: sound, path: out }
+      - run: |
+          cd out; echo "${{ github.sha }}" > sha.txt; git init -q -b ci-sound; git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Sound test"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-sound
