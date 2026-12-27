@@ -17,7 +17,7 @@ if (SMOKE) app.setPath('userData', path.join(SMOKE, 'user'));
 app.commandLine.appendSwitch('disable-features', 'IntensiveWakeUpThrottling');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
-if (SMOKE) app.commandLine.appendSwitch('use-fake-device-for-media-stream');
+if (SMOKE && !process.env.REAL_SOUND) app.commandLine.appendSwitch('use-fake-device-for-media-stream');
 
 let win = null,
   tray = null,

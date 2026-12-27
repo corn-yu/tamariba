@@ -74,18 +74,18 @@ exports.all = async ({ app, win, dir, timer, front, state }) => {
     await zz(500);
     return [a, await js(mic)];
   });
-  // パソコンの音：ほかのソフトの 1000Hz は送られて、このアプリが鳴らす 440Hz（友達の声のかわり）は送られない。音の出る機械がないところでは null
+  // パソコンの音：ほかのソフトの 1000Hz は送られて、このアプリが鳴らす 440Hz（友達の声のかわり）は送られない。ふつうの自動テストは、にせのマイクを使うので無音になる。本物の音は sound.yml（REAL_SOUND）で見る
   await step('sound', async () => {
     await js(`(()=>{const P=AudioContext.prototype,o=P.createMediaStreamDestination;P.createMediaStreamDestination=function(){const d=o.call(this);window.__out=d.stream;return d};
       const c=window.__own=new AudioContext(),s=c.createOscillator(),g=c.createGain();s.frequency.value=440;g.gain.value=.3;s.connect(g).connect(c.destination);s.start();
-      document.querySelector('.callbar [data-act=mic]').click();document.querySelector('.callbar [data-act=callMore]').click();document.querySelector('.cmore [data-act=pcsnd]').click()})()`);
+      const m=document.querySelector('.callbar [data-act=mic]');if(m.textContent==='マイクON')m.click();document.querySelector('.callbar [data-act=callMore]').click();document.querySelector('.cmore [data-act=pcsnd]').click()})()`);
     const on = await until("!!document.querySelector('#sndVol')");
     const r = on
       ? await js(`(async()=>{const c=new AudioContext(),a=c.createAnalyser();a.fftSize=8192;c.createMediaStreamSource(__out).connect(a);await new Promise(r=>setTimeout(r,2500));
-      const f=new Float32Array(a.frequencyBinCount);a.getFloatFrequencyData(f);const at=h=>{const i=Math.round(h*8192/c.sampleRate);return Math.round(Math.max(...f.slice(i-2,i+3)))};return {own440:at(440),other1000:at(1000)}})()`)
+      const f=new Float32Array(a.frequencyBinCount);a.getFloatFrequencyData(f);const at=h=>{const i=Math.round(h*8192/c.sampleRate);return Math.round(Math.max(...f.slice(i-2,i+3)))};return {own440:at(440),other1000:at(1000),mic:document.querySelector('.callbar [data-act=mic]').textContent}})()`)
       : null;
     await shot(win, 'sound');
-    await js(`__own.close();document.querySelector('.callbar [data-act=mic]').click();document.querySelector('.cmore [data-act=pcsnd]')?.click();document.querySelector('.callbar [data-act=callMore]').click()`);
+    await js(`__own.close();document.querySelector('.cmore [data-act=pcsnd]')?.click();document.querySelector('.callbar [data-act=callMore]').click()`);
     return r;
   });
   await step('mini', async () => {
