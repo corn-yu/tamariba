@@ -1,19 +1,18 @@
 // たまり場の声の中継。通話している人どうしの声を、近くの Cloudflare で受け渡しするだけ。
-// 声は機種の中で暗号化されていて、鍵はここには届かない。だから中身は聞けない。何も保存しない。
+// 写真やファイルも同じように通す。どれも機種の中で暗号化されていて、鍵はここには届かない。だから中身は見聞きできない。何も保存しない。
 import { DurableObject } from 'cloudflare:workers';
 
 const ORIGIN = 'https://corn-yu.github.io';
-const MOST = 12, // people in one call
-  BYTES = 1400,
-  RATE = 70; // packets a second from one person; a voice needs 25
+// how many may be in one room, how big one message may be, and how many a second from one person (a voice needs 25)
+const KIND = { v: [12, 1400, 70], f: [2, 61000, 600] };
 
 export default {
   async fetch(q, env) {
-    const m = new URL(q.url).pathname.match(/^\/v\/([0-9a-f]{40})$/);
+    const m = new URL(q.url).pathname.match(/^\/([vf])\/([0-9a-f]{40})$/);
     if (!m) return new Response('tamariba voice', { status: q.method === 'GET' ? 200 : 405 });
     if (q.headers.get('Upgrade') !== 'websocket') return new Response(null, { status: 426 });
     if (q.headers.get('Origin') !== (env.ORIGIN || ORIGIN)) return new Response(null, { status: 403 });
-    return env.CALL.get(env.CALL.idFromName(m[1])).fetch(q);
+    return env.CALL.get(env.CALL.idFromName(m[1] === 'v' ? m[2] : 'f' + m[2])).fetch(q);
   },
 };
 
@@ -24,19 +23,23 @@ export class Call extends DurableObject {
     // how far away we are is measured with this; it costs nothing and wakes nobody
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p', 'q'));
   }
-  async fetch() {
-    if (this.ctx.getWebSockets().length >= MOST) return new Response(null, { status: 503 });
+  async fetch(q) {
+    const k = new URL(q.url).pathname[1];
+    if (this.ctx.getWebSockets().length >= KIND[k][0]) return new Response(null, { status: 503 });
     const [mine, theirs] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(theirs);
+    theirs.serializeAttachment(k);
     return new Response(null, { status: 101, webSocket: mine });
   }
   webSocketMessage(ws, m) {
-    if (typeof m === 'string' || m.byteLength > BYTES) return ws.close(1008);
+    const [, bytes, rate] = KIND[ws.deserializeAttachment()] || KIND.v;
+    if (typeof m === 'string' || m.byteLength > bytes) return ws.close(1008);
     const now = Date.now(),
       c = this.n.get(ws) || { t: now, n: 0 };
-    if (now - c.t > 1000) (c.t = now), (c.n = 0);
+    if (now - c.t > 1000) ((c.t = now), (c.n = 0));
     this.n.set(ws, c);
-    if (++c.n > RATE) return;
+    // a voice may lose a packet, a file may not
+    if (++c.n > rate) return void (bytes > 9000 && ws.close(1008));
     for (const o of this.ctx.getWebSockets())
       if (o !== ws)
         try {
@@ -45,6 +48,8 @@ export class Call extends DurableObject {
   }
   webSocketClose(ws) {
     this.n.delete(ws);
+    // a file needs both: do not leave the other one waiting
+    if (ws.deserializeAttachment() === 'f') for (const o of this.ctx.getWebSockets()) if (o !== ws) o.close(1000);
     try {
       ws.close();
     } catch {}

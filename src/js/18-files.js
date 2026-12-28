@@ -84,9 +84,7 @@ function askFile(m, auto) {
   }
   if (auto && F.asked.has(m.fid)) return;
   F.asked.add(m.fid);
-  F.prog[m.fid] = F.prog[m.fid] || 0;
-  if (x.dm) rs[0].A.freq.send({ fid: m.fid }, { target: peersOf(rs[0], x.uid) }).catch(() => {});
-  else x.A.freq?.send({ fid: m.fid }).catch(() => {});
+  fetchFile(x, m);
   if (!auto) renderChatList();
 }
 const hasFid = (x, fid) => !!x && Object.values(x.D.msgs).some(m => m && !m.deleted && m.fid === fid);
@@ -100,6 +98,8 @@ function setupFiles(s) {
     if (metadata?.part !== undefined) return partProg(metadata, pct);
     const f = metadata && metadata.fid;
     if (fidOk(f) && !F.urls[f]) {
+      const w = PULL.get(f);
+      if (w) w.at = Date.now();
       const old = F.prog[f];
       F.prog[f] = Math.round(pct * 100);
       if (old !== F.prog[f]) updProg(f);
@@ -116,6 +116,7 @@ function setupFiles(s) {
   });
   A.freq.onMessage((d, c) => {
     if (d?.ord) return giveWare(s, d, c);
+    if (d?.offer) return offered(s, d.offer, c);
     if (!d || !fidOk(d.fid)) return;
     /* a DM file goes only to the person in that DM */ if (
       !hasFid(s, d.fid) &&
@@ -125,7 +126,9 @@ function setupFiles(s) {
     idb
       .get(d.fid)
       .then(b => {
-        if (b) A.file.send(b, { target: c.peerId, metadata: { fid: d.fid, type: b.type || '' } }).catch(() => {});
+        if (!b) return;
+        if (d.near && typeof d.near === 'object') lendNear(b, d).catch(() => {});
+        else lendFar(s, b, c.peerId, d.fid);
       })
       .catch(() => {});
   });
@@ -173,31 +176,41 @@ async function sendFiles(list, o = {}) {
       x,
     );
     if (o.voice && x.dm && !routes(x.uid).length) voicePut(x, fid, file);
-    const via = x.dm ? routes(x.uid)[0] : x.online.size ? x : null;
-    if (via) {
+    const to = holders(x, { by: '' });
+    if (to.length) {
       F.prog[fid] = 0;
-      via.A.file
-        .send(file, {
-          ...(x.dm ? { target: peersOf(via, x.uid) } : {}),
-          metadata: { fid, type: str(file.type, 80) },
-          onProgress: p => {
-            const v = Math.round(p * 100);
-            if (v !== F.prog[fid]) {
-              F.prog[fid] = v;
-              updProg(fid);
-              if (v >= 100) {
-                delete F.prog[fid];
-                renderChatList();
-              }
-            }
-          },
-        })
-        .catch(() => {
-          delete F.prog[fid];
-          renderChatList();
-        });
+      for (const [s, p] of to)
+        if (s.nf?.has(p)) s.A.freq.send({ offer: fid }, { target: p }).catch(() => {});
+        else lendSlow(s, p, file, fid);
+      // nobody fetched it: they have it already, or will ask later
+      setTimeout(() => F.prog[fid] === 0 && lendProg(fid, 1), 25e3);
     }
   }
+}
+function lendSlow(s, p, file, fid) {
+  LEND.set(p + fid, Date.now());
+  s.A.file
+    .send(file, {
+      target: p,
+      metadata: { fid, type: str(file.type, 80) },
+      onProgress: v => {
+        LEND.set(p + fid, Date.now());
+        lendProg(fid, v);
+      },
+    })
+    .catch(() => lendProg(fid, 1))
+    .finally(() => LEND.delete(p + fid));
+}
+/* somebody has just posted it: fetch it now, whether its chat is open or not */
+function offered(s, fid, c, n = 0) {
+  if (!fidOk(fid) || F.urls[fid] || PULL.has(fid) || P.block.includes(c.userId)) return;
+  const dm = DM.get(c.userId),
+    x = [dm, s.pair ? null : s].find(x => x && hasFid(x, fid)),
+    m = x && Object.values(x.D.msgs).find(m => m && m.fid === fid && !m.deleted);
+  if (!m) return void (n < 4 && setTimeout(() => offered(s, fid, c, n + 1), 700));
+  if (LITE && !+m.voice) return;
+  F.asked.add(fid);
+  fetchFile(x, m);
 }
 function fileHTML(m) {
   if (!fidOk(m.fid)) return '<span class="bub">（壊れたファイル）</span>';

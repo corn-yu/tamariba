@@ -51,7 +51,7 @@ const csp = [
   'font-src https://fonts.gstatic.com',
   "img-src 'self' data: blob:",
   "media-src 'self' data: blob: mediastream:",
-  `connect-src 'self' ${app.match(/PUSH_URL = '([^']+)'/)[1]} http://127.0.0.1:47821 ${relays.join(' ')}`,
+  `connect-src 'self' ${app.match(/PUSH_URL = '([^']+)'/)[1]} http://127.0.0.1:47821 ${app.match(/VOICE_URL = '(wss:\/\/[^/']+)/)[1]} ${relays.join(' ')}`,
   "worker-src 'self'",
   "manifest-src 'self'",
   "base-uri 'none'",

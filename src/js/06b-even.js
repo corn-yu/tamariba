@@ -47,6 +47,7 @@ function evenTell() {
         const x = evCtx(s, i.userId, k);
         if (x) d[k] = sum(x);
       }
+      if (d.s || d.d) d.f = 1; // files can come over the near relay
       const t = JSON.stringify(d),
         o = now.get(p);
       if (t === '{}' || (o && o.t === t && Date.now() - o.at < EVEN.beat)) continue;
@@ -60,6 +61,7 @@ function onEven(s, d, c) {
   const u = c.userId,
     p = c.peerId;
   if (!d || typeof d !== 'object' || !me || u === me) return;
+  if (d.f) (s.nf = s.nf || new Set()).add(p);
   if (d.l && typeof d.l === 'object') return evGive(s, u, p, d.k, d.l);
   s.evH = s.evH || new Map();
   for (const k of ['s', 'd']) {
