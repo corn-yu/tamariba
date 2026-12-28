@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.28-1' APP_VER='2026.12.27-6' APP_VER='2026.12.27-5' APP_VER='2026.12.27-4' APP_VER='2026.12.27-3' APP_VER='2026.12.27-2' APP_VER='2026.12.26-5' APP_VER='2026.12.26-4' APP_VER='2026.12.26-3' APP_VER='2026.12.26-2' APP_VER='2026.12.26-1' APP_VER='2026.12.25-8' APP_VER='2026.12.25-7' APP_VER='2026.12.25-6' APP_VER='2026.12.25-5' APP_VER='2026.12.25-4' APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
+<!-- APP_VER='2026.12.28-2' APP_VER='2026.12.28-1' APP_VER='2026.12.27-6' APP_VER='2026.12.27-5' APP_VER='2026.12.27-4' APP_VER='2026.12.27-3' APP_VER='2026.12.27-2' APP_VER='2026.12.26-5' APP_VER='2026.12.26-4' APP_VER='2026.12.26-3' APP_VER='2026.12.26-2' APP_VER='2026.12.26-1' APP_VER='2026.12.25-8' APP_VER='2026.12.25-7' APP_VER='2026.12.25-6' APP_VER='2026.12.25-5' APP_VER='2026.12.25-4' APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -8714,6 +8714,8 @@ const follows = (p, m) =>
   !!m &&
   p.kind !== 'system' &&
   m.kind !== 'system' &&
+  p.kind !== 'stamp' && // a stamp always stands on its own
+  m.kind !== 'stamp' &&
   p.by === m.by &&
   !m.re &&
   m.at - p.at < 5 * 60e3 &&
@@ -17938,7 +17940,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.28-1';
+const APP_VER = '2026.12.28-2';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {

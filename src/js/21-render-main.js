@@ -9,6 +9,8 @@ const follows = (p, m) =>
   !!m &&
   p.kind !== 'system' &&
   m.kind !== 'system' &&
+  p.kind !== 'stamp' && // a stamp always stands on its own
+  m.kind !== 'stamp' &&
   p.by === m.by &&
   !m.re &&
   m.at - p.at < 5 * 60e3 &&
