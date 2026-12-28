@@ -151,6 +151,15 @@ async function altWatch() {
       w.n = n;
       const wait = C.altNow ? 2500 : 4500;
       if (Date.now() - w.at < wait) continue;
+      // neither way brings anything: drop the whole connection, it is made anew within seconds
+      if (Date.now() - w.at > 25e3 && (w.cut || 0) < 3) {
+        w.cut = (w.cut || 0) + 1;
+        w.at = Date.now();
+        w.n = 0;
+        altEnd(p);
+        s.room.getPeers()[p]?.connection?.close();
+        continue;
+      }
       if (ALT.get(p)?.ok && Date.now() - ALT.get(p).at > 12e3) altEnd(p);
       altStart(s, p);
     }

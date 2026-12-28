@@ -84,12 +84,14 @@ function tuneVideo() {
   for (const p of callPeers()) {
     const low = LITE || s.lt?.has(p),
       r = low ? (C.screen ? 700e3 : 180e3) : 0;
-    for (const q of ps[p]?.connection?.getSenders?.() || []) {
+    for (const q of [...(ps[p]?.connection?.getSenders?.() || []), ...(ALT.get(p)?.pc.getSenders() || [])]) {
       if (q.track?.kind !== 'video') continue;
       try {
         const o = q.getParameters(),
           e = o.encodings?.[0];
-        if (!e || (e.maxBitrate || 0) === r) continue;
+        const on = !npSees(p); // seen over the near line: this one rests
+        if (!e || ((e.maxBitrate || 0) === r && (e.active !== false) === on)) continue;
+        e.active = on;
         if (r) {
           e.maxBitrate = r;
           e.maxFramerate = 15;

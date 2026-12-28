@@ -70,7 +70,9 @@ function nvTell(force) {
     k = [good, ...to].join();
   if (!to.length || (k === v.told && !force)) return;
   v.told = k;
-  s.A.nv.send(good ? { t: b64(v.tag), k: b64(v.key), vc: C.vc } : { x: 1 }, { target: to }).catch(() => {});
+  s.A.nv
+    .send(good ? { t: b64(v.tag), k: b64(v.key), vc: C.vc, ...(npCan() ? { p: 1 } : {}) } : { x: 1 }, { target: to })
+    .catch(() => {});
 }
 function onNv(s, d, c) {
   const p = c.peerId;
@@ -95,7 +97,7 @@ function onNv(s, d, c) {
       ch = new MessageChannel();
     n.connect(o);
     n.port.postMessage(ch.port1, [ch.port1]);
-    const q = { k: d.k, n, st: o.stream, on: false, gaps: [], bad: 0 };
+    const q = { k: d.k, tag, key, pic: d.p === 1, n, st: o.stream, on: false, gaps: [], bad: 0 };
     v.ps.set(p, q);
     // breaks again and again: back to the usual way for a while
     n.port.onmessage = () => {
@@ -118,6 +120,7 @@ function nvDrop(p) {
   o.n.port.postMessage('end');
   o.n.disconnect();
   NV.w.postMessage({ t: 'gone', p });
+  npDrop(p);
   if (o.on) callChanged();
 }
 function nvStop(v = NV) {
@@ -164,6 +167,6 @@ setInterval(() => {
 const nvText = () =>
   !C.local || !callPeers().length
     ? ''
-    : callPeers().some(nvOf)
-      ? `声の通り道：近い中継（行き来 ${(Math.max(10, NV.far) / 1000).toFixed(2)}秒）`
-      : '声の通り道：いつもの中継';
+    : (callPeers().some(nvOf)
+        ? `声の通り道：近い中継（行き来 ${(Math.max(10, NV.far) / 1000).toFixed(2)}秒）`
+        : '声の通り道：いつもの中継') + (callPeers().some(npOn) ? '　映像：近い中継' : '');

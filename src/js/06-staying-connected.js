@@ -76,9 +76,29 @@ async function lookOut() {
 }
 setInterval(() => {
   const any = links().some(s => s.online.size);
-  if (had && !any) lookOut();
+  if (had && !any) {
+    lookOut();
+    goneAt = Date.now();
+  } else if (any) goneAt = 0;
   had = any;
+  /* Still nobody after three minutes: do once what helps when everything else is stuck, start anew. Only while nobody is using it. */
+  if (
+    !goneAt ||
+    Date.now() - goneAt < 180e3 ||
+    Date.now() - touched < 60e3 ||
+    C.local ||
+    C.joining ||
+    location.protocol === 'file:'
+  )
+    return;
+  if ([...document.querySelectorAll('audio,video')].some(e => !e.paused)) return;
+  goneAt = 0;
+  netAlive().then(ok => ok && !C.local && reloadApp());
 }, 1000);
+let goneAt = 0,
+  touched = Date.now();
+for (const e of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'pointermove'])
+  document.addEventListener(e, () => (touched = Date.now()), { capture: true, passive: true });
 let lkT = Date.now(),
   lone = 0;
 setInterval(() => {

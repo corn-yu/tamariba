@@ -1,6 +1,6 @@
 /* ---------- call ---------- */
 function callList() {
-  return [['me', C.local], ...callPeers().map(p => [p, C.remotes[p] || null])];
+  return [['me', C.local], ...callPeers().map(p => [p, remS(p)])];
 }
 const parts = new WeakMap();
 function part(st, k) {
@@ -236,7 +236,7 @@ const needB = k => {
 function syncBoost() {
   const on = C.local && tone && tone.state === 'running';
   for (const k in bst)
-    if (!on || bst[k].ctx !== tone || bst[k].st !== hearS(k, C.remotes[k]) || !needB(k)) {
+    if (!on || bst[k].ctx !== tone || bst[k].st !== hearS(k, remS(k)) || !needB(k)) {
       try {
         bst[k].src.disconnect();
         bst[k].g.disconnect();

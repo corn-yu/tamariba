@@ -75,6 +75,15 @@ async function picWatch() {
       const now = Date.now();
       let w = PIC[p];
       if (!w || w.pc !== pc || w.c !== camOf(p)) w = PIC[p] = { n: 0, f: 0, at: now, dark: w?.dark || false, pc, c: camOf(p) };
+      if (npOn(p)) {
+        // it comes over the near line, which looks after itself
+        w.near = true;
+        w.at = now;
+        f = Math.max(1, f);
+      } else if (w.near) {
+        w.near = false;
+        w.at = now; // the usual one needs a moment to come back
+      }
       if (n !== w.n) w.at = now;
       if (f !== w.f) w.fat = now;
       w.n = n;
