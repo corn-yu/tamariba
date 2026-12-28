@@ -54,6 +54,8 @@ exports.all = async ({ app, win, dir, timer, front, state }) => {
     return f;
   });
   await step('timer', () => js("tbPC.timer('/play')"));
+  await step('timerOff', () => js("(async()=>{const a=await tbPC.set('timer',false),n=await tbPC.timer('/play'),b=await tbPC.set('timer',true),p=await tbPC.timer('/play');return a.timer===false&&n===null&&b.timer&&!!p})()"));
+  await step('csp', () => js("new Promise(r=>{const s=document.createElement('script');s.textContent='window.__evil=1';document.body.append(s);setTimeout(()=>r(!window.__evil&&!!document.querySelector('meta[http-equiv]')),200)})"));
   await step('timerOther', () => js("tbPC.timer('/x').then(x=>x===null)"));
   await step('server', async () => (await fetch('http://127.0.0.1:47821/play', { headers: { Origin: 'https://corn-yu.github.io' } })).status);
   await step('call', async () => {

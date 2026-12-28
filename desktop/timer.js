@@ -188,6 +188,11 @@ class Timer {
     clearInterval(this.loop);
     if (this.dirty) this.save();
     this.server?.close();
+    // もう一度はじめられるように
+    this.server = this.now = null;
+    this.last = undefined;
+    this.recent = [];
+    this.tried = 0;
   }
 }
 

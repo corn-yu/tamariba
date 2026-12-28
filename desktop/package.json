@@ -1,7 +1,7 @@
 {
   "name": "tamariba",
   "productName": "たまり場",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "ゲーム仲間とチャット・約束・通話",
   "author": "corn-yu",
   "homepage": "https://corn-yu.github.io/tamariba/",
@@ -61,6 +61,13 @@
       "provider": "github",
       "owner": "corn-yu",
       "repo": "tamariba"
+    },
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
     }
   }
 }

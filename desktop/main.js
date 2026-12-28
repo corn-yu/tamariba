@@ -29,13 +29,15 @@ let win = null,
 /* ---------- 設定 ---------- */
 const setFile = () => path.join(app.getPath('userData'), 'settings.json');
 const KEYS = ['', 'F6', 'F8', 'F9', 'F10', 'Control+Shift+M', 'Alt+M', 'Pause'];
-const set = { key: 'Control+Shift+M', tray: true, told: false, box: null };
+// timer：前に出ているソフトの名前を見るので、はじめての人は自分でONにするまで動かさない。前から使っている人は、これまでどおり
+const set = { key: 'Control+Shift+M', tray: true, told: false, box: null, timer: !!SMOKE };
 function loadSet() {
   try {
     const o = JSON.parse(fs.readFileSync(setFile(), 'utf8'));
     if (KEYS.includes(o.key)) set.key = o.key;
     if (typeof o.tray === 'boolean') set.tray = o.tray;
     set.told = !!o.told;
+    set.timer = o.timer !== false;
     if (o.box && [o.box.width, o.box.height].every(n => n > 300 && n < 9000)) set.box = o.box;
   } catch {}
 }
@@ -49,6 +51,7 @@ const state = () => ({
   key: set.key,
   keyOk,
   tray: set.tray,
+  timer: set.timer,
   auto: app.getLoginItemSettings(loginArgs).openAtLogin,
   ver: app.getVersion(),
 });
@@ -329,11 +332,18 @@ const handle = (k, f) =>
     return f(...a);
   });
 handle('get', state);
+function timerOn(v) {
+  if (v === set.timer) return;
+  set.timer = v;
+  if (v) timer.start();
+  else timer.stop();
+}
 handle('set', (k, v) => {
   if (k === 'key' && KEYS.includes(v)) {
     set.key = v;
     hotkey();
   } else if (k === 'tray') set.tray = !!v;
+  else if (k === 'timer') timerOn(!!v);
   else if (k === 'auto') app.setLoginItemSettings({ openAtLogin: !!v, ...loginArgs });
   saveSet();
   return state();
@@ -341,7 +351,7 @@ handle('set', (k, v) => {
 handle('updGet', () => upd);
 handle('updLook', updLook);
 handle('updNow', updNow);
-handle('timer', p => (/^\/(play|add\?x=[^&]{1,300}|off\?x=[^&]{1,300})$/.test(p) ? timer.ask(p) : null));
+handle('timer', p => (/^\/(play|add\?x=[^&]{1,300}|off\?x=[^&]{1,300})$/.test(p) && set.timer ? timer.ask(p) : null));
 on('notify', d => tell(d));
 on('call', v => {
   inCall = v;
@@ -406,7 +416,7 @@ else {
         .catch(() => ok({}));
     });
     timer = new Timer({ dir: SMOKE || path.join(process.env.LOCALAPPDATA || app.getPath('userData'), 'Tamariba'), site: ORIGIN, front });
-    timer.start();
+    if (set.timer) timer.start();
     powerMonitor.on('resume', () => win?.webContents.send('wake'));
     tray = new Tray(asset(process.platform === 'win32' ? 'icon.ico' : 'icon.png'));
     tray.setToolTip('たまり場');

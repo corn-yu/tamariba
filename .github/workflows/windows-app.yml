@@ -6,6 +6,8 @@ on:
     paths: ['desktop/**', '.github/workflows/windows-app.yml']
 permissions:
   contents: write
+  id-token: write # 「この公開ページのコードから作った」という証明を付けるため
+  attestations: write
 concurrency: windows-app
 jobs:
   build:
@@ -16,8 +18,8 @@ jobs:
         working-directory: desktop
         shell: pwsh
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - run: npm ci
@@ -88,6 +90,22 @@ jobs:
           try { (Invoke-WebRequest 'http://127.0.0.1:47821/play' -Headers @{ Origin = 'https://corn-yu.github.io' }).Content | Set-Content -Encoding utf8 "$o\helper.json" } catch { "$_" | Set-Content -Encoding utf8 "$o\helper.json" }
           taskkill /T /F /PID $p.Id
           exit 0
+      - name: virus check with Microsoft Defender
+        id: av
+        continue-on-error: true
+        run: |
+          $o = "$env:RUNNER_TEMP\smoke"; New-Item -ItemType Directory -Force $o | Out-Null
+          $m = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform" -Recurse -Filter MpCmdRun.exe -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1 -ExpandProperty FullName
+          if (-not $m) { $m = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" }
+          & $m -SignatureUpdate 2>&1 | Out-File -Encoding utf8 "$o\defender.txt"
+          $bad = 0
+          foreach ($f in (Resolve-Path dist\tamariba-setup.exe).Path, (Resolve-Path dist\win-unpacked).Path) {
+            & $m -Scan -ScanType 3 -File $f -DisableRemediation 2>&1 | Out-File -Append -Encoding utf8 "$o\defender.txt"
+            "exit $LASTEXITCODE $f" | Out-File -Append -Encoding utf8 "$o\defender.txt"
+            if ($LASTEXITCODE -ne 0) { $bad = 1 }
+          }
+          try { Get-MpComputerStatus | Select-Object AntivirusEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated | ConvertTo-Json | Out-File -Append -Encoding utf8 "$o\defender.txt" } catch {}
+          exit $bad
       - name: leave the results where they can be read
         if: always()
         working-directory: ${{ github.workspace }}
@@ -95,12 +113,18 @@ jobs:
           $o = "$env:RUNNER_TEMP\smoke"; New-Item -ItemType Directory -Force $o | Out-Null
           Remove-Item -Recurse -Force "$o\user" -ErrorAction SilentlyContinue
           Get-ChildItem desktop\dist -File -ErrorAction SilentlyContinue | Select-Object Name, Length | ConvertTo-Json | Set-Content -Encoding utf8 "$o\dist.json"
-          "$env:GITHUB_SHA ${{ steps.try.outcome }} update:${{ steps.upd.outcome }}" | Set-Content -Encoding utf8 "$o\sha.txt"
+          "$env:GITHUB_SHA ${{ steps.try.outcome }} update:${{ steps.upd.outcome }} defender:${{ steps.av.outcome }}" | Set-Content -Encoding utf8 "$o\sha.txt"
           cd $o; git init -q -b ci-report; git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Test results"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-report
+      - name: a proof that it was made from this public code
+        if: steps.try.outcome == 'success' && steps.upd.outcome == 'success' && steps.av.outcome == 'success' && contains(github.event.head_commit.message, '[release]')
+        continue-on-error: true
+        uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+        with:
+          subject-path: desktop/dist/tamariba-setup.exe
       - name: hand it out
-        if: steps.try.outcome == 'success' && steps.upd.outcome == 'success' && contains(github.event.head_commit.message, '[release]')
+        if: steps.try.outcome == 'success' && steps.av.outcome == 'success' && steps.upd.outcome == 'success' && contains(github.event.head_commit.message, '[release]')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
