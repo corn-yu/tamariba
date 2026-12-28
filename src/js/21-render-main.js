@@ -303,7 +303,7 @@ function drawMain() {
     const tx0 = $('#ftabs')?.scrollLeft || 0;
     $('#main').innerHTML =
       head('あそび場', '<button class="swbk" data-act="toChat">チャットへ <span id="backUn"></span></button>') +
-      `<nav id="ftabs" aria-label="あそび場のページ">${TABS.map(([k, n]) => `<button class="${k === t[0] ? 'on' : ''}" data-go="${k}">${n}${k === 'goals' ? badge(claimable()) : ''}</button>`).join('')}</nav><div class="body" data-v="${t[0]}">${funHTML(t[0])}</div>`;
+      `<nav id="ftabs" aria-label="あそび場のページ">${TABS.map(([k, n]) => `<button class="${k === t[0] ? 'on' : ''}" data-go="${k}">${n}${tabBadge(k)}</button>`).join('')}</nav><div class="body" data-v="${t[0]}">${funHTML(t[0])}</div>`;
     $('#ftabs').scrollLeft = tx0;
     for (const [w, c] of [
       [$('#ftabs'), '.on'],

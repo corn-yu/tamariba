@@ -377,13 +377,17 @@ function weekly(s) {
     { k: 'p', t: '2人以上が参加した約束を1回', v: p, need: 1, pt: 40 },
   ].map(q => ({ ...q, id: s.info.code + q.k + w }));
 }
-function claimable() {
+/* The number on a page's name counts only what can be taken on that very page. */
+function goalsN() {
   const g = G();
   let n = todays().filter(k => (g.d[k] || 0) >= dayNeed(k) && !g.got[k]).length;
   for (const k in ACH) if (achDone(k)) n++;
   for (const s of S.values()) n += weekly(s).filter(q => q.v >= q.need && !g.wk[q.id]).length;
-  return n + cupTodo() + prizes().filter(q => !g.wk[q.id]).length;
+  return n;
 }
+const gamesN = () => prizes().filter(q => !G().wk[q.id]).length; // the week's ranking and the raid
+const claimable = () => goalsN() + gamesN() + cupTodo();
+const tabBadge = k => badge({ goals: goalsN, games: gamesN, cups: cupTodo }[k]?.() || 0);
 function claim(k) {
   const g = G();
   let pt = 0;
@@ -693,7 +697,7 @@ function renderFunSide() {
     s = season();
   $('#side').innerHTML =
     `<div class="wal">${coin(g.bal)}<span>${tickets().length ? `<b>商品券 ${tickets().length}枚</b>・` : ''}${g.streak}日連続</span></div>
-  ${TABS.map(([k, n, h]) => `<button class="nav ${V.view === k ? 'on' : ''}" data-go="${k}" style="min-height:46px"><span class="h">${h}</span>${n}${k === 'goals' ? badge(claimable()) : ''}</button>`).join('')}
+  ${TABS.map(([k, n, h]) => `<button class="nav ${V.view === k ? 'on' : ''}" data-go="${k}" style="min-height:46px"><span class="h">${h}</span>${n}${tabBadge(k)}</button>`).join('')}
   <div class="sec"><span>いまの季節</span></div><p style="font-size:14px;margin:4px 10px;color:#e9dbe6">${s ? `<b style="color:var(--sun)">${s.n}</b><br>${Math.floor(s.z / 100)}月${s.z % 100}日まで。限定アイテムがショップとガチャに出ています。` : '次の季節イベントまで、通常のデザインです。'}${(e => (e ? `<br>次の手紙は${(e.d / 100) | 0}月${e.d % 100}日（${EV[e.id][1]}）。その日にDMを見てね。` : ''))(evNext())}</p>
   <div class="sec"><span>ゴールデンタイム</span></div><p style="font-size:14px;margin:4px 10px;color:#e9dbe6">${golden() ? `<b style="color:var(--sun)">いま開催中！</b> ${goldEnd()}までpt2倍` : '毎日どこかで2時間、ptが2倍。いつ始まるかはお楽しみ！'}</p><div class="fme">${meBtn()}<span>自分の設定</span></div>${inbar()}`;
 }
