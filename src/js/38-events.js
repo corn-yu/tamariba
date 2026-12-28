@@ -369,7 +369,6 @@ document.addEventListener('click', async e => {
       toast('ニックネームを入れてね');
       return;
     }
-    if (!(await hideFirst())) return;
     if (!P.name) P.nw = 1;
     P.name = n;
     saveP();
@@ -724,7 +723,6 @@ document.addEventListener('click', async e => {
       toast('招待リンクが正しくないみたい');
       return;
     }
-    if (!(await hideFirst())) return;
     if (!P.name) P.nw = 1;
     P.name = n;
     saveP();
@@ -754,9 +752,6 @@ $('#pop').addEventListener('pointerdown', e => {
 $('#pop').addEventListener('click', e => {
   // the press has to begin outside as well: selecting text can end there
   if (e.target.id === 'pop' && popDown && !popForm()) popX();
-});
-document.addEventListener('change', e => {
-  if (e.target.name === 'hide') setHide(e.target.value);
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'bellChk') {

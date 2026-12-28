@@ -711,8 +711,6 @@ async function joinCall(video, s = X, vc = V.vc) {
     }
     C.local = got;
     C.srv = s;
-    await Promise.race([clearWay(s), new Promise(r => setTimeout(r, 800))]);
-    if (old() || C.local !== got) return;
     C.vc = vc;
     C.sent = new Set();
     C.remotes = {};

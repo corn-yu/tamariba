@@ -20,7 +20,7 @@ function altEnd(p) {
   } catch (e) {}
 }
 const altEndAll = () => [...ALT.keys()].forEach(altEnd);
-/* the relay's login, wanted here even when addresses are not hidden: some networks allow nothing else */
+/* the relay's login */
 async function altTurn() {
   if (turnOk(TURN) || Date.now() - altTurnAt < 60e3) return;
   altTurnAt = Date.now();
@@ -30,14 +30,11 @@ async function altTurn() {
 async function altMake(s, p, k, n) {
   await Promise.race([altTurn(), new Promise(r => setTimeout(r, 3000))]);
   if (C.srv !== s || !C.local) return null;
-  const u = whoOf(p),
-    hide = HIDE === 'a' || (HIDE === 'n' && !isFast(s, u)),
-    relay = iceOf(TURN);
-  if (hide && !relay.length) return null;
+  const relay = iceOf(TURN);
+  if (HIDDEN && !relay.length) return null;
   altEnd(p);
   const pc = new RTCPeerConnection({
-      iceServers: hide ? relay : [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, ...relay],
-      iceTransportPolicy: hide || (n > 1 && relay.length) ? 'relay' : 'all',
+      iceServers: relay,
       bundlePolicy: 'max-bundle',
     }),
     a = { pc, k, st: new MediaStream(), ok: false, at: Date.now(), n, q: [] };

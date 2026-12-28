@@ -340,7 +340,7 @@ async function devLink() {
     if (dl !== L) return;
     const T = window.Trystero,
       r = (L.room = T.joinRoom(
-        { appId: 'tamariba-gamers-hangout-v1', password: h.slice(24), identity: 'none', use: [T.scale()] },
+        { appId: 'tamariba-gamers-hangout-v1', password: h.slice(24), identity: 'none', ...ONCE, use: [T.scale()] },
         'v' + h.slice(0, 24),
       ));
     L.snap = r.makeAction('snap');
