@@ -36,7 +36,29 @@ function netLook() {
 setInterval(netLook, 1500);
 /* Some networks (offices, some mobile lines) allow no direct connection at all. Then the relay carries it; it is used only if nothing else
    works, so it costs nothing elsewhere. Its login is fetched ahead and kept. */
+/* Whoever has never chosen is hidden from everyone, friends too, from before the first connection on. Somebody who chose "not hidden"
+   keeps that. Without a usable relay it stays as it was, for hiding would then cut the connection; it is tried again later. */
+async function hideUnasked() {
+  const K = 'tamariba:hide',
+    within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+  try {
+    if (HIDE || !P.name || location.protocol === 'file:' || localStorage.getItem(K) !== null) return;
+    if (Date.now() - (lsGet('tamariba:hideT') || 0) < 36e5) return;
+    const t = await within(getTurn(), 4000);
+    if (!t || !(await within(turnTest(t), 6000))) {
+      lsSet('tamariba:hideT', Date.now());
+      // never quietly: whoever is not hidden yet is told so
+      setTimeout(() => toast('いまはIPアドレスを隠せていません。中継につながらないためです。あとで自動でやり直します'), 4000);
+      return;
+    }
+    TURN = t;
+    lsSet('tamariba:turn', t);
+    localStorage.setItem(K, 'a');
+    HIDE = 'a';
+  } catch (e) {}
+}
 async function relayReady() {
+  await hideUnasked();
   if (HIDE || location.protocol === 'file:') return;
   const get = getTurn().then(t => {
     if (!t) return;
