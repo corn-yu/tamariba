@@ -7,6 +7,17 @@ const root = new URL('../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
 
 // All parts share one scope and run in the order of their numbers.
+/* A connection that does not come about is given up after 12 seconds instead of 23, and an offer nobody answered after 20 instead of 57:
+   when the relay was away for a moment, the next try would otherwise have to wait for the dead one. */
+const quick = t =>
+  [
+    [',Kf=23333', ',Kf=12e3'],
+    [',If=23333', ',If=12e3'],
+    [',qf=57333', ',qf=2e4'],
+  ].reduce((t, [a, b]) => {
+    if (t.split(a).length !== 2) throw new Error('trystero changed: ' + a);
+    return t.replace(a, b);
+  }, t);
 const app = readdirSync(new URL('src/js/', root))
   .filter(name => name.endsWith('.js'))
   .sort()
@@ -29,7 +40,7 @@ writeFileSync(new URL('tools/versions.json', root), JSON.stringify(past, null, 1
 const page = read('src/index.html')
   .replace('{{VERSION}}', () => past.map(v => `APP_VER='${v}'`).join(' '))
   .replace('/*{{STYLE}}*/', () => read('src/style.css').trimEnd())
-  .replace('/*{{VENDOR}}*/', () => read('src/vendor/trystero.js').trimEnd())
+  .replace('/*{{VENDOR}}*/', () => quick(read('src/vendor/trystero.js').trimEnd()))
   .replace('/*{{APP}}*/', () => app);
 
 // Only the scripts that are built in may run, and the page may talk only to the addresses it needs. Should a message ever get

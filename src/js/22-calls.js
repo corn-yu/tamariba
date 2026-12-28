@@ -106,12 +106,12 @@ function syncAudio() {
 function syncStreams() {
   const s = C.srv;
   if (!C.local || !s) return;
-  const want = new Set(callPeers()),
-    now = s.room.getPeers();
+  const now = s.room.getPeers(),
+    want = new Set(callPeers().filter(p => now[p]));
   /* one side goes first: when both offered at once, one direction could stay silent at random */
   let held = false;
   const hold = p => {
-    if (!s.pid || s.pid < p || C.remotes[p]) return false;
+    if (!s.pid || s.pid < p || (C.remotes[p] && !C.keep.has(p))) return false;
     const t = (C.hold[p] = C.hold[p] || Date.now());
     if (Date.now() - t > 4000) return false;
     held = true;
@@ -727,6 +727,7 @@ async function joinCall(video, s = X, vc = V.vc) {
     C.altN = {};
     C.altW = {};
     C.altC = {};
+    C.keep = new Map();
     MINI.on = true;
     FOCUS.u = null;
     if (TOUCH) newTone();

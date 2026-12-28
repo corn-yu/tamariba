@@ -297,11 +297,13 @@ async function connect(s) {
   });
   room.onPeerJoin(c => sayCv(s, c.peerId), { replay: true });
   room.onPeerLeave(c => {
+    const kept = C.srv === s && nvKeep(s, c);
     s.cv.delete(c.peerId);
     s.cm?.delete(c.peerId);
     if (C.srv === s) {
       altEnd(c.peerId);
-      delete C.remotes[c.peerId];
+      if (kept) C.remotes[c.peerId] = kept;
+      else delete C.remotes[c.peerId];
       callChanged();
     }
   });
@@ -546,8 +548,11 @@ const vcOf = p => (p && p.inCall ? (p.inCall === true ? 'voice' : String(p.inCal
 const callDevs = (s = C.srv, vc = C.vc) => {
   if (!s?.room) return [];
   const all = s.prof?.getAll() || {};
-  return Object.entries(s.room.getPeers())
-    .map(([p, i]) => [p, i.userId, s.cv.has(p) ? s.cv.get(p) : i.userId === me ? null : vcOf(all[i.userId])])
+  const now = s.room.getPeers(),
+    keep = C.srv === s && C.keep ? C.keep : new Map();
+  return Object.entries(now)
+    .map(([p, i]) => [p, i.userId, s.cv.has(p) ? s.cv.get(p) : keep.has(p) ? C.vc : i.userId === me ? null : vcOf(all[i.userId])])
+    .concat([...keep].filter(([p]) => !now[p]).map(([p, k]) => [p, k.uid, C.vc]))
     .filter(e => e[1] && e[2] && (vc === '*' || e[2] === vc));
 };
 const inCallUsers = (s = C.srv, vc = C.vc) => [...new Set(callDevs(s, vc).map(e => e[1]))];

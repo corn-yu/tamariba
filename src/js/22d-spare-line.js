@@ -139,6 +139,11 @@ async function altWatch() {
   C.altBusy = true;
   try {
     for (const p of callPeers()) {
+      if (nvOf(p)) {
+        // heard over the near relay: nothing is missing
+        delete C.altW[p];
+        continue;
+      }
       let n = 0;
       try {
         (await pcOf(p)?.getStats())?.forEach(r => {
@@ -152,13 +157,20 @@ async function altWatch() {
       const wait = C.altNow ? 2500 : 4500;
       if (Date.now() - w.at < wait) continue;
       // neither way brings anything: drop the whole connection, it is made anew within seconds
-      if (Date.now() - w.at > 25e3 && (w.cut || 0) < 3) {
-        w.cut = (w.cut || 0) + 1;
-        w.at = Date.now();
-        w.n = 0;
-        altEnd(p);
-        s.room.getPeers()[p]?.connection?.close();
-        continue;
+      if (!w.cut && Date.now() - w.at > 25e3) {
+        w.cut = true;
+        // only if really nothing gets through: somebody without a microphone is silent too
+        const pc = s.room.getPeers()[p]?.connection,
+          off = await Promise.race([s.room.ping(p).then(() => false), new Promise(r => setTimeout(() => r(true), 8000))]).catch(
+            () => false,
+          );
+        if (off && C.srv === s && C.local && pc && pc === s.room.getPeers()[p]?.connection) {
+          w.at = Date.now();
+          w.n = 0;
+          altEnd(p);
+          pc.close();
+          continue;
+        }
       }
       if (ALT.get(p)?.ok && Date.now() - ALT.get(p).at > 12e3) altEnd(p);
       altStart(s, p);

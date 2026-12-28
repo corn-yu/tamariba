@@ -12,6 +12,35 @@ const nvOf = p => {
   const o = NV?.ps.get(p);
   return o?.on && !(o.bad > Date.now()) ? o.st : null;
 };
+/* The far relay may be gone for a moment while the near one still brings the voice: then that person stays in the call.
+   Gives the (empty) stream to go on with, or nothing. */
+function nvKeep(s, c) {
+  const p = c.peerId;
+  if (!C.local || !nvOf(p) || s.cv.get(p) !== C.vc) return null;
+  const st = new MediaStream();
+  C.keep.set(p, { uid: c.userId, st, at: Date.now() });
+  return st;
+}
+function nvKept() {
+  const s = C.srv;
+  let ch = false;
+  for (const [p, k] of C.keep) {
+    const back = s.cv.has(p);
+    if (nvOf(p)) k.at = Date.now();
+    // there again as usual, or here from another start of the app, or gone for real
+    const twin = !back && callDevs().some(e => e[0] !== p && e[1] === k.uid && !C.keep.has(e[0]) && e[1] !== me),
+      left = back && s.cv.get(p) !== C.vc;
+    if (back && C.remotes[p] !== k.st && !left) {
+      C.keep.delete(p);
+      continue;
+    }
+    if (!twin && !left && Date.now() - k.at < 3000) continue;
+    C.keep.delete(p);
+    if (C.remotes[p] === k.st) delete C.remotes[p];
+    ch = true;
+  }
+  if (ch) callChanged();
+}
 /* what is to be heard from that person right now */
 const hearS = (p, s) => (p !== 'me' && s && nvOf(p)) || s;
 async function nvStart() {
@@ -136,6 +165,7 @@ function nvStop(v = NV) {
 }
 /* keeps up with whoever comes and goes, and with a changed microphone */
 function nvTick() {
+  if (C.local) nvKept();
   if (NV && (!C.local || NV.l !== C.local)) nvStop();
   const ps = C.local ? callPeers() : [];
   if (!NV && ps.length) nvStart();
