@@ -21,13 +21,13 @@ function showSetup(inv) {
         ? `<div class="card"><h3>ログイン</h3><label class="fl">番号<input id="liNum" inputmode="numeric" autocomplete="username" maxlength="20" placeholder="1234 567 890"></label><label class="fl">あいことば<input id="liPw" type="password" autocomplete="current-password" maxlength="60"></label><button class="go wide">ログイン</button>
       <details><summary>あいことばを決めていない・忘れた</summary><p class="mute">前から使っている機種で、左下の丸いアイコン →「ほかの機種でも使う」を開くと、あいことばを決めたり変えたりできます。</p><p class="mute">引き継ぎコードがあれば、ここからも入れます。</p><input id="bkCode" placeholder="引き継ぎコード（24文字）" autocomplete="off" maxlength="60" aria-label="引き継ぎコード"><button type="button" class="wide" data-act="bkGo">コードで入る</button></details></div>
       <button type="button" class="lk" data-act="siOff">← 戻る</button>`
-        : `<div class="card"><h3>はじめての方</h3>${fr ? '<p class="mute" style="margin-top:0">友達から招待が届いています。はじめると友達になれます。</p>' : ''}<label class="fl">ニックネーム<input id="sName" maxlength="24" placeholder="例：たろう" autocomplete="off"></label><button type="button" class="go wide" data-act="begin">はじめる</button><p class="mute" style="margin-bottom:0">メールアドレスはいりません。名前はあとで変えられます。</p></div>
-      <button type="button" class="lk" data-act="siOn">アカウントを持っている方はログイン</button>`
+        : `<div class="card"><h3>はじめての方</h3>${fr ? '<p class="mute" style="margin-top:0">友達から招待が届いています。はじめると友達になれます。</p>' : ''}<label class="fl">ニックネーム<input id="sName" maxlength="24" placeholder="例：たろう" autocomplete="off"></label>${hidePick()}<button type="button" class="go wide" data-act="begin">はじめる</button><p class="mute" style="margin-bottom:0">メールアドレスはいりません。名前はあとで変えられます。</p></div>
+      <button type="button" class="lk" data-act="siOn">アカウントを持っている方はログイン</button><br><button type="button" class="lk" data-act="safe">安全について</button>`
     }</form>`;
     return;
   }
   s.innerHTML = `<div class="box">${X ? '<button data-act="closeSetup" style="background:var(--band2);color:#fff4ea;margin-bottom:14px">もどる</button>' : ''}<h1>${inv ? 'たまり場' : 'たまり場を追加'}</h1><p>${inv ? '友達とチャット・通話・ミニゲーム。ぜんぶ無料です。' : '友達と集まるグループです。20個まで入れます。'}</p>
-  ${P.name ? '' : '<div class="card"><h3>ニックネーム</h3><input id="sName" maxlength="24" placeholder="ニックネーム" aria-label="名前"></div><button type="button" class="lk" data-act="siOn" style="margin-bottom:12px">アカウントを持っている方はログイン</button>'}
+  ${P.name ? '' : `<div class="card"><h3>ニックネーム</h3><input id="sName" maxlength="24" placeholder="ニックネーム" aria-label="名前">${hidePick()}</div><button type="button" class="lk" data-act="siOn" style="margin-bottom:12px">アカウントを持っている方はログイン</button><br><button type="button" class="lk" data-act="safe" style="margin-bottom:12px">安全について</button>`}
   ${
     inv
       ? `<div class="card"><h3>「${esc(inv.title)}」への招待</h3><input id="sLink" type="hidden" value="${esc('#j=' + inv.code + '.' + inv.secret + '.' + encodeURIComponent(inv.title))}"><button class="go" data-act="join" style="width:100%">参加する</button></div>`

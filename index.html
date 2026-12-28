@@ -2,16 +2,19 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-R7WxJQSPdLSgXvvXUwOMWwReFW7z3+PMTHWwP6LHW6o=' 'sha256-Zz0UF1FmMUNJhXh+Rzr3HN2p2UmhkilMo37hPbfowzM=' 'sha256-v92MJS6n89hvoQ2aGnVvTgwk0PuibWb/rM+xvxIhLKY=' 'sha256-/1IaSGLQpNYi6zU65wsjY+5TjmM1HBHNFlW5BPDDvY0='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; connect-src 'self' https://push.tamariba-app.workers.dev/ http://127.0.0.1:47821 wss://bucket.coracle.social wss://fanfares.nostr1.com wss://no.str.cr wss://nostr-01.yakihonne.com wss://nostr-pub.wellorder.net wss://nostr.azzamo.net wss://nostr.chaima.info wss://nostr.data.haus wss://nostr.hifish.org wss://nostr.liberty.fans wss://nostr.overmind.lol wss://nostr.sathoarder.com wss://nostrelay.circum.space wss://relay.angor.io wss://relay.ditto.pub wss://relay.dwadziesciajeden.pl wss://relay.fundstr.me wss://relay.guggero.org wss://relay.masize.com wss://relay.minibolt.info wss://relay.mostro.network wss://relay.nostr.com wss://relay.nostr.net wss://relay.nostrhub.fr wss://relay.notoshi.win wss://relay.primal.net wss://relay.snort.social wss://relay.wavlake.com wss://soloco.nl wss://yabu.me; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>たまり場</title>
 <meta name="theme-color" content="#2a1730">
-<script>window.__open=window.open.bind(window);addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__inst=e})</script>
+<script>if(top!==self){stop();document.documentElement.remove()}window.__open=window.open.bind(window);addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__inst=e})</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<!-- APP_VER='2026.12.28-2' APP_VER='2026.12.28-1' APP_VER='2026.12.27-6' APP_VER='2026.12.27-5' APP_VER='2026.12.27-4' APP_VER='2026.12.27-3' APP_VER='2026.12.27-2' APP_VER='2026.12.26-5' APP_VER='2026.12.26-4' APP_VER='2026.12.26-3' APP_VER='2026.12.26-2' APP_VER='2026.12.26-1' APP_VER='2026.12.25-8' APP_VER='2026.12.25-7' APP_VER='2026.12.25-6' APP_VER='2026.12.25-5' APP_VER='2026.12.25-4' APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" media="print" id="wf">
+<script>{const f=document.getElementById('wf'),a=()=>f.media='all';f.sheet?a():f.onload=a}</script>
+<!-- APP_VER='2026.12.28-3' APP_VER='2026.12.28-2' APP_VER='2026.12.28-1' APP_VER='2026.12.27-6' APP_VER='2026.12.27-5' APP_VER='2026.12.27-4' APP_VER='2026.12.27-3' APP_VER='2026.12.27-2' APP_VER='2026.12.26-5' APP_VER='2026.12.26-4' APP_VER='2026.12.26-3' APP_VER='2026.12.26-2' APP_VER='2026.12.26-1' APP_VER='2026.12.25-8' APP_VER='2026.12.25-7' APP_VER='2026.12.25-6' APP_VER='2026.12.25-5' APP_VER='2026.12.25-4' APP_VER='2026.12.25-3' APP_VER='2026.12.25-2' APP_VER='2026.12.25-1' APP_VER='2026.12.24-8' APP_VER='2026.12.24-7' APP_VER='2026.12.24-6' APP_VER='2026.12.24-5' APP_VER='2026.12.24-4' APP_VER='2026.12.24-3' APP_VER='2026.12.24-2' APP_VER='2026.12.24-1' APP_VER='2026.12.23-9k' APP_VER='2026.12.23-9j' APP_VER='2026.12.23-9i' APP_VER='2026.12.23-9h' APP_VER='2026.12.23-9g' APP_VER='2026.12.23-9f' APP_VER='2026.12.23-9e' APP_VER='2026.12.23-9d' the update button looks for this line; do not change its form -->
 <style>
 :root {
   color-scheme: light dark;
@@ -4051,6 +4054,35 @@ aside .nm_lv45 {
   text-align: center;
   pointer-events: none;
 }
+.hpk {
+  border: 1px solid var(--b3);
+  border-radius: 12px;
+  margin: 0 0 14px;
+  padding: 6px 12px 10px;
+}
+.hpk legend {
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0 6px;
+}
+.hpk label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 5px 0;
+  cursor: pointer;
+}
+.hpk input {
+  width: auto;
+  flex: none;
+}
+.hpk small {
+  display: block;
+  opacity: 0.8;
+}
+.card > .hpk {
+  margin-top: 12px;
+}
 </style>
 </head>
 <body>
@@ -4918,6 +4950,53 @@ const hideCard = () =>
     .join(
       '',
     )}</div><p class="mute" style="margin-bottom:0">この機種だけに効きます。ほかの機種でも使うなら、それぞれで選んでください。</p></div>`;
+/* The first time: chosen before anything connects, because an address that has been told cannot be taken back. */
+const HIDE0 = 'n';
+const hidePick = () =>
+  `<fieldset class="hpk"><legend>住所（IPアドレス）</legend>${[
+    ['n', '友達以外には隠す', 'おすすめ。友達とは速くつながります'],
+    ['a', '全員に隠す', 'いちばん安心。通話は少し遅れます'],
+    ['', '隠さない', 'つながった人に伝わります'],
+  ]
+    .map(
+      ([k, n, d]) =>
+        `<label><input type="radio" name="hide1" value="${k}" ${k === (V.hp ?? HIDE0) ? 'checked' : ''}><span><b>${n}</b><small>${d}</small></span></label>`,
+    )
+    .join('')}</fieldset>`;
+document.addEventListener('change', e => {
+  if (e.target.name === 'hide1') V.hp = e.target.value;
+});
+/* true: go on */
+async function hideFirst() {
+  const v = document.querySelector('[name=hide1]:checked')?.value;
+  if (v === undefined || v === HIDE || P.name) return true;
+  if (hideBusy) return false;
+  hideBusy = true;
+  toast('準備しています…');
+  try {
+    let t = null;
+    if (v) {
+      t = await getTurn();
+      if (!t || !(await turnTest(t))) {
+        toast('いま中継につながりません。時間をおくか、「隠さない」を選んでね');
+        return false;
+      }
+      TURN = t;
+      localStorage.setItem('tamariba:turn', JSON.stringify(t));
+    }
+    localStorage.setItem('tamariba:hide', v);
+    HIDE = v;
+    return true;
+  } catch (e) {
+    toast('設定を保存できませんでした');
+    return false;
+  } finally {
+    hideBusy = false;
+  }
+}
+const safeText = () =>
+  `<h4>安心してほしいこと</h4><ul class="insl"><li>本名・メール・電話番号は聞きません。ニックネームだけで使えます。</li><li>メッセージと通話は、暗号化して友達の機種とやりとりします。住所を隠すと中継を通りますが、中継も中身は読めません。</li><li>ネットに預ける分は、鍵をかけてから送ります。預かる側は中身を読めません。</li><li>広告や、行動を追いかけるしくみはありません。</li><li>中のプログラムは全部公開しています。<a href="https://github.com/corn-yu/tamariba" target="_blank" rel="noopener noreferrer">見る</a></li></ul>
+  <h4>知っておいてほしいこと</h4><ul class="insl"><li>隠す設定にしないと、つながった相手にIPアドレス（だいたいの地域がわかることがある番号）が伝わります。</li><li>友達が見た画面や、受け取ったメッセージは、友達の機種に残ります。</li><li>招待リンクを持っている人は、だれでも入れます。知らない人に送らないでね。</li><li>Windowsアプリの自動計測は、ONにした人だけです。いちばん前のソフトの名前を見ます。</li><li>文字の形の読み込みや、つなぐ手伝い、通知に、GoogleやCloudflareなどのサービスを使います。</li><li>個人が作ったアプリです。自動の検査は受けていますが、専門家の検査は受けていません。</li></ul>`;
 let hideBusy = false;
 async function setHide(v) {
   if (hideBusy || v === HIDE) return;
@@ -8320,8 +8399,19 @@ const fsize = n =>
         ? (n / 1048576).toFixed(1) + 'MB'
         : (n / 1073741824).toFixed(2) + 'GB';
 const fidOk = f => typeof f === 'string' && /^[a-z0-9]{6,40}$/.test(f);
+/* A file from someone else must never open as a page: a page made from it would run as part of this app and could read everything.
+   Only plain pictures, films and sounds keep the kind the sender gave them. */
+const plainFile = b => ([IMG, VID, AUD].some(r => r.test(b.type)) ? b : b.slice(0, b.size, b.type && 'application/octet-stream'));
+const RUNS =
+  /\.(exe|msi|msix|appx|bat|cmd|com|scr|pif|cpl|ps1|vbs|vbe|js|jse|wsf|hta|jar|lnk|url|reg|html?|svg|iso|img|apk|dll|docm|xlsm|pptm)\s*$/i;
+/* signs that turn the writing direction can make "photo[gpj].exe" look like a picture */
+const fileName = s => str(s, 100).replace(/[\u0000-\u001f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '') || 'ファイル';
+const runsNote = n =>
+  RUNS.test(n)
+    ? '<span class="mute" style="color:var(--acc)">パソコンやスマホで動くプログラムかもしれません。知っている人からでも、本人に確かめてから開いてね。</span>'
+    : '';
 function haveFile(fid, blob) {
-  if (!F.urls[fid]) F.urls[fid] = URL.createObjectURL(blob);
+  if (!F.urls[fid]) F.urls[fid] = URL.createObjectURL(plainFile(blob));
   delete F.prog[fid];
   renderChatList();
   if (V.view === 'stall') renderMain();
@@ -8472,7 +8562,7 @@ function fileHTML(m) {
   checkFile(m);
   const u = F.urls[m.fid],
     t = str(m.type, 80),
-    nm = str(m.name, 100) || 'ファイル',
+    nm = fileName(m.name),
     sz = fsize(+m.size || 0),
     pr = F.prog[m.fid];
   const prog = pr !== undefined ? ` <span class="mute" data-prog="${esc(m.fid)}">${pr}%</span>` : '';
@@ -8486,7 +8576,7 @@ function fileHTML(m) {
       : `<span class="vm"><b>ボイスメッセージ（${Math.min(60, +m.voice | 0)}秒）</b><button data-act="getFile" data-id="${esc(m.id)}">${pr !== undefined ? '受け取り中' + prog : '受け取る'}</button></span>`;
   }
   if (u && AUD.test(t)) return `<audio controls preload="metadata" src="${esc(u)}"></audio><div class="mute">${esc(nm)}</div>`;
-  return `<span class="fcard"><b>📎 ${esc(nm)}</b><span class="mute">${esc(sz)}${m.by === me && u && prog ? ' ・送信中' + prog : ''}</span>${u ? `<a href="${esc(u)}" download="${esc(nm)}">保存する</a>` : pr !== undefined ? `<span>受け取り中${prog}</span>` : `<button data-act="getFile" data-id="${esc(m.id)}">受け取る</button>`}</span>`;
+  return `<span class="fcard"><b>📎 ${esc(nm)}</b><span class="mute">${esc(sz)}${m.by === me && u && prog ? ' ・送信中' + prog : ''}</span>${u ? `<a href="${esc(u)}" download="${esc(nm)}">保存する</a>` : pr !== undefined ? `<span>受け取り中${prog}</span>` : `<button data-act="getFile" data-id="${esc(m.id)}">受け取る</button>`}${m.by === me ? '' : runsNote(nm)}</span>`;
 }
 document.addEventListener('input', e => {
   const u = e.target.dataset?.vol;
@@ -14243,6 +14333,8 @@ function helpCard() {
       .join(
         '',
       )}<p class="mute">この一覧は、このパソコンの中だけのものです。友達には見えません。</p></details>${PC ? '' : '<button class="x" data-act="hpStop" style="margin-top:8px">つなぐのをやめる</button>'}</div>`;
+  if (PC && pcSet?.timer === false)
+    return '<div class="card"><h3>パソコンのゲームを自動で測る</h3><p class="mute" style="margin-top:0">いまはOFFです。ONにすると、いちばん前に出ているソフトの名前を見て、ゲームの時間を記録します。画面や入力した文字は見ません。</p><button class="go" data-act="pcTm">ONにする</button></div>';
   if (PC) return '<div class="card"><h3>パソコンの自動計測</h3><p class="mute" style="margin:0">準備しています…</p></div>';
   return `<div class="card"><h3>パソコンのゲームを自動で測る</h3><p style="margin-top:0">小さな補助アプリを動かしておくと、どのゲームをどれだけ遊んだかを自動で記録します。無料です。</p>${hasExe ? '<p><b>「パソコンのアプリ」を入れると、下の準備をしなくても自動で測れます。</b></p><button class="go" data-act="inst" style="margin-bottom:10px">アプリを見る</button>' : ''}<ol class="stp"><li>下のボタンで補助アプリをダウンロードする</li><li>ダウンロードしたファイルをダブルクリックする。「WindowsによってPCが保護されました」や「発行元を確認できません」と出たら、<b>詳細情報</b>→<b>実行</b></li><li>黒い窓に「動いています」と出たら、ここに戻って「つなぐ」を押す</li><li>ブラウザに「このデバイス上の他のアプリへのアクセス」などと聞かれたら、<b>許可</b>を押す</li></ol><div class="row"><a class="abtn" href="helper/tamariba-game-timer.bat" download="tamariba-game-timer.bat">補助アプリをダウンロード</a><button class="go" data-act="hpOn">つなぐ</button></div>${HP.err ? `<p style="color:var(--acc)">${esc(HP.err)}</p>` : ''}<p class="mute" style="margin-bottom:0">見るのは、いちばん前に出ているソフトの名前だけです。画面や入力した文字は見ません。記録は自分のパソコンに置かれ、たまり場のページにだけ渡します。中身はメモ帳で開いて読めます。やめるときは、黒い窓を閉じるだけです。</p></div>`;
 }
@@ -17354,7 +17446,7 @@ async function takePart(x, bytes, md, uid) {
   toast(`「${str(o.f.name, 60)}」を受け取りました`);
 }
 function gotWare(id, b) {
-  if (!F.urls[id]) F.urls[id] = URL.createObjectURL(b);
+  if (!F.urls[id]) F.urls[id] = URL.createObjectURL(plainFile(b));
   if (V.view === 'stall') renderMain();
 }
 /* frees the space on this device; it can be fetched again while the seller has it */
@@ -17546,8 +17638,8 @@ function stallHTML() {
       ? `<div class="card"><h3>買ったファイル</h3>${f
           .map(o => {
             const u = F.urls[o.id],
-              n = str(o.f.name, 100) || 'ファイル';
-            return `<div class="gl"><div style="flex:1 1 180px;overflow-wrap:anywhere"><b>${esc(n)}</b><br><span class="mute">${fsize(+o.f.size || 0)}・${esc(nameOf(o.to))} から</span></div>${u ? `<a class="abtn" href="${esc(u)}" download="${esc(n)}">保存する</a><button class="x" data-act="stDrop" data-id="${esc(o.id)}">この機種から消す</button>` : wareState(o)}</div>`;
+              n = fileName(o.f.name);
+            return `<div class="gl"><div style="flex:1 1 180px;overflow-wrap:anywhere"><b>${esc(n)}</b><br><span class="mute">${fsize(+o.f.size || 0)}・${esc(nameOf(o.to))} から</span>${runsNote(n)}</div>${u ? `<a class="abtn" href="${esc(u)}" download="${esc(n)}">保存する</a><button class="x" data-act="stDrop" data-id="${esc(o.id)}">この機種から消す</button>` : wareState(o)}</div>`;
           })
           .join('')}</div>`
       : ''
@@ -17940,7 +18032,7 @@ function memHTML() {
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.28-2';
+const APP_VER = '2026.12.28-3';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -18363,7 +18455,7 @@ function showAcct() {
 function drawAcct() {
   const a = $('#acct');
   a.innerHTML = `<div class="acbox"><div class="row" style="flex-wrap:nowrap;margin-bottom:12px"><span class="ava ${frCls(me)}" style="width:52px;height:52px;font-size:24px;background:${colorOf(me || P.me || '')}">${esc([...P.name][0] || '?')}</span><span style="flex:1"><b style="font-size:20px;overflow-wrap:anywhere">${esc(P.name)}</b><br><span class="mute">番号 ${P.num ? numFmt(P.num) : '準備中…'}</span></span><button type="button" data-act="acctX">閉じる</button></div>
-  ${fold('me', `<form class="card" id="acctForm"><h3>名前</h3><div class="row"><input id="acName" value="${esc(P.name)}" maxlength="24" autocomplete="off" aria-label="名前" style="flex:1 1 160px"><button class="go">保存</button><button type="button" data-act="copyNum" ${P.num ? '' : 'disabled'}>番号をコピー</button></div><p class="mute" style="margin-bottom:0">どのたまり場でもDMでも、この名前で表示されます。番号は変わりません。</p></form>${icCard()}`)}${fold('nt', notifCard())}${fold('mu', musicCard())}${fold('ps', liteCard() + hideCard())}${fold('bk', bkCard())}${fold('app', deskCard())}${fold('ver', verCard())}
+  ${fold('me', `<form class="card" id="acctForm"><h3>名前</h3><div class="row"><input id="acName" value="${esc(P.name)}" maxlength="24" autocomplete="off" aria-label="名前" style="flex:1 1 160px"><button class="go">保存</button><button type="button" data-act="copyNum" ${P.num ? '' : 'disabled'}>番号をコピー</button></div><p class="mute" style="margin-bottom:0">どのたまり場でもDMでも、この名前で表示されます。番号は変わりません。</p></form>${icCard()}`)}${fold('nt', notifCard())}${fold('mu', musicCard())}${fold('ps', liteCard() + hideCard() + '<div class="card"><h3>安全について</h3>' + safeText() + '</div>')}${fold('bk', bkCard())}${fold('app', deskCard())}${fold('ver', verCard())}
   <div class="row ends"><button type="button" data-act="toMine">着せかえ</button><button type="button" class="out" data-act="logout">ログアウト</button></div>
   <p class="mute" style="margin:8px 2px 0">ログアウトしても、友達やDM、ptは保存されます。番号とあいことばでまた入れます。</p></div>`;
   a.hidden = false;
@@ -18394,7 +18486,7 @@ function deskCard() {
   const box = h => `<div class="card" id="deskCard"><h3>アプリとして使う</h3>${h}</div>`;
   if (hasExe)
     return box(`<p style="margin-top:0">Edgeなどのブラウザを使わずに、デスクトップのアイコンから開けます。無料です。</p>
-    <ul class="insl"><li>閉じても右下に残って、呼び出しや通知を受け取る</li><li>ゲーム中でも、キーひとつでマイクのON/OFF</li><li>遊んだゲームを自動で記録</li><li>通話の小窓をゲームの上に出す</li></ul>
+    <ul class="insl"><li>閉じても右下に残って、呼び出しや通知を受け取る</li><li>ゲーム中でも、キーひとつでマイクのON/OFF</li><li>遊んだゲームを自動で記録（ONにした人だけ）</li><li>通話の小窓をゲームの上に出す</li></ul>
     <a class="abtn" href="${PC_EXE}">Windows用アプリをダウンロード</a>
     <ol class="insl"><li>ダウンロードした「tamariba-setup」を開く</li><li>青い画面で「WindowsによってPCが保護されました」と出たら、<b>詳細情報</b>→<b>実行</b></li><li>開いたら「ログイン」を押して、番号${P.num ? `（<b>${numFmt(P.num)}</b>）` : ''}とあいことばを入れる</li></ol>
     ${P.bk ? '' : '<p style="color:var(--acc)"><b>先に、すぐ上の「ほかの機種・引き継ぎ」で、あいことばを決めてください。</b>決めないと、友達やptを引き継げません。</p>'}
@@ -18475,7 +18567,13 @@ function pcCard() {
     )}</select></label>${s.key && !s.keyOk ? '<p style="color:var(--acc)">このキーは、ほかのソフトが使っています。別のキーにしてね。</p>' : ''}
   <label class="muc"><input type="checkbox" data-pcs="auto" ${s.auto ? 'checked' : ''}>パソコンをつけたら自動で開く（右下に隠れてはじまります）</label>
   <label class="muc"><input type="checkbox" data-pcs="tray" ${s.tray ? 'checked' : ''}>×で閉じても、右下に残して通知を受け取る</label>
+  ${typeof s.timer === 'boolean' ? `<label class="muc"><input type="checkbox" data-pcs="timer" ${s.timer ? 'checked' : ''}>遊んだゲームの時間を自動で測る（いちばん前に出ているソフトの名前を見ます）</label>` : ''}
   <p class="mute" style="margin-bottom:0">アプリの版：${esc(s.ver)}。完全に終わらせるときは、右下の小さなアイコンを右クリック→「終了」。</p></div>`;
+}
+async function pcTimer() {
+  pcSet = await PC.set('timer', true);
+  await helpTick();
+  renderMain();
 }
 function pcDraw() {
   const c = $('#deskCard');
@@ -18842,7 +18940,9 @@ document.addEventListener('click', async e => {
     updAfter = true;
     updLabel('通話のあとに更新します');
     toast('通話が終わったら、自動で更新します');
-  } else if (a === 'inst') install();
+  } else if (a === 'safe') pop('安全について', safeText(), 'safe');
+  else if (a === 'pcTm') pcTimer();
+  else if (a === 'inst') install();
   else if (a === 'instX') {
     P.instLater = true;
     saveP();
@@ -18902,6 +19002,7 @@ document.addEventListener('click', async e => {
       toast('ニックネームを入れてね');
       return;
     }
+    if (!(await hideFirst())) return;
     if (!P.name) P.nw = 1;
     P.name = n;
     saveP();
@@ -19256,6 +19357,7 @@ document.addEventListener('click', async e => {
       toast('招待リンクが正しくないみたい');
       return;
     }
+    if (!(await hideFirst())) return;
     if (!P.name) P.nw = 1;
     P.name = n;
     saveP();
@@ -19547,13 +19649,13 @@ function showSetup(inv) {
         ? `<div class="card"><h3>ログイン</h3><label class="fl">番号<input id="liNum" inputmode="numeric" autocomplete="username" maxlength="20" placeholder="1234 567 890"></label><label class="fl">あいことば<input id="liPw" type="password" autocomplete="current-password" maxlength="60"></label><button class="go wide">ログイン</button>
       <details><summary>あいことばを決めていない・忘れた</summary><p class="mute">前から使っている機種で、左下の丸いアイコン →「ほかの機種でも使う」を開くと、あいことばを決めたり変えたりできます。</p><p class="mute">引き継ぎコードがあれば、ここからも入れます。</p><input id="bkCode" placeholder="引き継ぎコード（24文字）" autocomplete="off" maxlength="60" aria-label="引き継ぎコード"><button type="button" class="wide" data-act="bkGo">コードで入る</button></details></div>
       <button type="button" class="lk" data-act="siOff">← 戻る</button>`
-        : `<div class="card"><h3>はじめての方</h3>${fr ? '<p class="mute" style="margin-top:0">友達から招待が届いています。はじめると友達になれます。</p>' : ''}<label class="fl">ニックネーム<input id="sName" maxlength="24" placeholder="例：たろう" autocomplete="off"></label><button type="button" class="go wide" data-act="begin">はじめる</button><p class="mute" style="margin-bottom:0">メールアドレスはいりません。名前はあとで変えられます。</p></div>
-      <button type="button" class="lk" data-act="siOn">アカウントを持っている方はログイン</button>`
+        : `<div class="card"><h3>はじめての方</h3>${fr ? '<p class="mute" style="margin-top:0">友達から招待が届いています。はじめると友達になれます。</p>' : ''}<label class="fl">ニックネーム<input id="sName" maxlength="24" placeholder="例：たろう" autocomplete="off"></label>${hidePick()}<button type="button" class="go wide" data-act="begin">はじめる</button><p class="mute" style="margin-bottom:0">メールアドレスはいりません。名前はあとで変えられます。</p></div>
+      <button type="button" class="lk" data-act="siOn">アカウントを持っている方はログイン</button><br><button type="button" class="lk" data-act="safe">安全について</button>`
     }</form>`;
     return;
   }
   s.innerHTML = `<div class="box">${X ? '<button data-act="closeSetup" style="background:var(--band2);color:#fff4ea;margin-bottom:14px">もどる</button>' : ''}<h1>${inv ? 'たまり場' : 'たまり場を追加'}</h1><p>${inv ? '友達とチャット・通話・ミニゲーム。ぜんぶ無料です。' : '友達と集まるグループです。20個まで入れます。'}</p>
-  ${P.name ? '' : '<div class="card"><h3>ニックネーム</h3><input id="sName" maxlength="24" placeholder="ニックネーム" aria-label="名前"></div><button type="button" class="lk" data-act="siOn" style="margin-bottom:12px">アカウントを持っている方はログイン</button>'}
+  ${P.name ? '' : `<div class="card"><h3>ニックネーム</h3><input id="sName" maxlength="24" placeholder="ニックネーム" aria-label="名前">${hidePick()}</div><button type="button" class="lk" data-act="siOn" style="margin-bottom:12px">アカウントを持っている方はログイン</button><br><button type="button" class="lk" data-act="safe" style="margin-bottom:12px">安全について</button>`}
   ${
     inv
       ? `<div class="card"><h3>「${esc(inv.title)}」への招待</h3><input id="sLink" type="hidden" value="${esc('#j=' + inv.code + '.' + inv.secret + '.' + encodeURIComponent(inv.title))}"><button class="go" data-act="join" style="width:100%">参加する</button></div>`

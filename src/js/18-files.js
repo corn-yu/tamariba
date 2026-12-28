@@ -41,8 +41,19 @@ const fsize = n =>
         ? (n / 1048576).toFixed(1) + 'MB'
         : (n / 1073741824).toFixed(2) + 'GB';
 const fidOk = f => typeof f === 'string' && /^[a-z0-9]{6,40}$/.test(f);
+/* A file from someone else must never open as a page: a page made from it would run as part of this app and could read everything.
+   Only plain pictures, films and sounds keep the kind the sender gave them. */
+const plainFile = b => ([IMG, VID, AUD].some(r => r.test(b.type)) ? b : b.slice(0, b.size, b.type && 'application/octet-stream'));
+const RUNS =
+  /\.(exe|msi|msix|appx|bat|cmd|com|scr|pif|cpl|ps1|vbs|vbe|js|jse|wsf|hta|jar|lnk|url|reg|html?|svg|iso|img|apk|dll|docm|xlsm|pptm)\s*$/i;
+/* signs that turn the writing direction can make "photo[gpj].exe" look like a picture */
+const fileName = s => str(s, 100).replace(/[\u0000-\u001f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '') || 'ファイル';
+const runsNote = n =>
+  RUNS.test(n)
+    ? '<span class="mute" style="color:var(--acc)">パソコンやスマホで動くプログラムかもしれません。知っている人からでも、本人に確かめてから開いてね。</span>'
+    : '';
 function haveFile(fid, blob) {
-  if (!F.urls[fid]) F.urls[fid] = URL.createObjectURL(blob);
+  if (!F.urls[fid]) F.urls[fid] = URL.createObjectURL(plainFile(blob));
   delete F.prog[fid];
   renderChatList();
   if (V.view === 'stall') renderMain();
@@ -193,7 +204,7 @@ function fileHTML(m) {
   checkFile(m);
   const u = F.urls[m.fid],
     t = str(m.type, 80),
-    nm = str(m.name, 100) || 'ファイル',
+    nm = fileName(m.name),
     sz = fsize(+m.size || 0),
     pr = F.prog[m.fid];
   const prog = pr !== undefined ? ` <span class="mute" data-prog="${esc(m.fid)}">${pr}%</span>` : '';
@@ -207,7 +218,7 @@ function fileHTML(m) {
       : `<span class="vm"><b>ボイスメッセージ（${Math.min(60, +m.voice | 0)}秒）</b><button data-act="getFile" data-id="${esc(m.id)}">${pr !== undefined ? '受け取り中' + prog : '受け取る'}</button></span>`;
   }
   if (u && AUD.test(t)) return `<audio controls preload="metadata" src="${esc(u)}"></audio><div class="mute">${esc(nm)}</div>`;
-  return `<span class="fcard"><b>📎 ${esc(nm)}</b><span class="mute">${esc(sz)}${m.by === me && u && prog ? ' ・送信中' + prog : ''}</span>${u ? `<a href="${esc(u)}" download="${esc(nm)}">保存する</a>` : pr !== undefined ? `<span>受け取り中${prog}</span>` : `<button data-act="getFile" data-id="${esc(m.id)}">受け取る</button>`}</span>`;
+  return `<span class="fcard"><b>📎 ${esc(nm)}</b><span class="mute">${esc(sz)}${m.by === me && u && prog ? ' ・送信中' + prog : ''}</span>${u ? `<a href="${esc(u)}" download="${esc(nm)}">保存する</a>` : pr !== undefined ? `<span>受け取り中${prog}</span>` : `<button data-act="getFile" data-id="${esc(m.id)}">受け取る</button>`}${m.by === me ? '' : runsNote(nm)}</span>`;
 }
 document.addEventListener('input', e => {
   const u = e.target.dataset?.vol;

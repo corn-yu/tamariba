@@ -230,6 +230,53 @@ const hideCard = () =>
     .join(
       '',
     )}</div><p class="mute" style="margin-bottom:0">この機種だけに効きます。ほかの機種でも使うなら、それぞれで選んでください。</p></div>`;
+/* The first time: chosen before anything connects, because an address that has been told cannot be taken back. */
+const HIDE0 = 'n';
+const hidePick = () =>
+  `<fieldset class="hpk"><legend>住所（IPアドレス）</legend>${[
+    ['n', '友達以外には隠す', 'おすすめ。友達とは速くつながります'],
+    ['a', '全員に隠す', 'いちばん安心。通話は少し遅れます'],
+    ['', '隠さない', 'つながった人に伝わります'],
+  ]
+    .map(
+      ([k, n, d]) =>
+        `<label><input type="radio" name="hide1" value="${k}" ${k === (V.hp ?? HIDE0) ? 'checked' : ''}><span><b>${n}</b><small>${d}</small></span></label>`,
+    )
+    .join('')}</fieldset>`;
+document.addEventListener('change', e => {
+  if (e.target.name === 'hide1') V.hp = e.target.value;
+});
+/* true: go on */
+async function hideFirst() {
+  const v = document.querySelector('[name=hide1]:checked')?.value;
+  if (v === undefined || v === HIDE || P.name) return true;
+  if (hideBusy) return false;
+  hideBusy = true;
+  toast('準備しています…');
+  try {
+    let t = null;
+    if (v) {
+      t = await getTurn();
+      if (!t || !(await turnTest(t))) {
+        toast('いま中継につながりません。時間をおくか、「隠さない」を選んでね');
+        return false;
+      }
+      TURN = t;
+      localStorage.setItem('tamariba:turn', JSON.stringify(t));
+    }
+    localStorage.setItem('tamariba:hide', v);
+    HIDE = v;
+    return true;
+  } catch (e) {
+    toast('設定を保存できませんでした');
+    return false;
+  } finally {
+    hideBusy = false;
+  }
+}
+const safeText = () =>
+  `<h4>安心してほしいこと</h4><ul class="insl"><li>本名・メール・電話番号は聞きません。ニックネームだけで使えます。</li><li>メッセージと通話は、暗号化して友達の機種とやりとりします。住所を隠すと中継を通りますが、中継も中身は読めません。</li><li>ネットに預ける分は、鍵をかけてから送ります。預かる側は中身を読めません。</li><li>広告や、行動を追いかけるしくみはありません。</li><li>中のプログラムは全部公開しています。<a href="https://github.com/corn-yu/tamariba" target="_blank" rel="noopener noreferrer">見る</a></li></ul>
+  <h4>知っておいてほしいこと</h4><ul class="insl"><li>隠す設定にしないと、つながった相手にIPアドレス（だいたいの地域がわかることがある番号）が伝わります。</li><li>友達が見た画面や、受け取ったメッセージは、友達の機種に残ります。</li><li>招待リンクを持っている人は、だれでも入れます。知らない人に送らないでね。</li><li>Windowsアプリの自動計測は、ONにした人だけです。いちばん前のソフトの名前を見ます。</li><li>文字の形の読み込みや、つなぐ手伝い、通知に、GoogleやCloudflareなどのサービスを使います。</li><li>個人が作ったアプリです。自動の検査は受けていますが、専門家の検査は受けていません。</li></ul>`;
 let hideBusy = false;
 async function setHide(v) {
   if (hideBusy || v === HIDE) return;

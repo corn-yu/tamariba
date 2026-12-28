@@ -307,7 +307,9 @@ document.addEventListener('click', async e => {
     updAfter = true;
     updLabel('通話のあとに更新します');
     toast('通話が終わったら、自動で更新します');
-  } else if (a === 'inst') install();
+  } else if (a === 'safe') pop('安全について', safeText(), 'safe');
+  else if (a === 'pcTm') pcTimer();
+  else if (a === 'inst') install();
   else if (a === 'instX') {
     P.instLater = true;
     saveP();
@@ -367,6 +369,7 @@ document.addEventListener('click', async e => {
       toast('ニックネームを入れてね');
       return;
     }
+    if (!(await hideFirst())) return;
     if (!P.name) P.nw = 1;
     P.name = n;
     saveP();
@@ -721,6 +724,7 @@ document.addEventListener('click', async e => {
       toast('招待リンクが正しくないみたい');
       return;
     }
+    if (!(await hideFirst())) return;
     if (!P.name) P.nw = 1;
     P.name = n;
     saveP();

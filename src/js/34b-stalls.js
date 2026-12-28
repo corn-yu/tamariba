@@ -373,7 +373,7 @@ async function takePart(x, bytes, md, uid) {
   toast(`「${str(o.f.name, 60)}」を受け取りました`);
 }
 function gotWare(id, b) {
-  if (!F.urls[id]) F.urls[id] = URL.createObjectURL(b);
+  if (!F.urls[id]) F.urls[id] = URL.createObjectURL(plainFile(b));
   if (V.view === 'stall') renderMain();
 }
 /* frees the space on this device; it can be fetched again while the seller has it */
@@ -565,8 +565,8 @@ function stallHTML() {
       ? `<div class="card"><h3>買ったファイル</h3>${f
           .map(o => {
             const u = F.urls[o.id],
-              n = str(o.f.name, 100) || 'ファイル';
-            return `<div class="gl"><div style="flex:1 1 180px;overflow-wrap:anywhere"><b>${esc(n)}</b><br><span class="mute">${fsize(+o.f.size || 0)}・${esc(nameOf(o.to))} から</span></div>${u ? `<a class="abtn" href="${esc(u)}" download="${esc(n)}">保存する</a><button class="x" data-act="stDrop" data-id="${esc(o.id)}">この機種から消す</button>` : wareState(o)}</div>`;
+              n = fileName(o.f.name);
+            return `<div class="gl"><div style="flex:1 1 180px;overflow-wrap:anywhere"><b>${esc(n)}</b><br><span class="mute">${fsize(+o.f.size || 0)}・${esc(nameOf(o.to))} から</span>${runsNote(n)}</div>${u ? `<a class="abtn" href="${esc(u)}" download="${esc(n)}">保存する</a><button class="x" data-act="stDrop" data-id="${esc(o.id)}">この機種から消す</button>` : wareState(o)}</div>`;
           })
           .join('')}</div>`
       : ''

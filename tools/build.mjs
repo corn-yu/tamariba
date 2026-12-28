@@ -1,5 +1,6 @@
 // Puts the parts in src/ together into the single index.html that is published.
 // Usage: node tools/build.mjs
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
@@ -31,5 +32,26 @@ const page = read('src/index.html')
   .replace('/*{{VENDOR}}*/', () => read('src/vendor/trystero.js').trimEnd())
   .replace('/*{{APP}}*/', () => app);
 
-writeFileSync(new URL('index.html', root), page);
+// Only the scripts that are built in may run, and the page may talk only to the addresses it needs. Should a message ever get
+// past the cleaning as code, the browser refuses to run it.
+const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
+const relays = [...new Set(read('src/vendor/trystero.js').match(/wss:\/\/[a-z0-9./-]+/g))];
+const csp = [
+  "default-src 'none'",
+  `script-src ${scripts.join(' ')}`,
+  "style-src 'unsafe-inline' https://fonts.googleapis.com",
+  'font-src https://fonts.gstatic.com',
+  "img-src 'self' data: blob:",
+  "media-src 'self' data: blob: mediastream:",
+  `connect-src 'self' ${app.match(/PUSH_URL = '([^']+)'/)[1]} http://127.0.0.1:47821 ${relays.join(' ')}`,
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "base-uri 'none'",
+  "form-action 'none'",
+].join('; ');
+if (scripts.length !== 4) throw new Error(`expected 4 scripts, found ${scripts.length}`);
+writeFileSync(
+  new URL('index.html', root),
+  page.replace('{{CSP}}', () => csp),
+);
 console.log(`index.html built, version ${version}`);

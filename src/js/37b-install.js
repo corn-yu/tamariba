@@ -16,7 +16,7 @@ function deskCard() {
   const box = h => `<div class="card" id="deskCard"><h3>アプリとして使う</h3>${h}</div>`;
   if (hasExe)
     return box(`<p style="margin-top:0">Edgeなどのブラウザを使わずに、デスクトップのアイコンから開けます。無料です。</p>
-    <ul class="insl"><li>閉じても右下に残って、呼び出しや通知を受け取る</li><li>ゲーム中でも、キーひとつでマイクのON/OFF</li><li>遊んだゲームを自動で記録</li><li>通話の小窓をゲームの上に出す</li></ul>
+    <ul class="insl"><li>閉じても右下に残って、呼び出しや通知を受け取る</li><li>ゲーム中でも、キーひとつでマイクのON/OFF</li><li>遊んだゲームを自動で記録（ONにした人だけ）</li><li>通話の小窓をゲームの上に出す</li></ul>
     <a class="abtn" href="${PC_EXE}">Windows用アプリをダウンロード</a>
     <ol class="insl"><li>ダウンロードした「tamariba-setup」を開く</li><li>青い画面で「WindowsによってPCが保護されました」と出たら、<b>詳細情報</b>→<b>実行</b></li><li>開いたら「ログイン」を押して、番号${P.num ? `（<b>${numFmt(P.num)}</b>）` : ''}とあいことばを入れる</li></ol>
     ${P.bk ? '' : '<p style="color:var(--acc)"><b>先に、すぐ上の「ほかの機種・引き継ぎ」で、あいことばを決めてください。</b>決めないと、友達やptを引き継げません。</p>'}
@@ -97,7 +97,13 @@ function pcCard() {
     )}</select></label>${s.key && !s.keyOk ? '<p style="color:var(--acc)">このキーは、ほかのソフトが使っています。別のキーにしてね。</p>' : ''}
   <label class="muc"><input type="checkbox" data-pcs="auto" ${s.auto ? 'checked' : ''}>パソコンをつけたら自動で開く（右下に隠れてはじまります）</label>
   <label class="muc"><input type="checkbox" data-pcs="tray" ${s.tray ? 'checked' : ''}>×で閉じても、右下に残して通知を受け取る</label>
+  ${typeof s.timer === 'boolean' ? `<label class="muc"><input type="checkbox" data-pcs="timer" ${s.timer ? 'checked' : ''}>遊んだゲームの時間を自動で測る（いちばん前に出ているソフトの名前を見ます）</label>` : ''}
   <p class="mute" style="margin-bottom:0">アプリの版：${esc(s.ver)}。完全に終わらせるときは、右下の小さなアイコンを右クリック→「終了」。</p></div>`;
+}
+async function pcTimer() {
+  pcSet = await PC.set('timer', true);
+  await helpTick();
+  renderMain();
 }
 function pcDraw() {
   const c = $('#deskCard');
