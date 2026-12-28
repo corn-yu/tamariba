@@ -45,6 +45,26 @@ async function relayReady() {
 }
 
 /* --- back to the same place, and into the same call, after an update --- */
+/* Nobody could be reached. Is it our own way to the relay, or is the other one simply not there? Only the first is our fault. */
+let relayAsk = null;
+const relayWorks = () =>
+  (relayAsk =
+    relayAsk ||
+    new Promise(ok => {
+      const pc = new RTCPeerConnection({}),
+        end = v => {
+          clearTimeout(t);
+          pc.close();
+          ok(v);
+          setTimeout(() => (relayAsk = null), 20e3);
+        },
+        t = setTimeout(() => end(false), 9000);
+      pc.onicecandidate = e => e.candidate?.type === 'relay' && end(true);
+      pc.createDataChannel('x');
+      pc.createOffer()
+        .then(o => pc.setLocalDescription(o))
+        .catch(() => end(false));
+    }));
 function placeNow() {
   const i = $('#msg');
   if (i && !V.edit) setKey(X.drafts, V.ch, i.value);
@@ -74,10 +94,11 @@ function placeNow() {
 }
 async function backToCall(c) {
   if (!c || !idOk(c.vc)) return;
-  const s = c.p ? FR.get(c.p) : S.get(c.r);
-  if (!s) return;
-  for (let i = 0; i < 60 && !s.prof; i++) await new Promise(r => setTimeout(r, 200));
-  if (C.local || !s.prof) return;
+  // at the start the lines to friends are not there yet
+  const find = () => (c.p ? FR.get(c.p) : S.get(c.r));
+  for (let i = 0; i < 75 && !find()?.prof; i++) await new Promise(r => setTimeout(r, 200));
+  const s = find();
+  if (C.local || !s?.prof) return;
   toast('通話に戻っています…');
   // the others are heard of a little later; until then nobody is rung again
   C.again = Date.now();

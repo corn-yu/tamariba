@@ -49,6 +49,36 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pageshow', e => {
   if (e.persisted) back(60e3);
 });
+/* Everybody gone at once: often it is our own network, and a line that dies behind a Wi-Fi which stays up is not reported by anyone.
+   The library then tries again ever more rarely. So look every few seconds, and connect anew the moment something gets through. */
+let lost = false,
+  had = false;
+const netAlive = () =>
+  fetch('version.json?n=' + Date.now(), { cache: 'no-store', signal: AbortSignal.timeout(4000) }).then(
+    r => r.ok,
+    () => false,
+  );
+async function lookOut() {
+  if (lost || location.protocol === 'file:') return;
+  lost = true;
+  const from = Date.now();
+  try {
+    while (!links().some(s => s.online.size)) {
+      if (await netAlive()) {
+        LK.kick = 0;
+        return kick();
+      }
+      await new Promise(r => setTimeout(r, Date.now() - from < 600e3 ? 2500 : 15e3));
+    }
+  } finally {
+    lost = false;
+  }
+}
+setInterval(() => {
+  const any = links().some(s => s.online.size);
+  if (had && !any) lookOut();
+  had = any;
+}, 1000);
 let lkT = Date.now(),
   lone = 0;
 setInterval(() => {

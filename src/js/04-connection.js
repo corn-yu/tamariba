@@ -208,7 +208,17 @@ async function connect(s) {
   room.onError(e => {
     if (e && e.code === 'relay-failed' && !s.online.size) setNet(s, '接続サーバーに届きません（ネットを確認）');
     else if (e && e.code === 'peer-connect-failed' && !s.online.size && HIDDEN)
-      setNet(s, '中継につながりません。ちがうWi-Fiや回線で試してみてね');
+      relayWorks().then(ok => {
+        if (s.online.size) return;
+        if (ok)
+          setNet(
+            s,
+            s.pair
+              ? '友達のネットが切れているかも。戻ったら自動でつながります'
+              : 'つながらない人がいます。戻ったら自動でつながります',
+          );
+        else setNet(s, '自分の回線から中継につながりません。ちがうWi-Fiや回線で試してみてね');
+      });
   });
   prof = s.prof = room.makeUserState(
     'prof',
