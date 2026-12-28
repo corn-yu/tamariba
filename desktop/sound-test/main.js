@@ -2,8 +2,7 @@
 const { app, BrowserWindow, desktopCapturer, session } = require('electron');
 const fs = require('node:fs'),
   path = require('node:path'),
-  { spawn } = require('node:child_process'),
-  os = require('node:os');
+  { spawn } = require('node:child_process');
 const out = {},
   file = path.join(process.env.OUT || '.', 'sound.json');
 const save = () => fs.writeFileSync(file, JSON.stringify(out, null, 1));
@@ -26,7 +25,7 @@ const page = `(async()=>{
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.whenReady().then(async () => {
   setTimeout(() => (save(), app.exit(1)), 70e3);
-  const tone = path.join(os.tmpdir(), 'tone.wav');
+  const tone = path.join(process.env.OUT || '.', 'tone.wav');
   wav(tone, 1000, 60);
   const p = spawn('powershell', ['-NoProfile', '-Command', `(New-Object Media.SoundPlayer '${tone}').PlaySync()`], { windowsHide: true });
   const w = new BrowserWindow({ show: true, width: 400, height: 300 });

@@ -161,7 +161,7 @@ function visit(num) {
   } catch (e) {
     return;
   }
-  visits[num] = r;
+  setKey(visits, num, r);
   const fr = r.makeAction('fr');
   fr.onMessage(async (d, c) => {
     if ((await numOf(c.userId)) === num) onFriend(d, c.userId, () => {});
@@ -201,7 +201,7 @@ function askFriend(q) {
     toast('返事待ちが多すぎます。どれか取り消してね');
     return false;
   }
-  P.out[q.num] = { at: Date.now(), tk: q.tk, st: '' };
+  setKey(P.out, q.num, { at: Date.now(), tk: q.tk, st: '' });
   saveP();
   visit(q.num);
   redrawHome();

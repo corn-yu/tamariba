@@ -224,7 +224,7 @@ function mailGet(id) {
     let pt = EV_PT;
     const a = setOf(e.s).filter(i => !has(i) && !ST[i]);
     if (a.length) {
-      const k = a[crypto.getRandomValues(new Uint32Array(1))[0] % a.length];
+      const k = a[oneOf(a.length)];
       setItem(k, 1);
       won.push(wonIt(k));
     } else pt += 100;

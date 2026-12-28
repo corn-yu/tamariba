@@ -234,6 +234,7 @@ async function connect(s) {
     'bell',
     'md',
     'chk',
+    'nv',
   ])
     A[k] = room.makeAction(k);
   setupFiles(s);
@@ -243,6 +244,7 @@ async function connect(s) {
   A.sfx.onMessage((d, c) => onSfx(s, d, c.userId));
   // older versions ask here for a direct route: always no
   A.rt.onMessage((d, c) => d?.o && A.rt.send({ k: d.k, x: 1 }, { target: c.peerId }).catch(() => {}));
+  A.nv.onMessage((d, c) => onNv(s, d, c));
   A.chk.onMessage((d, c) => onEven(s, d, c));
   A.md.onMessage((d, c) => onAlt(s, d, c));
   s.vis = new Map();

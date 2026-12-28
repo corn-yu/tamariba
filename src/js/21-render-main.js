@@ -203,7 +203,7 @@ function renderChatList() {
   }
   const last = a.length ? ord(a[a.length - 1]) : 0;
   if (last > (D.lastRead[V.ch] || 0) && !document.hidden && document.hasFocus()) {
-    D.lastRead[V.ch] = last;
+    setKey(D.lastRead, V.ch, last);
     save();
     shareRead();
     renderRail();

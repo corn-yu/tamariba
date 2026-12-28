@@ -34,11 +34,19 @@ const page = read('src/index.html')
 
 // Only the scripts that are built in may run, and the page may talk only to the addresses it needs. Should a message ever get
 // past the cleaning as code, the browser refuses to run it.
-const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
+const scripts = page
+  .split('<script>')
+  .slice(1)
+  .map(
+    t =>
+      `'sha256-${createHash('sha256')
+        .update(t.slice(0, t.indexOf('</script>')))
+        .digest('base64')}'`,
+  );
 const relays = [...new Set(read('src/vendor/trystero.js').match(/wss:\/\/[a-z0-9./-]+/g))];
 const csp = [
   "default-src 'none'",
-  `script-src ${scripts.join(' ')}`,
+  `script-src ${scripts.join(' ')} https://corn-yu.github.io/tamariba/voice.js`,
   "style-src 'unsafe-inline' https://fonts.googleapis.com",
   'font-src https://fonts.gstatic.com',
   "img-src 'self' data: blob:",

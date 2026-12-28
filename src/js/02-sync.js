@@ -15,6 +15,10 @@ const idOk = i => typeof i === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(i) && i 
 const TXT_F = ['id', 'by', 'ch', 'kind', 'text', 'name', 'title', 'q', 'fx', 'sid', 'mid', 'to', 'own'],
   NUM_F = ['at', 'o', 'u', 'ts', 'od'],
   ODD_KEYS = ['__proto__', 'constructor', 'prototype', 'toString', 'valueOf', 'toJSON', 'toLocaleString', 'hasOwnProperty'];
+/* Writes under a name that came from outside: never one of the names above. */
+const setKey = (o, k, v) => {
+  if (!ODD_KEYS.includes(k)) Object.assign(o, Object.fromEntries([[k, v]]));
+};
 function tame(v, deep = 0) {
   if (v === null || typeof v !== 'object') return typeof v === 'number' && !Number.isFinite(v) ? 0 : v;
   if (deep > 8) return null;

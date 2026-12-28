@@ -415,7 +415,7 @@ document.addEventListener('change', e => {
     muSave();
     if (muRk === 'try') muR.currentTime = +t.value;
   } else if (['call', 'bell', 'msg'].includes(k.muk)) {
-    MU[k.muk] = muOfId(t.value) ? t.value : '';
+    MU[k.muk] = muOfId(t.value)?.id || '';
     muSave();
     muDraw();
   } else if (['one', 'sh', 'inc'].includes(k.mub)) {

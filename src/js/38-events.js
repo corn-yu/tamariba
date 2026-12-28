@@ -126,7 +126,7 @@ document.addEventListener('click', async e => {
       p = i.selectionStart,
       l = i.value.slice(0, p).replace(/@[^\s@]*$/, '@' + b.dataset.n + ' ');
     i.value = l + i.value.slice(p);
-    X.drafts[V.ch] = i.value;
+    setKey(X.drafts, V.ch, i.value);
     i.focus();
     i.setSelectionRange(l.length, l.length);
     sug();
@@ -840,7 +840,7 @@ document.addEventListener('submit', async e => {
       return;
     }
     i.value = '';
-    delete X.drafts[V.ch];
+    setKey(X.drafts, V.ch, '');
     V.stick = true;
     {
       const r = V.re && D.msgs[V.re],
@@ -960,7 +960,7 @@ document.addEventListener('input', e => {
   if (e.target.id === 'msg') {
     sug();
     if (V.edit) return;
-    X.drafts[V.ch] = e.target.value;
+    setKey(X.drafts, V.ch, e.target.value);
     typing(true);
     clearTimeout(typT);
     typT = setTimeout(() => typing(false), 2500);

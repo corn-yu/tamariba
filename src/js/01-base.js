@@ -3,7 +3,16 @@ const esc = s =>
   String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const str = (s, n) => (typeof s === 'string' ? s.slice(0, n) : '');
 const nid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
+const rnd = n => Array.from({ length: n }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[oneOf(31)]).join('');
+/* One of n, every one equally likely: numbers that do not fit are thrown away instead of being folded over. */
+function oneOf(n) {
+  let mask = 1;
+  while (mask < n - 1) mask = mask * 2 + 1;
+  const a = new Uint32Array(1);
+  do crypto.getRandomValues(a);
+  while ((a[0] & mask) >>> 0 >= n);
+  return (a[0] & mask) >>> 0;
+}
 const lsGet = k => {
   try {
     return JSON.parse(localStorage.getItem(k));

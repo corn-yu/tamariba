@@ -355,7 +355,7 @@ function cupAct(a, b) {
     renderMain();
   } else if (a === 'cpLuck') {
     if (e?.d === dayKey()) return;
-    const n = 1 + (crypto.getRandomValues(new Uint32Array(1))[0] % 100);
+    const n = 1 + oneOf(100);
     cupPut(x, c, { v: (+e?.v || 0) + n, d: dayKey(), l: n });
     beep(784, n > 80 ? 4 : 2);
     if (n > 80) playFx('fx_star');

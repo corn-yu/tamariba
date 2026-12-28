@@ -201,7 +201,7 @@ function seaGift() {
   (g.gf = g.gf || {})[k] = 1;
   const a = setOf(season().id).filter(i => !has(i) && !ST[i]);
   if (a.length) {
-    const i = a[crypto.getRandomValues(new Uint32Array(1))[0] % a.length];
+    const i = a[oneOf(a.length)];
     g.items[i] = 1;
     touchIt(i);
     toast(`「${itemName(i)}」をもらった！`);

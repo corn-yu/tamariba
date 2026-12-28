@@ -47,7 +47,7 @@ async function relayReady() {
 /* --- back to the same place, and into the same call, after an update --- */
 function placeNow() {
   const i = $('#msg');
-  if (i && !V.edit) X.drafts[V.ch] = i.value;
+  if (i && !V.edit) setKey(X.drafts, V.ch, i.value);
   const mic = micT();
   return {
     k: X.fun ? 'fun' : X.home ? 'home' : keyOf(X),

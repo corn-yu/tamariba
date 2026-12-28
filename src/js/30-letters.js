@@ -462,15 +462,14 @@ let pulls = null,
   spinning = false;
 function drawOne(min) {
   const g = G(),
-    r = crypto.getRandomValues(new Uint32Array(2)),
-    x = (r[0] / 4294967296) * 100;
+    x = oneOf(100);
   let q = x < ODDS.S ? 'S' : x < ODDS.S + ODDS.R ? 'R' : 'N';
   if (min && q === 'N') q = 'R';
   g.pity++;
   if (g.pity >= 50) q = 'S';
   if (q === 'S') g.pity = 0;
   const pool = COLL.flatMap(k => (rar(k) === q && inSeason(k) ? (seaOf(k) ? [k, k] : [k]) : [])),
-    k = pool[r[1] % pool.length],
+    k = pool[oneOf(pool.length)],
     dup = has(k);
   if (dup) g.bal += RB[q] * (abOn('luck') ? 2 : 1);
   else g.items[k] = 1;

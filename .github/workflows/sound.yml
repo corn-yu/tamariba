@@ -24,11 +24,12 @@ jobs:
           $null = $p.WaitForExit(90000)
           # アプリそのもので：ほかのソフトが 1000Hz を鳴らしている間に「パソコンの音も流す」を押す
           New-Item -ItemType Directory -Force ..\out\app | Out-Null
-          $t = Start-Process -PassThru powershell -ArgumentList '-NoProfile','-Command',"while(1){(New-Object Media.SoundPlayer '$env:TEMP\tone.wav').PlaySync()}"
+          $t = Start-Process -PassThru powershell -ArgumentList '-NoProfile','-Command',"while(1){(New-Object Media.SoundPlayer '$env:OUT\tone.wav').PlaySync()}"
           $a = (Resolve-Path ..\out\app).Path; $env:REAL_SOUND = '1'
           $p = Start-Process -PassThru node_modules\electron\dist\electron.exe -ArgumentList '.',"--smoke=$a" -RedirectStandardError ..\out\err2.txt
           $null = $p.WaitForExit(260000)
           Stop-Process -Id $t.Id
+          Remove-Item ..\out\tone.wav -ErrorAction SilentlyContinue
           Remove-Item -Recurse -Force ..\out\app\user -ErrorAction SilentlyContinue
         shell: pwsh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

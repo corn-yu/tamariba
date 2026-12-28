@@ -74,7 +74,11 @@ function renderVids() {
 /* voices play from elements outside the page area, so they keep going while you chat or switch hangouts */
 function syncAudio() {
   const w = $('#aud'),
-    want = C.local ? callList().filter(([u, s]) => u !== 'me' && s) : [];
+    want = C.local
+      ? callList()
+          .filter(([u, s]) => u !== 'me' && s)
+          .map(([u, s]) => [u, hearS(u, s)])
+      : [];
   [...w.children].forEach(a => {
     if (!want.some(([u]) => u === a.dataset.u)) {
       a.srcObject = null;
@@ -165,7 +169,7 @@ async function renderDevs() {
   <div class="grid2"><label>スピーカー・ヘッドホン（聞こえる方）<select id="sinkSel" ${canSink && outs.length ? '' : 'disabled'}>${canSink && outs.length ? outs.map(d => `<option value="${esc(d.deviceId)}" ${d.deviceId === (P.sink || 'default') ? 'selected' : ''}>${esc(d.label || 'スピーカー')}</option>`).join('') : '<option>本体の設定に従う</option>'}</select></label>
   <label>マイク（話す方）<select id="micSel" ${ins.length ? '' : 'disabled'}>${ins.map(d => `<option value="${esc(d.deviceId)}" ${d.deviceId === curMic ? 'selected' : ''}>${esc(d.label || 'マイク')}</option>`).join('') || '<option>マイクが見つかりません</option>'}</select></label></div>
   <div style="margin-top:10px"><b style="font-size:14px">マイクの反応</b><div class="meter" style="height:16px"><i id="micLvl" style="width:0%;background:var(--ok);transition:width .1s"></i></div><div class="mute" id="micSt">${C.local ? '' : '通話に入る前に試せます'}</div>${C.local ? '' : `<button data-act="micTest" style="margin-top:6px">${C.test ? 'マイクテストをやめる' : 'マイクをテストする'}</button>`}</div>
-  ${C.local ? '<div style="margin-top:12px"><b style="font-size:14px">いまの状態</b><div id="callSt" class="mute">調べています…</div><button data-act="boost" style="margin-top:6px">' + (C.boost ? '普通の鳴らし方に戻す' : '別の方法で鳴らす（音が大きくなります）') + '</button></div>' : ''}
+  ${C.local ? '<div style="margin-top:12px"><b style="font-size:14px">いまの状態</b><div id="callSt" class="mute">調べています…</div><div id="nvSt" class="mute">' + nvText() + '</div><button data-act="boost" style="margin-top:6px">' + (C.boost ? '普通の鳴らし方に戻す' : '別の方法で鳴らす（音が大きくなります）') + '</button></div>' : ''}
   <div class="row" style="margin-top:8px"><button data-act="testSound">テスト音を鳴らす</button><span class="mute">${!canSink ? 'このブラウザでは出力先を選べません。スマホかパソコン本体の設定に従います。' : !named ? '通話に一度入ると、機器の名前が表示されます。' : 'テスト音が聞こえる機器を選んでください。'}</span></div>`;
 }
 async function switchMic(id) {
@@ -232,7 +236,7 @@ const needB = k => {
 function syncBoost() {
   const on = C.local && tone && tone.state === 'running';
   for (const k in bst)
-    if (!on || bst[k].ctx !== tone || bst[k].st !== C.remotes[k] || !needB(k)) {
+    if (!on || bst[k].ctx !== tone || bst[k].st !== hearS(k, C.remotes[k]) || !needB(k)) {
       try {
         bst[k].src.disconnect();
         bst[k].g.disconnect();
@@ -240,7 +244,8 @@ function syncBoost() {
       delete bst[k];
     }
   if (on)
-    for (const [k, st] of callList())
+    for (const [k, s0] of callList()) {
+      const st = hearS(k, s0);
       if (k !== 'me' && st && !bst[k] && needB(k) && st.getAudioTracks().length)
         try {
           const src = tone.createMediaStreamSource(st),
@@ -250,6 +255,7 @@ function syncBoost() {
           src.connect(g).connect(c).connect(tone.destination);
           bst[k] = { src, g, ctx: tone, st };
         } catch (e) {}
+    }
   for (const a of document.querySelectorAll('#aud audio')) {
     const k = a.dataset.u,
       vo = volOf(k);
@@ -495,7 +501,7 @@ setInterval(() => {
   for (const [u, s] of callList()) {
     if (!s || !s.getAudioTracks().length) continue;
     let a = C.an[u];
-    const m = isIOS && u !== 'me' ? rxLevel(u) : lvlOf(u, u === 'me' ? micS() : s);
+    const m = isIOS && u !== 'me' ? rxLevel(u) : lvlOf(u, u === 'me' ? micS() : hearS(u, s));
     C.pk[u] = Math.max(m, (C.pk[u] || 0) * 0.97);
     const mt = u === 'me' && micT()?.enabled === false;
     const on = m > 10 && !mt;
@@ -830,6 +836,7 @@ function leaveCall() {
   C.vc = null;
   C.camTrack = null;
   C.remotes = {};
+  nvStop();
   altEndAll();
   C.sent = new Set();
   C.an = {};

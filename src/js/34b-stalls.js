@@ -620,8 +620,10 @@ const ST_KEEP = ['stItem', 'stNote', 'stPt', 'stN', 'stLa', 'stLb'];
 document.addEventListener('input', e => {
   if (ST_KEEP.includes(e.target.id) && e.target.closest('#stForm')) (V.stD = V.stD || {})[e.target.id] = e.target.value;
 });
+// the item itself out of our own bag, not the text the page holds
+const itemPicked = () => KINDS.flatMap(([, o]) => Object.keys(o)).find(k => k === $('#stItem')?.value);
 function stallPick() {
-  const k = $('#stItem')?.value;
+  const k = itemPicked();
   if (!k) return;
   $('#stPic').innerHTML = thumb(k);
   const n = $('#stN');
@@ -694,7 +696,7 @@ async function openStall() {
     lsSet('tamariba:sf', SF);
     l = { ...base, left: n, f: { name: str(file.name, 100), size: file.size, type: str(file.type, 80), ...(dep || {}) } };
   } else {
-    const k = $('#stItem')?.value;
+    const k = itemPicked();
     if (!realItem(k) || !has(k)) return toast('そのアイテムは持っていません');
     const n = FX[k] ? numIn('#stN', g.items[k]) : 1;
     if (!n) return toast('在庫は、持っている数までです');
