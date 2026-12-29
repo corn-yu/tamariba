@@ -1,7 +1,8 @@
 /* The near voice of a call, away from the page so that nothing the page does makes it stutter. The same file is two things:
    in the audio engine it takes in and gives out sound, as a worker it packs, seals and carries it. */
 const RATE = 48000,
-  FRAME = 960; // 20 ms
+  FRAME = 960, // 20 ms
+  PACK = 3; // so many go out together: the relay's free share of a day counts messages, not their size
 
 if (typeof AudioWorkletProcessor !== 'undefined') {
   registerProcessor(
@@ -41,7 +42,7 @@ if (typeof AudioWorkletProcessor !== 'undefined') {
         this.q = [];
         this.at = 0;
         this.have = 0;
-        this.want = FRAME * 3;
+        this.want = FRAME * (PACK + 1);
         this.run = false;
         this.low = 1e9;
         this.t = 0;
@@ -96,7 +97,7 @@ if (typeof AudioWorkletProcessor !== 'undefined') {
         if ((this.t += 128) >= RATE * 3) {
           if (this.run && this.low < 1e9) {
             if (this.low > FRAME * 1.5) {
-              this.want = Math.max(FRAME * 2, this.want - FRAME / 2);
+              this.want = Math.max(FRAME * PACK, this.want - FRAME / 2);
               this.drop(Math.min(this.low - FRAME, FRAME));
               this.gain = 0.3;
             }
@@ -161,7 +162,7 @@ if (typeof AudioWorkletProcessor !== 'undefined') {
         const b = new Uint8Array(c.byteLength);
         c.copyTo(b);
         hold.push(b);
-        if (hold.length === 2) send(hold.splice(0));
+        if (hold.length >= PACK) send(hold.splice(0));
       },
       error: () => (enc = null),
     });

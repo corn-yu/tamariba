@@ -57,7 +57,7 @@ let src = null, // {rd, screen}
   easy = Date.now(),
   bad = 0;
 const top = () => (src?.screen ? 3.5e6 : 9e5),
-  fps = () => (src?.screen ? 30 : 20);
+  fps = () => 20; // the relay's free share of a day counts messages
 function setRate(r) {
   r = Math.round(Math.max(src?.screen ? 5e5 : 1.5e5, Math.min(top(), r)));
   if (r === rate) return;
@@ -141,6 +141,8 @@ function show(f) {
 async function look(o) {
   const r = o.rd.getReader();
   let last = -1e9,
+    next = -1e9, // when the next one is due: 20 a second also out of a source with 30
+   
     keep = null;
   o.end = () => r.cancel().catch(() => {});
   // a screen on which nothing moves gives no new pictures: whoever comes later still has to get one
@@ -157,7 +159,8 @@ async function look(o) {
     for (;;) {
       const { value: f, done } = await r.read();
       if (done) break;
-      if (src === o && f.timestamp - last > (1e6 / fps()) * 0.8) {
+      if (src === o && (o.screen ? f.timestamp > next - 4000 : f.timestamp - last > (1e6 / fps()) * 0.8)) {
+        next = Math.max(next + 1e6 / fps(), f.timestamp);
         last = f.timestamp;
         try {
           show(f);
