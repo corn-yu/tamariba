@@ -107,6 +107,7 @@ function makeWin(hidden) {
         action: 'allow',
         overrideBrowserWindowOptions: {
           alwaysOnTop: true,
+          focusable: false, // 押しても、遊んでいるゲームからキーをうばわない（ボタンはそのまま押せる）
           frame: false, // つかむ所と閉じるボタンはページの中にある
           minWidth: 200,
           minHeight: 160,

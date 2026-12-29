@@ -99,6 +99,70 @@ exports.all = async ({ app, win, dir, timer, front, state }) => {
     await shot(w, 'mini');
     return { frameless: w.getSize().join() === w.getContentSize().join(), top: w.isAlwaysOnTop(), video: await w.webContents.executeJavaScript("document.querySelector('#pv video').videoWidth"), pc: await w.webContents.executeJavaScript('typeof window.tbPC') };
   });
+  // 小窓は、ゲームの手前で開いても押しても、ゲームからキーをうばわない。本物のマウスで押し、うばう作り（old）とくらべる
+  await step('miniKeys', async () => {
+    const w = BrowserWindow.getAllWindows().find(w => w !== win && w.isAlwaysOnTop());
+    if (!w) return false;
+    const user = require('koffi').load('user32.dll'),
+      to = user.func('bool __stdcall SetCursorPos(int x, int y)'),
+      press = user.func('void __stdcall mouse_event(uint32 f, uint32 x, uint32 y, uint32 d, uintptr_t e)'),
+      click = async (x, y) => {
+        to(Math.round(x), Math.round(y));
+        await zz(200);
+        press(2, 0, 0, 0, 0);
+        await zz(60);
+        press(4, 0, 0, 0, 0);
+        await zz(500);
+      },
+      game = new BrowserWindow({ x: 0, y: 0, width: 300, height: 220, title: 'game' }),
+      mj = c => w.webContents.executeJavaScript(c),
+      mic = "document.querySelector('#pbar [data-p=mic]').textContent",
+      button = async () => {
+        const b = w.getContentBounds(),
+          p = await mj("(()=>{const q=document.querySelector('#pbar [data-p=mic]').getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2]})()");
+        await click(b.x + p[0], b.y + p[1]);
+      },
+      round = async () => {
+        await click(150, 150);
+        const before = game.isFocused(),
+          a = await mj(mic);
+        await button();
+        return { before, kept: game.isFocused(), works: a !== (await mj(mic)) };
+      };
+    await zz(1000);
+    w.setBounds({ x: 420, y: 60, width: 360, height: 320 });
+    await zz(500);
+    const now = await round();
+    // 上のつまみで、今までどおり動かせる
+    const from = w.getBounds();
+    to(from.x + from.width / 2, from.y + 8);
+    await zz(200);
+    press(2, 0, 0, 0, 0);
+    for (let i = 1; i <= 8; i++) {
+      await zz(40);
+      to(from.x + from.width / 2 + i * 10, from.y + 8 + i * 5);
+    }
+    await zz(100);
+    press(4, 0, 0, 0, 0);
+    await zz(500);
+    const moved = w.getBounds().x - from.x,
+      drag = { moved, kept: game.isFocused() };
+    w.setFocusable(true);
+    const old = await round();
+    w.setFocusable(false);
+    w.setAlwaysOnTop(true, 'screen-saver');
+    // 閉じて開き直したときも、うばわない
+    w.close();
+    await zz(800);
+    await click(150, 150);
+    await js("document.querySelector('[data-act=pip]')||document.querySelector('.callbar [data-act=callMore]').click()");
+    await js("document.querySelector('[data-act=pip]').click()");
+    await zz(2500);
+    const n = BrowserWindow.getAllWindows().find(x => x !== win && x !== game && x.isAlwaysOnTop()),
+      opened = { shown: !!n && n.isVisible(), kept: game.isFocused() };
+    game.destroy();
+    return { now, drag, old, opened, ok: now.before && now.kept && now.works && moved > 40 && drag.kept && opened.shown && opened.kept };
+  });
   await step('oldWay', async () => {
     const t = Date.now();
     const l = await require('electron').desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 200 } });
@@ -132,7 +196,7 @@ exports.all = async ({ app, win, dir, timer, front, state }) => {
     win.show();
     return h;
   });
-  out.done = true;
+  out.done = out.miniKeys?.ok === true; // だめなら配らない
   fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(out, null, 1));
   timer.stop();
   app.exit(0);
