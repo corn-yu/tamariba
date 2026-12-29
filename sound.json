@@ -1,0 +1,19 @@
+{
+ "loopback": {
+  "ctx": "running",
+  "track": "live",
+  "label": "System audio",
+  "own440": -28,
+  "other1000": -29,
+  "none3000": -162
+ },
+ "loopbackWithoutChrome": {
+  "ctx": "running",
+  "track": "live",
+  "label": "System audio",
+  "own440": -165,
+  "other1000": -29,
+  "none3000": -196
+ },
+ "good": true
+}
