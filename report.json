@@ -1,0 +1,219 @@
+{
+ "ver": "1.0.9",
+ "electron": "45.8.2",
+ "os": "10.0.26100",
+ "errors": [
+  "Executing inline script violates the following Content Security Policy directive 'script-src 'sha256-R7WxJQSPdLSgXvvXUwOMWwReFW7z3+PMTHWwP6LHW6o=' 'sha256-Zz0UF1FmMUNJhXh+Rzr3HN2p2UmhkilMo37hPbfowzM='"
+ ],
+ "page": true,
+ "noNode": true,
+ "begin": true,
+ "settings": true,
+ "autostart": [
+  true,
+  false
+ ],
+ "front": {
+  "path": "C:\\Windows\\System32\\notepad.exe",
+  "title": "Untitled - Notepad",
+  "desc": "Notepad"
+ },
+ "timer": {
+  "app": "tamariba-timer",
+  "v": 1,
+  "h": "c09f4cf56c24",
+  "now": null,
+  "g": [],
+  "recent": [
+   {
+    "id": "notepad",
+    "n": "Notepad"
+   }
+  ],
+  "off": []
+ },
+ "timerOff": true,
+ "csp": true,
+ "timerOther": true,
+ "server": 200,
+ "call": true,
+ "hotkey": [
+  true,
+  true
+ ],
+ "micKey": [
+  "マイクON",
+  "マイクOFF"
+ ],
+ "sound": {
+  "own440": null,
+  "other1000": null,
+  "mic": "マイクOFF"
+ },
+ "mini": {
+  "frameless": true,
+  "top": true,
+  "video": 640,
+  "pc": "undefined"
+ },
+ "miniKeys": {
+  "now": {
+   "before": true,
+   "kept": true,
+   "works": true
+  },
+  "drag": {
+   "moved": 70,
+   "kept": true,
+   "log": [
+    [
+     "moved",
+     true,
+     true
+    ]
+   ]
+  },
+  "old": {
+   "before": true,
+   "kept": false,
+   "works": true
+  },
+  "opened": {
+   "shown": true,
+   "kept": true
+  },
+  "ok": true
+ },
+ "miniSize": {
+  "now": [
+   {
+    "side": "right",
+    "inset": 1,
+    "hold": 0,
+    "a": true,
+    "grew": "60,0",
+    "ok": true,
+    "kept": true
+   },
+   {
+    "side": "right",
+    "inset": 3,
+    "hold": 120,
+    "a": true,
+    "grew": "60,0",
+    "ok": true,
+    "kept": true
+   },
+   {
+    "side": "right",
+    "inset": 5,
+    "hold": 400,
+    "a": true,
+    "grew": "60,0",
+    "ok": true,
+    "kept": true
+   },
+   {
+    "side": "corner",
+    "inset": 1,
+    "hold": 0,
+    "a": true,
+    "grew": "60,60",
+    "ok": true,
+    "kept": true
+   },
+   {
+    "side": "corner",
+    "inset": 3,
+    "hold": 120,
+    "a": true,
+    "grew": "60,60",
+    "ok": true,
+    "kept": true
+   },
+   {
+    "side": "corner",
+    "inset": 5,
+    "hold": 400,
+    "a": true,
+    "grew": "60,60",
+    "ok": true,
+    "kept": true
+   },
+   {
+    "side": "left",
+    "inset": 1,
+    "hold": 0,
+    "a": true,
+    "grew": "60,0",
+    "ok": true,
+    "kept": true
+   },
+   {
+    "side": "left",
+    "inset": 3,
+    "hold": 120,
+    "a": true,
+    "grew": "60,0",
+    "ok": true,
+    "kept": true
+   },
+   {
+    "side": "left",
+    "inset": 5,
+    "hold": 400,
+    "a": true,
+    "grew": "60,0",
+    "ok": true,
+    "kept": true
+   },
+   {
+    "side": "bottom",
+    "inset": 1,
+    "hold": 0,
+    "a": true,
+    "grew": "0,60",
+    "ok": true,
+    "kept": true
+   },
+   {
+    "side": "bottom",
+    "inset": 3,
+    "hold": 120,
+    "a": true,
+    "grew": "0,60",
+    "ok": true,
+    "kept": true
+   },
+   {
+    "side": "bottom",
+    "inset": 5,
+    "hold": 400,
+    "a": true,
+    "grew": "0,60",
+    "ok": true,
+    "kept": true
+   }
+  ],
+  "cursor": "e-resize,se-resize,auto",
+  "ok": true
+ },
+ "oldWay": [
+  4,
+  56
+ ],
+ "screen": {
+  "window": 31,
+  "names": 38,
+  "n": 3,
+  "pictures": 192,
+  "on": true
+ },
+ "notify": true,
+ "tray": [
+  false,
+  false,
+  true
+ ],
+ "done": true
+}

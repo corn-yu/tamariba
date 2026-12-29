@@ -1,0 +1,21 @@
+UpdateLogging: UpdateSessionGuid: EAD15CE3-599E-4D77-8668-E6C80EDC1F8D
+Signature update started . . .
+
+Service Version: 4.18.26100.4
+Engine Version: 1.1.26110.12
+AntiSpyware Signature Version: 1.469.17.0
+AntiVirus Signature Version: 1.469.17.0
+Signature update finished.
+Scan starting...
+Scan finished.
+Scanning D:\a\tamariba\tamariba\desktop\dist\tamariba-setup.exe found no threats.
+exit 0 D:\a\tamariba\tamariba\desktop\dist\tamariba-setup.exe
+Scan starting...
+Scan finished.
+Scanning D:\a\tamariba\tamariba\desktop\dist\win-unpacked found no threats.
+exit 0 D:\a\tamariba\tamariba\desktop\dist\win-unpacked
+{
+  "AntivirusEnabled": true,
+  "AntivirusSignatureVersion": "1.469.17.0",
+  "AntivirusSignatureLastUpdated": "2026-12-29T00:34:12+00:00"
+}
