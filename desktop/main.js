@@ -128,7 +128,7 @@ function makeWin(hidden) {
   wc.on('did-create-window', w => {
     w.setAlwaysOnTop(true, 'screen-saver');
     try {
-      require('./front').giveBack(w);
+      w.gaveBack = require('./front').giveBack(w);
     } catch {}
     w.removeMenu();
     w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
