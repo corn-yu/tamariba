@@ -128,7 +128,9 @@ function makeWin(hidden) {
   wc.on('did-create-window', w => {
     w.setAlwaysOnTop(true, 'screen-saver');
     try {
-      w.gaveBack = require('./front').giveBack(w);
+      const f = require('./front');
+      w.gaveBack = f.giveBack(w);
+      f.edges(w, require('electron').screen);
     } catch {}
     w.removeMenu();
     w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
