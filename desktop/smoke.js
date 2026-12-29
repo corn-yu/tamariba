@@ -216,6 +216,61 @@ exports.all = async ({ app, win, dir, timer, front, state }) => {
     game.destroy();
     return { now, cursor, ok: now.every(x => x.a && x.ok && x.kept) && cursor === 'e-resize,se-resize,auto' };
   });
+  // ゲームがマウスを固定している間、見えないマウスが小窓の上に来ても、動きとクリックがゲームに届くか。前の作り（old）とくらべる
+  await step('miniThrough', async () => {
+    const w = BrowserWindow.getAllWindows().find(w => w !== win && w.isAlwaysOnTop());
+    if (!w) return false;
+    const user = require('koffi').load('user32.dll'),
+      to = user.func('bool __stdcall SetCursorPos(int x, int y)'),
+      mouse = user.func('void __stdcall mouse_event(uint32 f, int32 x, int32 y, uint32 d, uintptr_t e)'),
+      game = new BrowserWindow({ x: 0, y: 0, width: 960, height: 660, title: 'game' }),
+      gj = c => game.webContents.executeJavaScript(c, true),
+      click = async () => {
+        mouse(2, 0, 0, 0, 0);
+        await zz(60);
+        mouse(4, 0, 0, 0, 0);
+        await zz(250);
+      };
+    await game.loadURL('data:text/html,' + encodeURIComponent('<body style="margin:0;background:#355;height:100vh"><script>x=0;n=0;d=0;onpointerdown=()=>{d++;document.body.requestPointerLock()};onpointermove=e=>{if(document.pointerLockElement){x+=Math.abs(e.movementX);n++}}</script>'));
+    w.setAlwaysOnTop(true, 'screen-saver');
+    w.setBounds({ x: 380, y: 220, width: 260, height: 240 });
+    await zz(600);
+    const round = async on => {
+      w.through.on = on;
+      await gj('document.exitPointerLock()');
+      to(200, 330);
+      await zz(400);
+      await click();
+      await zz(700);
+      const locked = await gj('!!document.pointerLockElement');
+      await gj('x=0;n=0;d=0');
+      const p = require('electron').screen.getCursorScreenPoint();
+      mouse(1, 480 - p.x, 340 - p.y, 0, 0); // 小窓の真ん中へ
+      await zz(200);
+      await gj('x=0;n=0;d=0');
+      for (let i = 0; i < 40; i++) {
+        mouse(1, i % 10 < 5 ? 6 : -6, 0, 0, 0);
+        await zz(20);
+      }
+      await click();
+      return { locked, ...(await gj('({x,n,d})')), through: w.through.now, focus: game.isFocused() };
+    };
+    const old = await round(false),
+      now = await round(true);
+    // 固定をはずすと、また小窓を押せる
+    await gj('document.exitPointerLock()');
+    to(200, 330);
+    await zz(500);
+    const mic = "document.querySelector('#pbar [data-p=mic]')",
+      q = await w.webContents.executeJavaScript('(()=>{const r=' + mic + '.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,' + mic + '.textContent]})()'),
+      b = w.getContentBounds();
+    to(Math.round(b.x + q[0]), Math.round(b.y + q[1]));
+    await zz(300);
+    await click();
+    const again = (await w.webContents.executeJavaScript(mic + '.textContent')) !== q[2];
+    game.destroy();
+    return { old, now, again, ok: now.locked && now.x > 150 && now.d > 0 && now.through && again };
+  });
   await step('oldWay', async () => {
     const t = Date.now();
     const l = await require('electron').desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 200 } });

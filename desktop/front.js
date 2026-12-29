@@ -10,6 +10,7 @@ function load() {
     front: user.func('void* __stdcall GetForegroundWindow()'),
     key: user.func('int16_t __stdcall GetAsyncKeyState(int k)'),
     give: user.func('bool __stdcall SetForegroundWindow(void* h)'),
+    cursor: user.func('bool __stdcall GetCursorInfo(_Inout_ uint8_t* b)'),
     pidOf: user.func('uint32 __stdcall GetWindowThreadProcessId(void* h, _Out_ uint32* pid)'),
     textOf: user.func('int __stdcall GetWindowTextW(void* h, _Out_ uint16_t* s, int n)'),
     open: kernel.func('void* __stdcall OpenProcess(uint32 access, bool inherit, uint32 pid)'),
@@ -161,4 +162,26 @@ function edges(w, screen) {
     }, 15);
   });
 }
-module.exports = { front, giveBack, edges };
+/* ゲームがマウスを使っている間は、見えないマウスが画面の中を動いている。小窓の上に来ると、動きもクリックも小窓が取ってしまう。
+   マウスが見えない間は、小窓をすりぬけさせる。見えるようになったら、また押せる */
+function hiddenMouse() {
+  const b = Buffer.alloc(24); // CURSORINFO：大きさ、見えているか、形、場所
+  b.writeUInt32LE(24, 0);
+  if (!api.cursor(b)) return false;
+  const seen = b.readUInt32LE(4); // 0＝かくれている、1＝見えている（形がなければ見えない）、2＝指でさわっている
+  return seen === 0 || (seen === 1 && b.readBigUInt64LE(8) === 0n);
+}
+function through(w) {
+  if (process.platform !== 'win32') return null;
+  api ||= load();
+  const o = { on: true, now: false },
+    t = setInterval(() => {
+      if (w.isDestroyed()) return clearInterval(t);
+      const want = o.on && hiddenMouse();
+      if (want === o.now) return;
+      w.setIgnoreMouseEvents((o.now = want));
+    }, 80);
+  w.on('closed', () => clearInterval(t));
+  return o;
+}
+module.exports = { front, giveBack, edges, through };

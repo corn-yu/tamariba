@@ -131,6 +131,7 @@ function makeWin(hidden) {
       const f = require('./front');
       w.gaveBack = f.giveBack(w);
       f.edges(w, require('electron').screen);
+      w.through = f.through(w);
     } catch {}
     w.removeMenu();
     w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
