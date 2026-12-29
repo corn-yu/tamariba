@@ -8,7 +8,7 @@
   document.head.append(e);
 }
 icSheet();
-const APP_VER = '2026.12.29-1';
+const APP_VER = '2026.12.29-2';
 let newVer = null,
   verMsg = '';
 async function checkVer(say) {
@@ -141,6 +141,7 @@ function comeBack() {
     localStorage.removeItem(BACK + ':app');
   } catch (e) {}
   if (!d || !(Date.now() - d.t < 180e3)) return false;
+  if (d.was) Object.assign(was, { on: 1, at: Date.now(), again: d.was === 2 });
   if (d.call) backToCall(d.call);
   const x = d.k === 'fun' ? FUN : d.k === 'home' ? HOME : [...S.values(), ...DM.values()].find(q => keyOf(q) === d.k);
   if (!x) return false;

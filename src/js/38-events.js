@@ -280,7 +280,10 @@ document.addEventListener('click', async e => {
   else if (a === 'pull') gacha(+b.dataset.n);
   else if (a === 'equip') equip(b.dataset.slot, id);
   else if (a === 'stamp2') {
-    if (has(id)) post({ kind: 'stamp', sid: id, text: ST[id][1] });
+    if (has(id)) {
+      post({ kind: 'stamp', sid: id, text: ST[id][1] });
+      slUsed('i:' + id);
+    }
   } else if (a === 'useFx') useFx(id);
   else if (a === 'verChk') {
     verMsg = '確認中…';
@@ -400,7 +403,20 @@ document.addEventListener('click', async e => {
     V.openRx = null;
     if (V.edit === id) endEdit();
     del('msgs', id);
-  } else if (a === 'stamp') post({ kind: 'stamp', text: b.dataset.s });
+  } else if (a === 'stamp') {
+    post({ kind: 'stamp', text: b.dataset.s });
+    slUsed('t:' + b.dataset.s);
+  } else if (a === 'logCopy') {
+    const z = n => String(n).padStart(2, '0'),
+      l = CL.map(([t, x]) => {
+        const d = new Date(t);
+        return `${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())} ${x}`;
+      });
+    navigator.clipboard.writeText(`たまり場 ${APP_VER}${PC ? ' PC' : ''}\n${l.join('\n')}`).then(
+      () => toast('コピーしました。名前やメッセージは入っていません'),
+      () => toast('コピーできませんでした'),
+    );
+  } else if (/^sl[A-Z]/.test(a)) slAct(a, b);
   else if (a === 'rsvp') setOwn('plans', id, 'rsvp', b.dataset.v);
   else if (a === 'done') {
     setOwn('plans', id, 'done', true);

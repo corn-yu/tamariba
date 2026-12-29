@@ -8,12 +8,44 @@ try {
   localStorage.removeItem('tamariba:hide');
   TURN = JSON.parse(localStorage.getItem('tamariba:turn') || 'null');
 } catch (e) {}
+/* A short diary of how connecting went, for finding out why it did not: times and states only, no names, addresses or messages.
+   Stays on this device until somebody copies it. */
+let CL = [];
+try {
+  CL = JSON.parse(sessionStorage['tamariba-log'] || '[]');
+} catch (e) {}
+function clog(t) {
+  CL.push([Date.now(), String(t).slice(0, 90)]);
+  if (CL.length > 160) CL.splice(0, CL.length - 160);
+  try {
+    sessionStorage['tamariba-log'] = JSON.stringify(CL);
+  } catch (e) {}
+}
+clog('---- start ' + (performance.getEntriesByType?.('navigation')[0]?.type || '') + ' turn:' + !!TURN);
+if (window.WebSocket) {
+  const W = window.WebSocket;
+  let n = 0;
+  window.WebSocket = class extends W {
+    constructor(u, ...a) {
+      super(u, ...a);
+      if (/workers\.dev/.test(u)) return;
+      this.addEventListener('open', () => {
+        this.tbOpen = true;
+        clog('meet ' + ++n);
+      });
+      this.addEventListener('close', e => this.tbOpen && clog('meet ' + --n + ' closed ' + e.code));
+    }
+  };
+}
 if (HIDDEN && window.RTCPeerConnection) {
   const R = window.RTCPeerConnection,
     shut = c => ({ ...c, iceServers: iceOf(TURN), iceTransportPolicy: 'relay' });
   window.RTCPeerConnection = class extends R {
     constructor(c, ...a) {
       super(shut(c), ...a);
+      const n = (window.__pcN = (window.__pcN || 0) + 1);
+      this.addEventListener('connectionstatechange', () => clog('line ' + n + ' ' + this.connectionState));
+      this.addEventListener('icecandidateerror', e => e.errorCode !== 701 && clog('line ' + n + ' relay error ' + e.errorCode));
     }
     setConfiguration(c) {
       super.setConfiguration(shut(c));
@@ -166,6 +198,7 @@ function friendMoved(s, uid) {
   return true;
 }
 function setNet(s, t) {
+  if (s.net !== t) clog((s.pair ? 'friend: ' : 'room: ') + t);
   s.net = t;
   if (X === s) {
     const e = $('#netTxt');
@@ -206,6 +239,7 @@ async function connect(s) {
   }
   s.room = room;
   room.onError(e => {
+    clog('error ' + e?.code + (s.pair ? ' friend' : ' room'));
     if (e && e.code === 'relay-failed' && !s.online.size) setNet(s, '接続サーバーに届きません（ネットを確認）');
     else if (e && e.code === 'peer-connect-failed' && !s.online.size && HIDDEN)
       relayWorks().then(ok => {

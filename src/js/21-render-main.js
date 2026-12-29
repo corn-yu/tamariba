@@ -283,7 +283,7 @@ function dmStatus() {
   }
 }
 const sendForm =
-  ph => `<button id="latest" data-act="latest" hidden>最新のメッセージへ</button>${buddyBar()}<div class="stamps"><span class="tb0"><button data-act="gPicker" style="background:var(--acc);color:#fff">ミニゲーム</button><button data-act="let">手紙</button><button data-act="tx" id="txB">${V.tx ? '動く文字：' + esc(TX[V.tx]?.[1] || '') : '動く文字'}</button>${abTray()}</span>${trayHTML()}</div>
+  ph => `<button id="latest" data-act="latest" hidden>最新のメッセージへ</button>${buddyBar()}<div class="stl">${slBar()}</div><div class="stamps"><span class="tb0"><button data-act="gPicker" style="background:var(--acc);color:#fff">ミニゲーム</button><button data-act="let">手紙</button><button data-act="tx" id="txB">${V.tx ? '動く文字：' + esc(TX[V.tx]?.[1] || '') : '動く文字'}</button>${abTray()}</span>${trayHTML()}</div>
     <div id="sug" class="sug" hidden></div><div class="edbar" id="rebar" hidden><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><button type="button" data-act="reX">やめる</button></div>
     <div class="edbar" id="recbar" hidden><b style="flex:1;color:var(--acc)"></b><button type="button" data-act="recX">やめる</button><button type="button" class="go" data-act="recOk">送る</button></div>
     <div class="edbar" id="edbar" hidden><b style="flex:1">メッセージを編集中</b><button type="button" data-act="edX">やめる</button></div>

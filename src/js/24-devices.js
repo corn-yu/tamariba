@@ -257,6 +257,10 @@ function mergeDev(d) {
         P[f] = q[f];
         P[u] = q[u];
       }
+    if ((+q.slU || 0) > (+P.slU || 0) && slOk(q.stl)) {
+      P.stl = q.stl;
+      P.slU = q.slU;
+    }
     P.g = mergeG(G(), q.g);
     if ((+q.lg?.u || 0) > (+P.lg?.u || 0)) P.lg = q.lg;
     for (const u in q.tk || {}) if (!P.tk[u] || q.tk[u] < P.tk[u]) P.tk[u] = q.tk[u];

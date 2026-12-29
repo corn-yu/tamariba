@@ -170,7 +170,7 @@ async function renderDevs() {
   <label>マイク（話す方）<select id="micSel" ${ins.length ? '' : 'disabled'}>${ins.map(d => `<option value="${esc(d.deviceId)}" ${d.deviceId === curMic ? 'selected' : ''}>${esc(d.label || 'マイク')}</option>`).join('') || '<option>マイクが見つかりません</option>'}</select></label></div>
   <div style="margin-top:10px"><b style="font-size:14px">マイクの反応</b><div class="meter" style="height:16px"><i id="micLvl" style="width:0%;background:var(--ok);transition:width .1s"></i></div><div class="mute" id="micSt">${C.local ? '' : '通話に入る前に試せます'}</div>${C.local ? '' : `<button data-act="micTest" style="margin-top:6px">${C.test ? 'マイクテストをやめる' : 'マイクをテストする'}</button>`}</div>
   ${C.local ? '<div style="margin-top:12px"><b style="font-size:14px">いまの状態</b><div id="callSt" class="mute">調べています…</div><div id="nvSt" class="mute">' + nvText() + '</div><button data-act="boost" style="margin-top:6px">' + (C.boost ? '普通の鳴らし方に戻す' : '別の方法で鳴らす（音が大きくなります）') + '</button></div>' : ''}
-  <div class="row" style="margin-top:8px"><button data-act="testSound">テスト音を鳴らす</button><span class="mute">${!canSink ? 'このブラウザでは出力先を選べません。スマホかパソコン本体の設定に従います。' : !named ? '通話に一度入ると、機器の名前が表示されます。' : 'テスト音が聞こえる機器を選んでください。'}</span></div>`;
+  <div class="row" style="margin-top:8px"><button data-act="testSound">テスト音を鳴らす</button><button data-act="logCopy">つながりの記録をコピー</button><span class="mute">${!canSink ? 'このブラウザでは出力先を選べません。スマホかパソコン本体の設定に従います。' : !named ? '通話に一度入ると、機器の名前が表示されます。' : 'テスト音が聞こえる機器を選んでください。'}</span></div>`;
 }
 async function switchMic(id) {
   P.mic = id;

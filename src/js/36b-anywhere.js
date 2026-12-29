@@ -75,6 +75,7 @@ function placeNow() {
     c: V.view === 'call' ? V.vc : V.ch,
     d: X.drafts,
     t: Date.now(),
+    was: links().some(s => s.online.size) ? 1 : 0,
     ...(C.local && C.srv
       ? {
           call: {

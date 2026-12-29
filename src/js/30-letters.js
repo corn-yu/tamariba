@@ -852,16 +852,14 @@ function funHTML(v) {
     <p class="mute">ptのため方：毎日ひらく、メッセージ1回 +1（1日30まで）、目標の達成。</p>`;
 }
 const trayHTML = () =>
-  `${Object.keys(ST)
-    .filter(has)
-    .map(
-      k =>
-        `<button class="sb" data-act="stamp2" data-id="${k}" aria-label="${esc(ST[k][1])}">${art(k, false)}<small class="stn">${esc(ST[k][1])}</small></button>`,
-    )
-    .join('')}${Object.keys(FX)
-    .filter(has)
-    .map(k => `<button data-act="useFx" data-id="${k}">${FX[k][0]} ×${G().items[k]}</button>`)
-    .join('')}${STAMPS.map(s => `<button data-act="stamp" data-s="${esc(s)}">${esc(s)}</button>`).join('')}`;
+  `${slEmpty()}${slShown().map(slOne).join('')}${
+    P.stv || V.stE
+      ? ''
+      : Object.keys(FX)
+          .filter(has)
+          .map(k => `<button data-act="useFx" data-id="${k}">${FX[k][0]} ×${G().items[k]}</button>`)
+          .join('')
+  }`;
 function renderTray() {
   const t = $('.stamps');
   if (t) t.innerHTML = t.firstElementChild.outerHTML + trayHTML();

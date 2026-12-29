@@ -6,6 +6,7 @@ const lkWait = () => Date.now() - LK.seen < 25e3;
 function kick() {
   if (Date.now() - LK.kick < 12e3 || navigator.onLine === false) return;
   LK.kick = Date.now();
+  clog('connect anew');
   window.dispatchEvent(new Event('offline'));
   setTimeout(() => window.dispatchEvent(new Event('online')), 60);
 }
@@ -24,6 +25,7 @@ function recount() {
     if (now.size === s.online.size && [...now].every(i => s.online.has(i))) continue;
     for (const i of [...s.online]) if (!now.has(i)) s.online.delete(i);
     for (const i of now) s.online.add(i);
+    clog((s.pair ? 'friend' : 'room') + ' online ' + now.size);
     refresh(s);
   }
 }
@@ -76,6 +78,26 @@ async function lookOut() {
 }
 setInterval(() => {
   const any = links().some(s => s.online.size);
+  if (was.on) {
+    /* started anew while somebody was here, and now nobody is found: connect again, and then once more from the beginning */
+    const t = Date.now() - was.at;
+    if (any || t > 90e3) was.on = 0;
+    else if (t > 20e3 && was.on === 1) {
+      was.on = 2;
+      LK.kick = 0;
+      kick();
+    } else if (t > 45e3 && was.on === 2 && !was.again && !C.joining) {
+      was.on = 0;
+      netAlive().then(ok => {
+        if (!ok || links().some(s => s.online.size)) return;
+        clog('nobody after the restart: once more');
+        try {
+          sessionStorage[BACK] = JSON.stringify({ ...placeNow(), was: 2 });
+        } catch (e) {}
+        location.reload();
+      });
+    }
+  }
   if (had && !any) {
     lookOut();
     goneAt = Date.now();
@@ -95,12 +117,13 @@ setInterval(() => {
   goneAt = 0;
   netAlive().then(ok => ok && !C.local && reloadApp());
 }, 1000);
+const was = { on: 0, at: 0, again: false };
 let goneAt = 0,
   touched = Date.now();
 for (const e of ['pointerdown', 'keydown', 'wheel', 'touchstart', 'pointermove'])
   document.addEventListener(e, () => (touched = Date.now()), { capture: true, passive: true });
 let lkT = Date.now(),
-  lone = 0;
+  lone = Date.now(); // not 0: that cut the very first connection short, three seconds after every start
 setInterval(() => {
   const n = Date.now(),
     gap = n - lkT;
