@@ -127,6 +127,9 @@ function makeWin(hidden) {
   });
   wc.on('did-create-window', w => {
     w.setAlwaysOnTop(true, 'screen-saver');
+    try {
+      require('./front').giveBack(w);
+    } catch {}
     w.removeMenu();
     w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     w.webContents.on('will-navigate', e => e.preventDefault());

@@ -148,6 +148,7 @@ exports.all = async ({ app, win, dir, timer, front, state }) => {
     const moved = w.getBounds().x - from.x,
       drag = { moved, kept: game.isFocused() };
     w.setFocusable(true);
+    w.removeAllListeners('focus'); // もとの作りにもどして、くらべる
     const old = await round();
     w.setFocusable(false);
     w.setAlwaysOnTop(true, 'screen-saver');

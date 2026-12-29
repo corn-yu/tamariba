@@ -8,6 +8,7 @@ function load() {
   return {
     koffi,
     front: user.func('void* __stdcall GetForegroundWindow()'),
+    give: user.func('bool __stdcall SetForegroundWindow(void* h)'),
     pidOf: user.func('uint32 __stdcall GetWindowThreadProcessId(void* h, _Out_ uint32* pid)'),
     textOf: user.func('int __stdcall GetWindowTextW(void* h, _Out_ uint16_t* s, int n)'),
     open: kernel.func('void* __stdcall OpenProcess(uint32 access, bool inherit, uint32 pid)'),
@@ -63,4 +64,22 @@ function front() {
     t = Buffer.alloc(600);
   return { path, title: text(t, api.textOf(w, t, 300)), desc: descOf(path) };
 }
-module.exports = { front };
+/* 窓 w をつかんで動かすと、Windows は w を手前の窓にして、遊んでいるゲームからキーをうばう。
+   押される前に手前だった窓を覚えておき、動かし終わったら返す */
+function giveBack(w) {
+  if (process.platform !== 'win32') return;
+  api ||= load();
+  let was = null,
+    moving = false;
+  const back = () => {
+    if (was && !w.isDestroyed() && w.isFocused()) api.give(was);
+  };
+  w.hookWindowMessage(0x21, () => !w.isFocused() && (was = api.front())); // WM_MOUSEACTIVATE
+  w.hookWindowMessage(0x231, () => (moving = true)); // WM_ENTERSIZEMOVE
+  w.hookWindowMessage(0x232, () => {
+    moving = false; // WM_EXITSIZEMOVE
+    setTimeout(back, 0);
+  });
+  w.on('focus', () => setTimeout(() => !moving && back(), 0));
+}
+module.exports = { front, giveBack };
