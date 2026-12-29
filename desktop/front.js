@@ -8,6 +8,7 @@ function load() {
   return {
     koffi,
     front: user.func('void* __stdcall GetForegroundWindow()'),
+    key: user.func('int16_t __stdcall GetAsyncKeyState(int k)'),
     give: user.func('bool __stdcall SetForegroundWindow(void* h)'),
     pidOf: user.func('uint32 __stdcall GetWindowThreadProcessId(void* h, _Out_ uint32* pid)'),
     textOf: user.func('int __stdcall GetWindowTextW(void* h, _Out_ uint16_t* s, int n)'),
@@ -78,8 +79,11 @@ function giveBack(w) {
     const h = api.front();
     if (h && at(h) !== me) was = h;
   };
+  const held = () => (api.key(1) | api.key(2)) & 0x8000;
   const back = why => {
-    if (!was || w.isDestroyed()) return;
+    if (!was || moving || w.isDestroyed()) return;
+    // ふちや上をつかんだ直後に返すと、つかむのが取り消される。はなすまで待つ
+    if (held() && !log.early) return void setTimeout(() => back(why), 50);
     const now = at(api.front());
     if (now && now !== me) return; // もう、ほかの窓が選ばれている
     log.push([why, api.give(was), at(api.front()) === at(was)]);

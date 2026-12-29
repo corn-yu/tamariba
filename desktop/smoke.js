@@ -164,6 +164,60 @@ exports.all = async ({ app, win, dir, timer, front, state }) => {
     game.destroy();
     return { now, drag, old, opened, ok: now.before && now.kept && now.works && moved > 40 && drag.kept && opened.shown && opened.kept };
   });
+  // 小窓のふちを本物のマウスで引っぱって、大きさを変えられるか
+  await step('miniSize', async () => {
+    const w = BrowserWindow.getAllWindows().find(w => w !== win && w.isAlwaysOnTop());
+    if (!w) return false;
+    const user = require('koffi').load('user32.dll'),
+      to = user.func('bool __stdcall SetCursorPos(int x, int y)'),
+      press = user.func('void __stdcall mouse_event(uint32 f, uint32 x, uint32 y, uint32 d, uintptr_t e)'),
+      game = new BrowserWindow({ x: 0, y: 0, width: 300, height: 220, title: 'game' }),
+      pull = async (side, inset, hold) => {
+        w.setBounds({ x: 420, y: 60, width: 360, height: 320 });
+        to(150, 150);
+        await zz(120);
+        press(2, 0, 0, 0, 0);
+        await zz(40);
+        press(4, 0, 0, 0, 0);
+        await zz(200);
+        const a = game.isFocused(),
+          x = side === 'bottom' ? 600 : side === 'left' ? 420 + inset : 779 - inset,
+          y = side === 'corner' || side === 'bottom' ? 379 - inset : 220,
+          sx = side === 'left' ? -1 : side === 'bottom' ? 0 : 1,
+          sy = side === 'corner' || side === 'bottom' ? 1 : 0;
+        to(x, y);
+        await zz(120);
+        press(2, 0, 0, 0, 0);
+        await zz(hold);
+        for (let i = 1; i <= 6; i++) {
+          to(x + sx * i * 10, y + sy * i * 10);
+          await zz(25);
+        }
+        press(4, 0, 0, 0, 0);
+        await zz(350);
+        const b = w.getBounds();
+        return { side, inset, hold, a, grew: [b.width - 360, b.height - 320].join(), ok: sx * sx * 40 <= b.width - 360 && sy * 40 <= b.height - 320, kept: game.isFocused() };
+      },
+      all = async () => {
+        const l = [];
+        for (const side of ['right', 'corner', 'left', 'bottom']) for (const [inset, hold] of [[1, 0], [2, 120], [3, 400]]) l.push(await pull(side, inset, hold));
+        return l;
+      };
+    await zz(800);
+    const now = await all();
+    let was;
+    if (process.env.REAL_SOUND && w.gaveBack) {
+      w.gaveBack.early = true;
+      was = { early: await all() };
+      w.gaveBack.early = false;
+      w.setFocusable(true);
+      was.old = await all();
+      w.setFocusable(false);
+      w.setAlwaysOnTop(true, 'screen-saver');
+    }
+    game.destroy();
+    return { now, was, ok: now.every(x => x.a && x.ok && x.kept) };
+  });
   await step('oldWay', async () => {
     const t = Date.now();
     const l = await require('electron').desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 200 } });
@@ -197,7 +251,7 @@ exports.all = async ({ app, win, dir, timer, front, state }) => {
     win.show();
     return h;
   });
-  out.done = out.miniKeys?.ok === true; // だめなら配らない
+  out.done = out.miniKeys?.ok === true && out.miniSize?.ok === true; // だめなら配らない
   fs.writeFileSync(path.join(dir, 'report.json'), JSON.stringify(out, null, 1));
   timer.stop();
   app.exit(0);
