@@ -146,7 +146,7 @@ exports.all = async ({ app, win, dir, timer, front, state }) => {
     press(4, 0, 0, 0, 0);
     await zz(500);
     const moved = w.getBounds().x - from.x,
-      drag = { moved, kept: game.isFocused() };
+      drag = { moved, kept: game.isFocused(), log: w.gaveBack?.slice() };
     w.setFocusable(true);
     w.removeAllListeners('focus'); // もとの作りにもどして、くらべる
     const old = await round();

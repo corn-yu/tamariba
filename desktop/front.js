@@ -65,21 +65,33 @@ function front() {
   return { path, title: text(t, api.textOf(w, t, 300)), desc: descOf(path) };
 }
 /* 窓 w をつかんで動かすと、Windows は w を手前の窓にして、遊んでいるゲームからキーをうばう。
-   押される前に手前だった窓を覚えておき、動かし終わったら返す */
+   マウスが w の上に来たときに手前だった窓を覚えておき、動かし終わったら返す。返り値は、テストで見る記録 */
 function giveBack(w) {
-  if (process.platform !== 'win32') return;
+  if (process.platform !== 'win32') return null;
   api ||= load();
+  const me = w.getNativeWindowHandle().readBigUInt64LE(),
+    at = h => (h ? api.koffi.address(h) : 0n),
+    log = [];
   let was = null,
     moving = false;
-  const back = () => {
-    if (was && !w.isDestroyed() && w.isFocused()) api.give(was);
+  const see = () => {
+    const h = api.front();
+    if (h && at(h) !== me) was = h;
   };
-  w.hookWindowMessage(0x21, () => !w.isFocused() && (was = api.front())); // WM_MOUSEACTIVATE
+  const back = why => {
+    if (!was || w.isDestroyed()) return;
+    const now = at(api.front());
+    if (now && now !== me) return; // もう、ほかの窓が選ばれている
+    log.push([why, api.give(was), at(api.front()) === at(was)]);
+    if (log.length > 40) log.shift();
+  };
+  w.hookWindowMessage(0x84, () => !moving && see()); // WM_NCHITTEST：押される前に、上を通っただけで来る
   w.hookWindowMessage(0x231, () => (moving = true)); // WM_ENTERSIZEMOVE
   w.hookWindowMessage(0x232, () => {
     moving = false; // WM_EXITSIZEMOVE
-    setTimeout(back, 0);
+    for (const ms of [0, 60, 200]) setTimeout(() => !moving && back('moved'), ms);
   });
-  w.on('focus', () => setTimeout(() => !moving && back(), 0));
+  w.on('focus', () => setTimeout(() => !moving && back('focus'), 0));
+  return log;
 }
 module.exports = { front, giveBack };
