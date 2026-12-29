@@ -8,6 +8,7 @@ function load() {
   return {
     koffi,
     front: user.func('void* __stdcall GetForegroundWindow()'),
+    key: user.func('int16_t __stdcall GetAsyncKeyState(int k)'),
     give: user.func('bool __stdcall SetForegroundWindow(void* h)'),
     pidOf: user.func('uint32 __stdcall GetWindowThreadProcessId(void* h, _Out_ uint32* pid)'),
     textOf: user.func('int __stdcall GetWindowTextW(void* h, _Out_ uint16_t* s, int n)'),
@@ -78,8 +79,11 @@ function giveBack(w) {
     const h = api.front();
     if (h && at(h) !== me) was = h;
   };
+  const held = () => (api.key(1) | api.key(2)) & 0x8000;
   const back = why => {
-    if (!was || w.isDestroyed()) return;
+    if (!was || moving || w.isDestroyed()) return;
+    // ふちや上をつかんだ直後に返すと、つかむのが取り消される。はなすまで待つ
+    if (held()) return void setTimeout(() => back(why), 50);
     const now = at(api.front());
     if (now && now !== me) return; // もう、ほかの窓が選ばれている
     log.push([why, api.give(was), at(api.front()) === at(was)]);
@@ -94,4 +98,67 @@ function giveBack(w) {
   w.on('focus', () => setTimeout(() => !moving && back('focus'), 0));
   return log;
 }
-module.exports = { front, giveBack };
+/* 枠のない窓 w の、左右と下のふちの内側をつかんで、大きさを変えられるようにする。
+   Windows にまかせると、つかめるのは窓の外がわだけで、キーもうばう。ここでは窓を手前にしないまま変える */
+const EDGE = 7,
+  CORNER = 20;
+function edges(w, screen) {
+  if (process.platform !== 'win32') return;
+  api ||= load();
+  const wc = w.webContents,
+    [minW, minH] = w.getMinimumSize();
+  let look = '',
+    css = Promise.resolve(null),
+    pulling = null;
+  const zone = (x, y) => {
+    const [W, H] = w.getContentSize(),
+      r = W - 1 - x,
+      b = H - 1 - y;
+    if (Math.min(x, r, b) >= EDGE) return '';
+    const v = b < (Math.min(x, r) < EDGE ? CORNER : EDGE) ? 's' : '',
+      h = x < (b < EDGE ? CORNER : EDGE) ? 'w' : r < (b < EDGE ? CORNER : EDGE) ? 'e' : '';
+    return v + h;
+  };
+  // マウスの形を ↔ などに変える
+  const show = z => {
+    if (z === look) return;
+    look = z;
+    css = css.then(async old => {
+      if (w.isDestroyed()) return null;
+      if (old) await wc.removeInsertedCSS(old);
+      return z ? wc.insertCSS(`*{cursor:${z}-resize!important}`) : null;
+    }).catch(() => null);
+  };
+  const stop = () => {
+    clearInterval(pulling);
+    pulling = null;
+  };
+  w.on('closed', stop);
+  wc.on('before-mouse-event', (e, m) => {
+    if (pulling) return e.preventDefault();
+    if (m.type === 'mouseLeave') return show('');
+    if (m.type !== 'mouseMove' && m.type !== 'mouseDown') return;
+    const z = zone(m.x, m.y);
+    show(z);
+    if (!z || m.type !== 'mouseDown' || m.button !== 'left') return;
+    e.preventDefault(); // 下のボタンは押さない
+    const from = w.getBounds(),
+      p = screen.getCursorScreenPoint();
+    pulling = setInterval(() => {
+      if (w.isDestroyed()) return stop();
+      const q = screen.getCursorScreenPoint(),
+        dx = q.x - p.x,
+        dy = q.y - p.y,
+        n = { ...from };
+      if (z.includes('e')) n.width = Math.max(minW, from.width + dx);
+      if (z.includes('w')) {
+        n.width = Math.max(minW, from.width - dx);
+        n.x = from.x + from.width - n.width;
+      }
+      if (z.includes('s')) n.height = Math.max(minH, from.height + dy);
+      w.setBounds(n);
+      if (!((api.key(1) | api.key(2)) & 0x8000)) stop(); // はなした
+    }, 15);
+  });
+}
+module.exports = { front, giveBack, edges };
