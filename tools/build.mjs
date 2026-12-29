@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
-const read = path => readFileSync(new URL(path, root), 'utf8');
+// always the line ends that are published: the hashes below are taken from this text, and with others the browser refuses every script
+const read = path => readFileSync(new URL(path, root), 'utf8').replaceAll('\r\n', '\n');
 
 // All parts share one scope and run in the order of their numbers.
 /* A connection that does not come about is given up after 12 seconds instead of 23, and an offer nobody answered after 20 instead of 57:
