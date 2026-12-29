@@ -204,6 +204,42 @@ exports.all = async ({ app, win, dir, timer, front, state }) => {
         return l;
       };
     await zz(800);
+    // ふちから何ドットの所が、引っぱれる場所か（10〜17 が、ふち）
+    const send = user.func('intptr_t __stdcall SendMessageW(intptr_t h, uint32 m, uintptr_t w, intptr_t l)'),
+      long = user.func('intptr_t __stdcall GetWindowLongPtrW(intptr_t h, int i)'),
+      map = v => {
+        const h = Number(v.getNativeWindowHandle().readBigUInt64LE()),
+          b = v.getBounds(),
+          at = (x, y) => Number(send(h, 0x84, 0, (y & 65535) * 65536 + (x & 65535))),
+          o = { b: Object.values(b).join(), size: v.isResizable(), style: (Number(long(h, -16)) >>> 0).toString(16), ex: Number(long(h, -20)).toString(16), right: '', bottom: '', left: '', corner: '' };
+        for (let i = -12; i <= 12; i++) {
+          o.right += at(b.x + b.width - 1 - i, b.y + 160) + ' ';
+          o.bottom += at(b.x + 180, b.y + b.height - 1 - i) + ' ';
+          o.left += at(b.x + i, b.y + 160) + ' ';
+          o.corner += at(b.x + b.width - 1 - i, b.y + b.height - 1 - i) + ' ';
+        }
+        return o;
+      },
+      maps = {};
+    if (process.env.REAL_SOUND) {
+      w.setBounds({ x: 420, y: 60, width: 360, height: 320 });
+      await zz(300);
+      maps.now = map(w);
+      w.setFocusable(true);
+      maps.old = map(w);
+      w.setResizable(true);
+      maps.oldSize = map(w);
+      w.setFocusable(false);
+      maps.nowSize = map(w);
+      const base = { show: true, x: 420, y: 400, width: 360, height: 320, frame: false };
+      for (const [n, o] of Object.entries({ plain: {}, noFocus: { focusable: false }, thin: { thickFrame: false }, skip: { skipTaskbar: true }, noMax: { minimizable: false, maximizable: false, fullscreenable: false }, top: { alwaysOnTop: true } })) {
+        const v = new BrowserWindow({ ...base, ...o });
+        await zz(400);
+        maps[n] = map(v);
+        v.destroy();
+      }
+      w.setAlwaysOnTop(true, 'screen-saver');
+    }
     const now = await all();
     let was;
     if (process.env.REAL_SOUND && w.gaveBack) {
@@ -216,7 +252,7 @@ exports.all = async ({ app, win, dir, timer, front, state }) => {
       w.setAlwaysOnTop(true, 'screen-saver');
     }
     game.destroy();
-    return { now, was, ok: now.every(x => x.a && x.ok && x.kept) };
+    return { maps, now, was, ok: now.every(x => x.a && x.ok && x.kept) };
   });
   await step('oldWay', async () => {
     const t = Date.now();
