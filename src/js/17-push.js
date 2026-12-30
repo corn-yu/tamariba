@@ -122,6 +122,56 @@ async function pushState() {
     t.oncomplete = () => db.close();
   } catch (e) {}
 }
+/* A fresh message came as a notification although the app is open: its writer is there right now, but the line between us is not,
+   or is dead without anybody having noticed. Look after it at once instead of waiting; if it happens again, start anew once. */
+const UL = { at: 0, n: 0, from: Date.now() };
+async function unlinked(u, m, ls) {
+  const t = Date.now();
+  if (document.hidden || Math.abs(t - m.at) > 60e3 || t - UL.from < 20e3 || t - UL.at < 15e3) return;
+  UL.at = t;
+  const on = ls.filter(s => s.online.has(u));
+  clog('came by push, ' + (on.length ? 'line there' : 'no line'));
+  let dead = !on.length;
+  for (const s of on)
+    for (const p of peersOf(s, u)) {
+      const pc = s.room.getPeers()[p]?.connection,
+        ok = await Promise.race([
+          s.room.ping(p).then(
+            () => true,
+            () => false,
+          ),
+          new Promise(r => setTimeout(() => r(false), 8000)),
+        ]);
+      if (ok || !pc) continue;
+      dead = true;
+      clog('line is dead');
+      if (C.srv !== s || !C.local) pc.close();
+    }
+  if (!dead) return;
+  LK.kick = 0;
+  kick();
+  if (++UL.n < 2 || C.local || C.joining) return;
+  UL.n = 0;
+  // not again right after having done so
+  let last = 0;
+  try {
+    last = +sessionStorage['tamariba-ul'] || 0;
+  } catch (e) {}
+  if (t - last < 600e3 || document.activeElement?.closest('input,textarea')?.value || document.querySelector('dialog[open]'))
+    return;
+  setTimeout(() => {
+    if (ls.some(s => s.online.has(u)) || C.local || document.hidden) return;
+    try {
+      sessionStorage['tamariba-ul'] = Date.now();
+    } catch (e) {}
+    clog('still no line: start anew');
+    reloadApp();
+  }, 20e3);
+}
+/* iPhones do not always tell the open page that something came, so it looks for itself */
+setInterval(() => {
+  if (!document.hidden && !PC && me && P.notif) drainInbox();
+}, 2500);
 /* messages that arrived by push while we were closed */
 async function drainInbox() {
   let a = [];
@@ -145,15 +195,17 @@ async function drainInbox() {
     if (i.dm) {
       if (P.block.includes(i.from)) continue;
       const x = getDM(i.from, true);
-      if (x && dmTake(x, 'msgs', m)) {
+      if (x && !x.D.msgs[m.id] && dmTake(x, 'msgs', m)) {
         save(x);
         refresh(x);
+        unlinked(i.from, m, routes(i.from));
       }
     } else {
       const s = S.get(i.s);
       if (s && !s.D.msgs[m.id] && mergeItem(s, 'msgs', m)) {
         save(s);
         refresh(s);
+        unlinked(i.from, m, [s]);
       }
     }
   }
