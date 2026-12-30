@@ -29,9 +29,48 @@ function recount() {
     refresh(s);
   }
 }
+/* Phones stop the app as soon as another one is opened. The lines to friends die meanwhile, but still look connected afterwards:
+   nothing arrives, and the friends' new tries are turned away because "there is a line already". So ask each line for an answer;
+   one that stays silent is dropped, and made anew within seconds. In a call the call itself looks after its line. */
+const asking = new Set();
+async function askLine(s, p, ms) {
+  const pc = s.room?.getPeers()[p]?.connection;
+  if (!pc || asking.has(pc)) return true;
+  asking.add(pc);
+  try {
+    const ok = await Promise.race([
+      s.room.ping(p).then(
+        () => true,
+        () => false,
+      ),
+      new Promise(r => setTimeout(() => r(false), ms)),
+    ]);
+    if (ok || (C.srv === s && C.local) || document.hidden || s.room.getPeers()[p]?.connection !== pc) return true;
+    clog('line is dead');
+    pc.close();
+    return false;
+  } finally {
+    asking.delete(pc);
+  }
+}
+async function askLines(ms) {
+  const l = [];
+  for (const s of links()) if (s.room) for (const p of Object.keys(s.room.getPeers())) l.push(askLine(s, p, ms));
+  if ((await Promise.all(l)).every(Boolean)) return;
+  recount();
+  if (Date.now() - LK.kick > 8e3) {
+    LK.kick = 0;
+    kick();
+  }
+}
+setInterval(() => !document.hidden && askLines(9000), 40e3);
 function back(gap) {
   LK.seen = Date.now();
   if (gap > 10e3) kick();
+  if (gap > 2500) {
+    clog('back after ' + Math.round(gap / 1000) + ' s');
+    askLines(3500);
+  }
   recount();
   if (X) {
     renderSide();

@@ -132,21 +132,7 @@ async function unlinked(u, m, ls) {
   const on = ls.filter(s => s.online.has(u));
   clog('came by push, ' + (on.length ? 'line there' : 'no line'));
   let dead = !on.length;
-  for (const s of on)
-    for (const p of peersOf(s, u)) {
-      const pc = s.room.getPeers()[p]?.connection,
-        ok = await Promise.race([
-          s.room.ping(p).then(
-            () => true,
-            () => false,
-          ),
-          new Promise(r => setTimeout(() => r(false), 8000)),
-        ]);
-      if (ok || !pc) continue;
-      dead = true;
-      clog('line is dead');
-      if (C.srv !== s || !C.local) pc.close();
-    }
+  for (const s of on) for (const p of peersOf(s, u)) if (!(await askLine(s, p, 8000))) dead = true;
   if (!dead) return;
   LK.kick = 0;
   kick();
