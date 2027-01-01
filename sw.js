@@ -9,7 +9,7 @@ const idb = () =>
     r.onsuccess = () => ok(r.result);
     r.onerror = () => no(r.error);
   });
-const tx = async (st, mode, f) => {
+const tx1 = async (st, mode, f) => {
   const db = await idb();
   try {
     return await new Promise((ok, no) => {
@@ -21,6 +21,16 @@ const tx = async (st, mode, f) => {
   } finally {
     db.close();
   }
+};
+/* iPhones now and then lose the database right after waking up; a moment later it is there again */
+const tx = async (...a) => {
+  for (let i = 0; ; i++)
+    try {
+      return await tx1(...a);
+    } catch (x) {
+      if (i > 2) throw x;
+      await new Promise(r => setTimeout(r, 150 * (i + 1)));
+    }
 };
 self.addEventListener('install', () => self.skipWaiting());
 /* Opens the app without a network, or when the network is too slow: the last page is kept. A newer page always comes first. */
@@ -77,12 +87,31 @@ self.addEventListener('push', e =>
       const dm = d.dm === true,
         room = !dm && st.rooms && st.rooms[d.s];
       const ok = dm ? !!(d.tk && st.tk && st.tk[d.f] === d.tk) : !!(room && room.secret === d.k);
-      if (!ok)
+      if (!ok) {
+        /* Cannot be checked here. It used to be thrown away, and the message was missing until the app was opened anew. Now the page
+           gets it: that one knows all keys itself, takes what is genuine, and otherwise asks the friends for what it lacks. */
+        const raw = {
+          raw: !d.f ? 'empty' : !st.rooms ? 'state' : dm ? 'dm' : room ? 'secret' : 'room',
+          dm,
+          from: str(d.f, 40),
+          s: str(d.s, 40),
+          k: str(dm ? d.tk : d.k, 60),
+          m: d.m && !d.bell ? d.m : null,
+        };
+        let kept = true;
+        try {
+          await tx('inbox', 'readwrite', s => s.add(raw));
+        } catch (x) {
+          kept = false;
+        }
+        for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+          c.postMessage({ t: 'inbox', ...(kept ? {} : { raw }) });
         return self.registration.showNotification('たまり場', {
           body: '新しいお知らせがあります',
           icon: 'icon-192.png',
           tag: 'tamariba-other',
         });
+      }
       const key = dm ? 'tamariba:dm:' + d.f : 'tamariba:' + d.s,
         ch = dm ? 'dm' : str(d.ch, 40);
       if (d.m)
@@ -93,19 +122,24 @@ self.addEventListener('push', e =>
       /* A friend is calling us over. It comes again every few seconds until someone stops it, so each one has to make a sound:
          a new name every time, and the one before is taken away. Late ones and refused ones stay quiet. */
       if (d.bell) {
-        const old = (await self.registration.getNotifications().catch(() => [])).filter(n => n.data && n.data.bell && n.data.key === key),
+        const old = (await self.registration.getNotifications().catch(() => [])).filter(
+            n => n.data && n.data.bell && n.data.key === key,
+          ),
           id = str(d.o, 40),
           gone = st.nobell || Math.abs(Date.now() - d.at) > 180e3 || cs.some(c => c.focused);
-        await self.registration.showNotification(`${str(d.n, 24) || '名無し'} が${dm ? '呼んでいます！' : 'みんなを呼んでいます！（' + str(room.title, 30) + '）'}`, {
-          body: str(d.b, 200) + (d.loop ? '\nタップすると止まります' : ''),
-          icon: 'icon-192.png',
-          badge: 'badge.png',
-          tag: gone ? key + 'bell' : key + 'bell' + Date.now(),
-          silent: gone,
-          requireInteraction: !gone,
-          ...(gone ? {} : { vibrate: [600, 200, 600, 200, 600, 200, 600] }),
-          data: { key, ch, bell: id || '1' },
-        });
+        await self.registration.showNotification(
+          `${str(d.n, 24) || '名無し'} が${dm ? '呼んでいます！' : 'みんなを呼んでいます！（' + str(room.title, 30) + '）'}`,
+          {
+            body: str(d.b, 200) + (d.loop ? '\nタップすると止まります' : ''),
+            icon: 'icon-192.png',
+            badge: 'badge.png',
+            tag: gone ? key + 'bell' : key + 'bell' + Date.now(),
+            silent: gone,
+            requireInteraction: !gone,
+            ...(gone ? {} : { vibrate: [600, 200, 600, 200, 600, 200, 600] }),
+            data: { key, ch, bell: id || '1' },
+          },
+        );
         old.forEach(n => n.close());
         return;
       }
@@ -152,7 +186,16 @@ self.addEventListener('notificationclick', e => {
         if (d) c.postMessage({ t: 'open', key: d.key, ch: d.ch, bell: d.bell });
         return c.focus();
       }
-      return self.clients.openWindow('./' + (d ? '#o=' + encodeURIComponent(d.key) + '~' + encodeURIComponent(d.ch) + (d.bell ? '~' + encodeURIComponent(d.bell) : '') : ''));
+      return self.clients.openWindow(
+        './' +
+          (d
+            ? '#o=' +
+              encodeURIComponent(d.key) +
+              '~' +
+              encodeURIComponent(d.ch) +
+              (d.bell ? '~' + encodeURIComponent(d.bell) : '')
+            : ''),
+      );
     })(),
   );
 });

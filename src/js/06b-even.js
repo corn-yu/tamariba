@@ -90,6 +90,17 @@ function onEven(s, d, c) {
     }, EVEN.wait);
   }
 }
+/* something must be missing here: hand our list to everybody, they answer with what is not on it */
+function evAsk() {
+  for (const s of links()) {
+    if (!s.A.chk) continue;
+    for (const [p, i] of evPeers(s))
+      for (const k of ['s', 'd']) {
+        const x = evCtx(s, i.userId, k);
+        if (x) s.A.chk.send({ k, l: evList(x) }, { target: p }).catch(() => {});
+      }
+  }
+}
 function evGive(s, u, p, k, l) {
   const x = evCtx(s, u, k);
   if (!x) return;

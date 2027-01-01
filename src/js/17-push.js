@@ -107,7 +107,7 @@ const pdb = () =>
     r.onsuccess = () => ok(r.result);
     r.onerror = () => no(r.error);
   });
-async function pushState() {
+async function pushState(again) {
   try {
     const db = await pdb(),
       t = db.transaction('kv', 'readwrite');
@@ -120,11 +120,24 @@ async function pushState() {
       'state',
     );
     t.oncomplete = () => db.close();
-  } catch (e) {}
+  } catch (e) {
+    if (!again) setTimeout(() => pushState(true), 1500);
+  }
+}
+/* A notification came whose sender could not be checked while it was shown (sw.js). Put right what may be the reason, and ask
+   everybody connected for the messages that are missing here. */
+function pushBad(why) {
+  clog('push not readable: ' + why);
+  pushState();
+  if (why === 'dm') shareSub(); // they use an old token of ours
+  if (Date.now() - UL.ask < 4000) return;
+  UL.ask = Date.now();
+  askLines(3500);
+  evAsk();
 }
 /* A fresh message came as a notification although the app is open: its writer is there right now, but the line between us is not,
    or is dead without anybody having noticed. Look after it at once instead of waiting; if it happens again, start anew once. */
-const UL = { at: 0, n: 0, from: Date.now() };
+const UL = { at: 0, n: 0, ask: 0, from: Date.now() };
 async function unlinked(u, m, ls) {
   const t = Date.now();
   if (document.hidden || Math.abs(t - m.at) > 60e3 || t - UL.from < 20e3 || t - UL.at < 15e3) return;
@@ -159,7 +172,7 @@ setInterval(() => {
   if (!document.hidden && !PC && me && P.notif) drainInbox();
 }, 2500);
 /* messages that arrived by push while we were closed */
-async function drainInbox() {
+async function drainInbox(more) {
   let a = [];
   try {
     const db = await pdb();
@@ -173,10 +186,16 @@ async function drainInbox() {
     });
     db.close();
   } catch (e) {
-    return;
+    if (!more) return;
   }
+  if (more) a.push(more);
   for (const i of a) {
     const m = i && i.m;
+    if (i?.raw) {
+      pushBad(str(i.raw, 10));
+      const key = i.dm ? P.tk[i.from] : S.get(i.s)?.info.secret;
+      if (!key || key !== i.k) continue;
+    }
     if (!m || typeof m !== 'object' || m.by !== i.from || typeof m.at !== 'number') continue;
     if (i.dm) {
       if (P.block.includes(i.from)) continue;
@@ -442,7 +461,7 @@ function openKey(key, ch) {
 if ('serviceWorker' in navigator && location.protocol === 'https:')
   navigator.serviceWorker.addEventListener('message', async e => {
     const d = e.data || {};
-    await drainInbox();
+    await drainInbox(d.raw);
     readLast();
     if (d.bell) bellDrop(d.bell);
     if (d.t === 'open') openKey(d.key, d.ch);

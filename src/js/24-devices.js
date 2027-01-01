@@ -263,7 +263,11 @@ function mergeDev(d) {
     }
     P.g = mergeG(G(), q.g);
     if ((+q.lg?.u || 0) > (+P.lg?.u || 0)) P.lg = q.lg;
-    for (const u in q.tk || {}) if (!P.tk[u] || q.tk[u] < P.tk[u]) P.tk[u] = q.tk[u];
+    for (const u in q.tk || {})
+      if (!P.tk[u] || q.tk[u] < P.tk[u]) {
+        P.tk[u] = q.tk[u];
+        setTimeout(shareSub, 1000); // friends have to hear of the new one, or their notifications cannot be read
+      }
     P.subsD = P.subsD || {};
     for (const i in q.subsD || {}) if (i !== P.dev && !((+P.subsD[i]?.u || 0) >= q.subsD[i].u)) P.subsD[i] = q.subsD[i];
     for (const u in d.subs || {}) if (!((+direct[u]?.u || 0) >= d.subs[u].u)) direct[u] = d.subs[u];
