@@ -61,6 +61,7 @@ function onEven(s, d, c) {
   const u = c.userId,
     p = c.peerId;
   if (!d || typeof d !== 'object' || !me || u === me) return;
+  markHeard(s, p); // a sign of life on this line
   if (d.f) (s.nf = s.nf || new Set()).add(p);
   if (d.l && typeof d.l === 'object') return evGive(s, u, p, d.k, d.l);
   s.evH = s.evH || new Map();

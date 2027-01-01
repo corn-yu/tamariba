@@ -45,7 +45,11 @@ async function askLine(s, p, ms) {
       ),
       new Promise(r => setTimeout(() => r(false), ms)),
     ]);
-    if (ok || (C.srv === s && C.local) || document.hidden || s.room.getPeers()[p]?.connection !== pc) return true;
+    if (ok) {
+      markHeard(s, p);
+      return true;
+    }
+    if ((C.srv === s && C.local) || document.hidden || s.room.getPeers()[p]?.connection !== pc) return true;
     clog('line is dead');
     pc.close();
     return false;
@@ -64,6 +68,46 @@ async function askLines(ms) {
   }
 }
 setInterval(() => !document.hidden && askLines(9000), 40e3);
+/* Everyone who shares something with us says so at least every 15 s (06b), and a ping counts too. While the app is open, a peer
+   that has been silent longer has probably died without a word: nothing arrives, yet the line still looks connected. Ask it for a
+   sign, and if none comes, drop it and make it anew. This is what catches "the app is open but nothing comes". */
+const LH = new Map();
+function markHeard(s, p) {
+  let h = LH.get(s);
+  if (!h) LH.set(s, (h = new Map()));
+  if (h.size > 400) h.clear();
+  h.set(p, Date.now());
+}
+setInterval(() => {
+  if (document.hidden || !me) return;
+  const now = Date.now();
+  for (const s of links()) {
+    if (!s.room) continue;
+    let peers;
+    try {
+      peers = Object.entries(s.room.getPeers());
+    } catch (e) {
+      continue;
+    }
+    for (const [p, i] of peers) {
+      if (!i?.userId || i.userId === me) continue;
+      const t = LH.get(s)?.get(p);
+      if (t === undefined) {
+        markHeard(s, p);
+        continue;
+      }
+      if (now - t > 20e3)
+        askLine(s, p, 6000).then(ok => {
+          if (ok) return;
+          recount();
+          if (Date.now() - LK.kick > 8e3) {
+            LK.kick = 0;
+            kick();
+          }
+        });
+    }
+  }
+}, 5e3);
 function back(gap) {
   LK.seen = Date.now();
   if (gap > 10e3) kick();
