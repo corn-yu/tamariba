@@ -3,6 +3,15 @@
    Goes only between devices that can and have the near voice's keys. As long as somebody sees our picture this way, the usual one to
    them rests; it comes back by itself when this line fails. */
 let NP = null;
+/* The relay's free share of a day is two million messages for everything we run there. Pictures take most of them, so they stop in
+   time and go the usual way for the rest of the day; the voice, which matters more, keeps the short one. */
+const NP_DAY = 800e3;
+const npDay = () => {
+  const d = new Date().toISOString().slice(0, 10), // it starts anew at 9 in the morning here
+    o = lsGet('tamariba:near');
+  return o?.d === d ? o : { d, n: 0 };
+};
+const npLeft = () => npDay().n < NP_DAY / Math.max(2, callPeers().length + 1);
 const npCan = () =>
   nvCan() &&
   typeof MediaStreamTrackProcessor !== 'undefined' &&
@@ -32,6 +41,16 @@ function npStart(v) {
       const m = e.data;
       if (NP !== n) return;
       if (m.t === 'cannot') return npStop(true);
+      if (m.t === 'sent') {
+        const d = npDay();
+        d.n += m.n;
+        lsSet('tamariba:near', d);
+        if (!npLeft()) {
+          clog('near pictures: share of today used');
+          npStop(true);
+        }
+        return;
+      }
       const o = n.ps.get(m.p);
       if (!o) return;
       const ch = o.on !== m.on;
@@ -69,7 +88,7 @@ function npTick() {
   if (NP && (!C.local || NP.v !== v)) npStop();
   if (!v?.w || !C.local || !npCan()) return;
   const ok = callPeers().filter(p => v.ps.get(p)?.pic);
-  if (!NP && ok.length && v.open && v.far < VOICE_FAR) npStart(v);
+  if (!NP && ok.length && v.open && v.far < VOICE_FAR && npLeft()) npStart(v);
   const n = NP;
   if (!n?.w || n.off) return;
   for (const [p, o] of [...n.ps]) if (!ok.includes(p) || v.ps.get(p).k !== o.k) npDrop(p);

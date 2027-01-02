@@ -10,7 +10,8 @@ let ws = null,
   ends = false,
   tries = 0,
   chain = Promise.resolve(),
-  waiting = 0;
+  waiting = 0,
+  sent = 0;
 const from = new Map(), // tag -> who
   hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
 /* the key comes from the voice's one, but is another: the same key must never number two different lines */
@@ -38,7 +39,10 @@ function send(p) {
       const o = new Uint8Array(12 + b.byteLength);
       o.set(nonce(tag, n));
       o.set(new Uint8Array(b), 12);
-      if (w.readyState === 1) w.send(o);
+      if (w.readyState === 1) {
+        w.send(o);
+        sent++;
+      }
     })
     .catch(() => {})
     .then(() => (waiting -= p.length));
@@ -57,7 +61,7 @@ let src = null, // {rd, screen}
   easy = Date.now(),
   bad = 0;
 const top = () => (src?.screen ? 3.5e6 : 9e5),
-  fps = () => 20; // the relay's free share of a day counts messages
+  fps = () => (src?.screen ? 20 : 12); // the relay's free share of a day counts messages
 function setRate(r) {
   r = Math.round(Math.max(src?.screen ? 5e5 : 1.5e5, Math.min(top(), r)));
   if (r === rate) return;
@@ -142,7 +146,6 @@ async function look(o) {
   const r = o.rd.getReader();
   let last = -1e9,
     next = -1e9, // when the next one is due: 20 a second also out of a source with 30
-   
     keep = null;
   o.end = () => r.cancel().catch(() => {});
   // a screen on which nothing moves gives no new pictures: whoever comes later still has to get one
@@ -317,6 +320,10 @@ function look2() {
 setInterval(() => {
   tell();
   look2();
+  if (sent > 99) {
+    postMessage({ t: 'sent', n: sent });
+    sent = 0;
+  }
 }, 1000);
 
 function open() {
@@ -334,9 +341,10 @@ function open() {
     tell();
   };
   w.onmessage = e => typeof e.data !== 'string' && got(e.data);
-  w.onclose = () => {
+  w.onclose = e => {
     if (ws !== w) return;
     ws = null;
+    if (e.code === 4429) tries = 5; // used up for today
     look2();
     setTimeout(open, Math.min(4e3 * 3 ** tries++, 6e5));
   };

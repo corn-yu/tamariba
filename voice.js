@@ -254,10 +254,10 @@ if (typeof AudioWorkletProcessor !== 'undefined') {
       postMessage({ t: 'far', ms: Math.ceil(Math.min(...far)), n: far.length });
       if (far.length < 4) setTimeout(ping, 120);
     };
-    w.onclose = () => {
+    w.onclose = e => {
       if (ws !== w) return;
       ws = null;
-      postMessage({ t: 'shut' });
+      postMessage({ t: 'shut', code: e.code });
     };
   }
   const ping = () => {

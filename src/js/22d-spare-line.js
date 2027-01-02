@@ -129,6 +129,7 @@ function altStart(s, p) {
   const a = ALT.get(p);
   if (a && Date.now() - a.at < 12e3) return;
   if ((C.altN[p] || 0) >= 6) return;
+  clog('nothing heard: spare line ' + (a ? a.pc.connectionState : 'new'));
   if (s.pid < p) altOffer(s, p);
   else altSay(s, p, { w: 1 });
 }
@@ -165,6 +166,7 @@ async function altWatch() {
             () => false,
           );
         if (off && C.srv === s && C.local && pc && pc === s.room.getPeers()[p]?.connection) {
+          clog('call line is dead');
           w.at = Date.now();
           w.n = 0;
           altEnd(p);

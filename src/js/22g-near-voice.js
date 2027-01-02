@@ -72,12 +72,16 @@ async function nvStart() {
 function nvHeard(v, m) {
   if (NV !== v) return;
   if (m.t === 'far') {
+    if (!v.open) clog('near voice: there, ' + m.ms + ' ms');
     v.open = true;
+    v.used = false;
     v.n = 0;
     v.far = m.ms;
     if (m.n >= 3) nvTell();
   } else if (m.t === 'shut') {
+    if (v.open || !v.n) clog('near voice: gone ' + (m.code || ''));
     v.open = false;
+    v.used = m.code === 4429;
     v.told = '';
     // not there, or used up for today: ask again, ever more rarely
     clearTimeout(v.again);
@@ -199,4 +203,6 @@ const nvText = () =>
     ? ''
     : (callPeers().some(nvOf)
         ? `声の通り道：近い中継（行き来 ${(Math.max(10, NV.far) / 1000).toFixed(2)}秒）`
-        : '声の通り道：いつもの中継') + (callPeers().some(npOn) ? '　映像：近い中継' : '');
+        : NV?.used
+          ? '声の通り道：いつもの中継（近い中継は、今日の無料の分を使い切りました。朝9時に戻ります）'
+          : '声の通り道：いつもの中継') + (callPeers().some(npOn) ? '　映像：近い中継' : '');

@@ -12,7 +12,16 @@ export default {
     if (!m) return new Response('tamariba voice', { status: q.method === 'GET' ? 200 : 405 });
     if (q.headers.get('Upgrade') !== 'websocket') return new Response(null, { status: 426 });
     if (q.headers.get('Origin') !== (env.ORIGIN || ORIGIN)) return new Response(null, { status: 403 });
-    return env.CALL.get(env.CALL.idFromName(m[1] === 'v' ? m[2] : m[1] + m[2])).fetch(q);
+    /* Voice and pictures of a call share one room: the free plan counts how long rooms are awake. */
+    try {
+      return await env.CALL.get(env.CALL.idFromName(m[1] === 'f' ? 'f' + m[2] : m[2])).fetch(q);
+    } catch (e) {
+      // 4429: the free share of today is used up. The app says so and takes the usual way until it is back.
+      const [mine, theirs] = Object.values(new WebSocketPair());
+      theirs.accept();
+      theirs.close(/free tier|exceeded/i.test(e.message) ? 4429 : 1013, 'room');
+      return new Response(null, { status: 101, webSocket: mine });
+    }
   },
 };
 
@@ -25,22 +34,23 @@ export class Call extends DurableObject {
   }
   async fetch(q) {
     const k = new URL(q.url).pathname[1];
-    if (this.ctx.getWebSockets().length >= KIND[k][0]) return new Response(null, { status: 503 });
+    if (this.ctx.getWebSockets(k).length >= KIND[k][0]) return new Response(null, { status: 503 });
     const [mine, theirs] = Object.values(new WebSocketPair());
-    this.ctx.acceptWebSocket(theirs);
+    this.ctx.acceptWebSocket(theirs, [k]);
     theirs.serializeAttachment(k);
     return new Response(null, { status: 101, webSocket: mine });
   }
   webSocketMessage(ws, m) {
-    const [, bytes, rate] = KIND[ws.deserializeAttachment()] || KIND.v;
+    const k = ws.deserializeAttachment(),
+      [, bytes, rate] = KIND[k] || KIND.v;
     if (typeof m === 'string' || m.byteLength > bytes) return ws.close(1008);
     const now = Date.now(),
       c = this.n.get(ws) || { t: now, n: 0 };
     if (now - c.t > 1000) ((c.t = now), (c.n = 0));
     this.n.set(ws, c);
     // a voice or a picture may lose a packet, a file may not
-    if (++c.n > rate) return void (ws.deserializeAttachment() === 'f' && ws.close(1008));
-    for (const o of this.ctx.getWebSockets())
+    if (++c.n > rate) return void (k === 'f' && ws.close(1008));
+    for (const o of this.ctx.getWebSockets(k))
       if (o !== ws)
         try {
           o.send(m);
@@ -49,7 +59,7 @@ export class Call extends DurableObject {
   webSocketClose(ws) {
     this.n.delete(ws);
     // a file needs both: do not leave the other one waiting
-    if (ws.deserializeAttachment() === 'f') for (const o of this.ctx.getWebSockets()) if (o !== ws) o.close(1000);
+    if (ws.deserializeAttachment() === 'f') for (const o of this.ctx.getWebSockets('f')) if (o !== ws) o.close(1000);
     try {
       ws.close();
     } catch {}
