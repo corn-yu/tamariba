@@ -250,6 +250,7 @@ if (typeof AudioWorkletProcessor !== 'undefined') {
     };
     w.onmessage = e => {
       if (typeof e.data !== 'string') return got(e.data);
+      if (e.data === 'x') return (w.onclose({ code: 4429 }), w.close()); // today's share is used up
       far = [...far, performance.now() - asked].slice(-5);
       postMessage({ t: 'far', ms: Math.ceil(Math.min(...far)), n: far.length });
       if (far.length < 4) setTimeout(ping, 120);

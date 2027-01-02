@@ -340,7 +340,10 @@ function open() {
     wantKey = true;
     tell();
   };
-  w.onmessage = e => typeof e.data !== 'string' && got(e.data);
+  w.onmessage = e => {
+    if (typeof e.data !== 'string') return got(e.data);
+    if (e.data === 'x') (w.onclose({ code: 4429 }), w.close()); // today's share is used up
+  };
   w.onclose = e => {
     if (ws !== w) return;
     ws = null;

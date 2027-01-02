@@ -3,9 +3,9 @@
    Goes only between devices that can and have the near voice's keys. As long as somebody sees our picture this way, the usual one to
    them rests; it comes back by itself when this line fails. */
 let NP = null;
-/* The relay's free share of a day is two million messages for everything we run there. Pictures take most of them, so they stop in
-   time and go the usual way for the rest of the day; the voice, which matters more, keeps the short one. */
-const NP_DAY = 800e3;
+/* Our part of the relay's free day is a million messages (voice-relay adds them up and closes the line, 4429). Pictures take most
+   of them, so they stop in time and go the usual way for the rest of the day; the voice, which matters more, keeps the short one. */
+const NP_DAY = 400e3;
 const npDay = () => {
   const d = new Date().toISOString().slice(0, 10), // it starts anew at 9 in the morning here
     o = lsGet('tamariba:near');

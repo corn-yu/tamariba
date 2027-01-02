@@ -83,6 +83,11 @@ function nvHeard(v, m) {
     v.open = false;
     v.used = m.code === 4429;
     v.told = '';
+    if (v.used) {
+      // the usual voice at once, not only after a moment of silence
+      for (const p of [...v.ps.keys()]) nvDrop(p);
+      v.n = Math.max(v.n, 5);
+    }
     // not there, or used up for today: ask again, ever more rarely
     clearTimeout(v.again);
     v.again = setTimeout(() => NV === v && v.w.postMessage({ t: 'open', url: v.url }), Math.min(5e3 * 3 ** v.n++, 6e5));
